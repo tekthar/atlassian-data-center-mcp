@@ -48,7 +48,7 @@ describe('Git Integration for Jira tools', () => {
   beforeEach(() => jest.resetAllMocks());
 
   it('registers every catalogued tool, all reading, in a toolset that is off by default', () => {
-    expect(Object.keys(GIT_INTEGRATION_CATALOG.tools)).toHaveLength(4);
+    expect(Object.keys(GIT_INTEGRATION_CATALOG.tools)).toHaveLength(7);
     expect(setup().registrar.registeredTools().sort()).toEqual(Object.keys(GIT_INTEGRATION_CATALOG.tools).sort());
     expect(Object.values(GIT_INTEGRATION_CATALOG.tools).every((entry) => entry.access === 'read')).toBe(true);
     expect(Object.values(GIT_INTEGRATION_CATALOG.toolsets).every((toolset) => !toolset.default)).toBe(true);
@@ -163,5 +163,74 @@ describe('Git Integration for Jira tools', () => {
     const result = await setup().callJson('gitintegration_getIssueCommits', { issueKey: 'PROJ-12' });
 
     expect(result.error).toContain('Git Integration refused this (403)');
+  });
+
+  it('gets one commit with a page of its changed files', async () => {
+    routeRequests({
+      [`${BASE}/commit-info`]: { success: 'true', isGitViewerEnabled: true, commit: {
+        revisionId: '9f2c1e4b7a', commitMessage: 'PROJ-12 Fix the SSO redirect loop\n', commitTimeIso: '2026-11-27T10:40:00+0000',
+        authorDisplayName: 'Anna Berg', authorUserName: 'anna', authorEmail: 'anna@example.com', repoId: 3, commentsCount: 0,
+      } },
+      [`${BASE}/commit-info/files`]: { success: 'true', files: [
+        { path: 'src/login.ts', filename: 'login.ts', linesAdded: 12, linesChanged: 0, linesDeleted: 4, added: false, deleted: false },
+        { path: 'src/sso.ts', filename: 'sso.ts', linesAdded: 40, linesChanged: 0, linesDeleted: 0, added: true, deleted: false },
+      ] },
+    });
+
+    const result = await setup().callJson('gitintegration_getCommit', { repositoryId: 3, revision: '9f2c1e4b7a', fileLimit: 2 });
+
+    expect(sentTo(`${BASE}/commit-info`)[0].query).toEqual({ repoId: 3, revision: '9f2c1e4b7a' });
+    expect(sentTo(`${BASE}/commit-info/files`)[0].query).toEqual({ repoId: 3, revision: '9f2c1e4b7a', skip: 0, count: 2 });
+    expect(result.data).toEqual({
+      revision: '9f2c1e4b7a', repositoryId: 3, message: 'PROJ-12 Fix the SSO redirect loop', author: 'Anna Berg', authorEmail: 'anna@example.com',
+      date: '2026-11-27T10:40:00+0000', nextFileOffset: 2,
+      files: [
+        { path: 'src/login.ts', change: 'modified', linesAdded: 12, linesDeleted: 4 },
+        { path: 'src/sso.ts', change: 'added', linesAdded: 40, linesDeleted: 0 },
+      ],
+    });
+  });
+
+  it('gets a commit without its files when asked, and refuses a revision that is not a hash', async () => {
+    routeRequests({ [`${BASE}/commit-info`]: { commit: { revisionId: 'abc1234', commitMessage: 'x' } } });
+
+    await setup().callJson('gitintegration_getCommit', { repositoryId: 3, revision: 'abc1234', withFiles: false });
+    await expect(setup().call('gitintegration_getCommit', { repositoryId: 3, revision: 'main; rm -rf' })).rejects.toThrow();
+
+    expect(sentTo(`${BASE}/commit-info/files`)).toHaveLength(0);
+    expect(mockedRequest).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists a repository\'s branches and tags, filtered by name and cut to the limit, with their totals', async () => {
+    routeRequests({ [`${BASE}/repository/branches`]: {
+      success: true, mainBranch: 'main',
+      branchPairs: [{ branch: 'main', commitId: 'a1' }, { branch: 'PROJ-12-sso', commitId: 'b2' }, { branch: 'proj-13-docs', commitId: 'c3' }],
+      tagPairs: [{ branch: 'v1.0', commitId: 'd4' }],
+    } });
+
+    const result = await setup().callJson('gitintegration_getRepositoryBranches', { repositoryId: 3, contains: 'proj', limit: 1 });
+
+    expect(sentTo(`${BASE}/repository/branches`)[0].query).toEqual({ repoId: 3 });
+    expect(result.data).toEqual({
+      repositoryId: 3, mainBranch: 'main', totalBranches: 2, branches: [{ name: 'PROJ-12-sso', commit: 'b2' }], totalTags: 0, tags: [],
+    });
+  });
+
+  it('gets the tags containing an issue\'s commits, and passes on the app\'s own error', async () => {
+    routeRequests({ [`${BASE}/issuegitdetails/issue/{issueKey}/tag`]: {
+      tags: [{ name: 'v2.3.0', commitId: '9f2c1e4b7a', repoId: 3, repoName: 'web', creationDate: 1764240000000, message: 'Release 2.3.0\n', committerName: 'Anna Berg' }],
+      isTagsFeatureEnabled: true, moreTagsCount: 2,
+    } });
+
+    const result = await setup().callJson('gitintegration_getIssueTags', { issueKey: 'PROJ-12' });
+
+    expect(sentTo(`${BASE}/issuegitdetails/issue/{issueKey}/tag`)[0]).toMatchObject({ path: { issueKey: 'PROJ-12' }, query: { tagsPerRepository: 10 } });
+    expect(result.data).toEqual({
+      issueKey: 'PROJ-12', moreTags: 2,
+      tags: [{ name: 'v2.3.0', repository: 'web', repositoryId: 3, commit: '9f2c1e4b7a', date: '2025-11-27T10:40:00.000Z', message: 'Release 2.3.0', tagger: 'Anna Berg' }],
+    });
+
+    routeRequests({ [`${BASE}/issuegitdetails/issue/{issueKey}/tag`]: { tags: [], calculationError: 'Index is being rebuilt' } });
+    expect((await setup().callJson('gitintegration_getIssueTags', { issueKey: 'PROJ-12' })).error).toContain('Git Integration could not work out the tags: Index is being rebuilt');
   });
 });

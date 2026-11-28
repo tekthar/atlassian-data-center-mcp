@@ -14,6 +14,12 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   * `gitintegration_getRepositories` lists the connected repositories, without their credentials.
 
   See [Supported apps](docs/supported-apps.md#git-integration-for-jira).
+* **jira:** Git Integration for Jira, more to read:
+  * `gitintegration_getCommit` gets one commit by repository and hash, with its changed files;
+  * `gitintegration_getRepositoryBranches` lists a repository's branches and tags, optionally by name;
+  * `gitintegration_getIssueTags` gets the tags that contain an issue's commits.
+
+  See [Supported apps](docs/supported-apps.md#git-integration-for-jira).
 
 * **jira:** Tempo Capacity Planner (formerly Tempo Planner), the next popular Data Center app, read-only for now:
   * `tempoplanner_getPlans` gets plans for a period, for people, a Tempo team, an issue or a project, or your own: what each is for, its dates, hours a day and in total, and its approval;

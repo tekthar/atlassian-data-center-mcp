@@ -7,7 +7,7 @@ your personal access token, lists the everyday issue tools, and keeps 43 more on
 supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 139 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
+**Works with your Marketplace apps:** 142 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
 (ScriptRunner, JMWE), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner), code
 (Git Integration) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
@@ -301,7 +301,7 @@ rejects a plan as you, its reviewer; approvals need plan approval turned on in T
 
 | Toolset | Tools |
 |---|---|
-| `gitintegration_code`: an issue's commits, branches and pull requests, and the connected repositories | `gitintegration_getIssueCommits`, `gitintegration_getIssueBranches`, `gitintegration_getIssuePullRequests`, `gitintegration_getRepositories` |
+| `gitintegration_code`: an issue's commits, branches, pull requests and tags, one commit's files, and the connected repositories and their branches | `gitintegration_getIssueCommits`, `gitintegration_getIssueBranches`, `gitintegration_getIssuePullRequests`, `gitintegration_getIssueTags`, `gitintegration_getCommit`, `gitintegration_getRepositories`, `gitintegration_getRepositoryBranches` |
 
 The app shows each user the repositories and commits of the projects they may view. Repositories are listed without
 their credentials.

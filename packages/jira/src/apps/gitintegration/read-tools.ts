@@ -1,10 +1,30 @@
 import { z } from 'zod';
 import { respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
 import type { JiraToolContext } from '../../tools/context.js';
+import * as details from './detail-operations.js';
 import * as git from './operations.js';
 import { gitIntegrationToolSchemas as schemas } from './schemas.js';
 
+function registerDetailTools(tools: PolicyRegistrar, context: JiraToolContext): void {
+  tools.registerTool('gitintegration_getCommit', {
+    description: `Get one Git commit from Git Integration for Jira in the ${context.instanceType}, by repository and hash: its message, author and date, and its changed files with lines added and deleted. Find commits with gitintegration_getIssueCommits.`,
+    inputSchema: z.object(schemas.getCommit),
+  }, async (query) => respond(() => details.getCommit(query), 'Error fetching Git Integration commit'));
+
+  tools.registerTool('gitintegration_getRepositoryBranches', {
+    description: `List a Git repository's branches and tags from Git Integration for Jira in the ${context.instanceType}, with the main branch and each one's latest commit, optionally only those whose name contains some text.`,
+    inputSchema: z.object(schemas.getRepositoryBranches),
+  }, async ({ repositoryId, contains, limit }) =>
+    respond(() => details.getRepositoryBranches(repositoryId, contains, limit), 'Error fetching Git Integration branches'));
+
+  tools.registerTool('gitintegration_getIssueTags', {
+    description: `Get the Git tags (releases) that contain a Jira issue's commits, from Git Integration for Jira in the ${context.instanceType}, by repository: each tag's commit, date, message and tagger.`,
+    inputSchema: z.object(schemas.getIssueTags),
+  }, async ({ issueKey, perRepository }) => respond(() => details.getIssueTags(issueKey, perRepository), 'Error fetching Git Integration tags'));
+}
+
 export function registerGitIntegrationReadTools(tools: PolicyRegistrar, context: JiraToolContext): void {
+  registerDetailTools(tools, context);
   tools.registerTool('gitintegration_getIssueCommits', {
     description: `Get the commits linked to a Jira issue by Git Integration for Jira in the ${context.instanceType}: each commit's message, author, date, repository and branches, and optionally its changed files with lines added and deleted.`,
     inputSchema: z.object(schemas.getIssueCommits),

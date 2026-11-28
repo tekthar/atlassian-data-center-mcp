@@ -906,14 +906,14 @@ Added after 0.48.0. It was the eighth app chosen from the Marketplace's most pop
 | Built from | Git Integration for Jira **6.1.9** for Data Center (Marketplace build 1009621, released 2026-10-14) |
 | Jira | 11.0 to 11.3, as this build's Marketplace listing gives |
 | REST API used | `/rest/gitplugin/1.0`, which GitKraken documents for Data Center |
-| Tools | 4, all read-only, in the toolset `gitintegration_code` |
+| Tools | 7, all read-only, in the toolset `gitintegration_code` |
 | Detection | `GET /rest/gitplugin/1.0/repository?short=true&limit=1` at startup, which lists the repositories the user may see; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
 | Status | Beta, read-only: not yet run against a live Git Integration instance |
 
 **How the tools were built.** The plugin declares three REST modules, `/rest/gitplugin` versions 1.0 and 2.0 and a
 webhook module. `javap` on their Jakarta resources, subpackages included, gave 112 version 1.0 routes and 24 version
 2.0 routes. GitKraken's REST API pages for Data Center document the issue routes the same way, with the same answer for
-an issue's branches. The tools use four:
+an issue's branches. The tools use these:
 
 | Tool | Request |
 |---|---|
@@ -921,6 +921,9 @@ an issue's branches. The tools use four:
 | `gitintegration_getIssueBranches` | `GET /issuegitdetails/issue/{issueKey}` |
 | `gitintegration_getIssuePullRequests` | `GET /issuegitdetails/issue/{issueKey}/pullRequest` |
 | `gitintegration_getRepositories` | `GET /repository?projectKey&short=true&offset&limit` |
+| `gitintegration_getCommit` | `GET /commit-info?repoId&revision`, then `GET /commit-info/files?repoId&revision&skip&count` |
+| `gitintegration_getRepositoryBranches` | `GET /repository/branches?repoId` |
+| `gitintegration_getIssueTags` | `GET /issuegitdetails/issue/{issueKey}/tag?tagsPerRepository` |
 
 The answers:
 - An issue's commits are the app's public `api.thirdparty.model.Commit`s, from `CommitService.getCommitsForUser`, in a
@@ -942,17 +945,32 @@ The answers:
   the origin URL. `RepositoryResource` lists the repositories the user may see in each project
   (`GitPluginPermissionManager.getRepositoriesForProject`).
 
-**Reading only reads.** `javap -c` on the four handlers found only reads: `CommitService.getCommitsForUser`,
-`IssueGitDetailsService.getBranches` and `getMergeRequests`, and `getRepositoriesForProject`.
+- One commit is `CommitInfoResource`'s: `GET /commit-info` answers `{ commit }`, a `CommitInfo` with `revisionId`,
+  `commitMessage`, `commitTimeIso`, the author's display name, user name and email, `repoId` and `commentsCount`; and
+  `GET /commit-info/files` answers `{ files }`, the same `FileInfo` line counts as above, from `skip` for `count`.
+  Both check `GitPluginPermissionManager.checkDiffPermissions`, so they need the app's permission to view a
+  repository's code. The files carry line counts, not the diff itself.
+- A repository's branches and tags come in a `BranchesResponse` with the `mainBranch` and `branchPairs` and
+  `tagPairs`, each a `branch` name and its `commitId` (the commit time is `@XmlTransient`). A repository can have
+  thousands, so the tool can keep only names containing some text, gives the totals, and lists up to 100 of each, or
+  as many as asked up to 500.
+- An issue's tags come in a `TagsInfo` with `tags`, each a `publicmodels.Tag` (`name`, `commitId`, `repoId`,
+  `repoName`, `commitDate`, `creationDate`, `message`, `committerName`), up to `tagsPerRepository` a repository, with
+  `moreTagsCount`. A `calculationError` is reported as an error.
+
+**Reading only reads.** `javap -c` on the handlers found only reads: `CommitService.getCommitsForUser`,
+`IssueGitDetailsService.getBranches`, `getMergeRequests` and `getTags`, `getRepositoriesForProject`, the JGit commit
+lookups behind `CommitInfoResource`, and `BranchHelper.listBranchPairs` and `listTagPairs`.
 
 **How they were checked.** Unit tests check each tool's request, a page of commits with dates and changed files, a
 merge commit and a deleted file under the other JSON spelling, the branches answer as GitKraken documents it, pull and
 merge requests together with a long description cut, repositories with no credentials left in them or their origin
-URL, and the 403 message. Detection is tested with every Jira app installed, with only some of them, and with
+URL, and the 403 message. For the second phase they check one commit with a page of files, a commit without files, a
+revision that isn't a hash refused before calling the app, branches and tags filtered and cut with their totals, an
+issue's tags, and the app's own tag error. Detection is tested with every Jira app installed, with only some of them, and with
 `JIRA_APPS`.
 
-**Not covered yet:** one commit's diff and files by revision (`/commit-info`); tags, builds and deployments on an issue;
-a repository's branches; creating branches and pull requests; linking a commit to issues; and the repository and
+**Not covered yet:** a commit's diff text; builds and deployments on an issue; creating branches and pull requests; linking a commit to issues; and the repository and
 integration settings, which are for administrators.
 
 ## Timesheet Tracking
@@ -1222,5 +1240,6 @@ Apps are added in this order, each step in its own release-ready change.
      requests that mention each issue, across GitHub, GitLab, Bitbucket, Azure DevOps and other Git servers, which
      agents are asked about whenever they check what was done for an issue. GitKraken documents its REST API.
      - [x] Read: an issue's commits, branches and pull requests, and the connected repositories
-     - [ ] Read: one commit's diff and files, a repository's branches, and an issue's tags, builds and deployments
+     - [x] Read: one commit's changed files, a repository's branches and tags, and an issue's tags
+     - [ ] Read: an issue's builds and deployments
      - [ ] Write: create a branch or pull request for an issue, and link a commit to issues
