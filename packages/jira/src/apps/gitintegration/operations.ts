@@ -9,14 +9,14 @@ import { callGitIntegration } from './client.js';
  * GitHub App secrets), so only named fields are kept, and any user name or password is cut from the origin URL.
  */
 
-const defined = (entries: Record<string, unknown>) =>
+export const defined = (entries: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined && value !== null && value !== ''));
 
-const isoTime = (value: unknown) => (typeof value === 'number' ? new Date(value).toISOString() : value);
+export const isoTime = (value: unknown) => (typeof value === 'number' ? new Date(value).toISOString() : value);
 const withoutCredentials = (url: unknown) => (typeof url === 'string' ? url.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^@/]*@/i, '$1') : url);
 const MAX_DESCRIPTION = 1000;
 
-function describeFile(value: unknown) {
+export function describeFile(value: unknown) {
   const file = asRecord(value);
   const change = file.isAdded ?? file.added ? 'added' : file.isDeleted ?? file.deleted ? 'deleted' : 'modified';
   return defined({ path: file.path, change, linesAdded: file.linesAdded, linesDeleted: file.linesDeleted });
