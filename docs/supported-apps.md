@@ -6,8 +6,8 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | App | Server | Versions | Status |
 |---|---|---|---|
 | [Xray](#xray), test management | Jira | 8 | Beta |
-| [ScriptRunner](#scriptrunner), scripting and automation | Jira | 9 and 10 | Beta |
-| [Jira Service Management](#jira-service-management) | Jira | not recorded | Beta |
+| [ScriptRunner](#scriptrunner), scripting and automation | Jira | 9 and 10 | Functional on 10, beta on 9 |
+| [Jira Service Management](#jira-service-management) | Jira | 11.3 | Functional |
 | [draw.io](#drawio-for-confluence), diagrams | Confluence | 16 | Beta, read-only |
 | [draw.io](#drawio-for-jira), diagrams | Jira | 11 | Beta, read-only |
 | [Gliffy](#gliffy), diagrams | Confluence | 13 | Beta, read-only |
@@ -21,7 +21,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Tempo Capacity Planner](#tempo-capacity-planner), resource planning | Jira | 20 | Beta |
 | [Git Integration for Jira](#git-integration-for-jira), commits, branches and pull requests | Jira | 6 | Beta, read-only |
 
-- **Tested** means the tools were run against a live instance of that app version.
+- **Functional** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
   [open an issue](https://github.com/tekthar/atlassian-data-center-mcp/issues) if something doesn't work with your
   version, and say which version you have.
@@ -74,7 +74,7 @@ add routes was read with `javap -c`:
 results), test repository folders, preconditions, datasets, and importing automated test results. Two query options
 aren't offered: `testDefinition` on a test set's tests, and `includeTestFields` on the test run search.
 
-**To mark it Tested**, we need the tools run against a live Xray 8 instance, including detection with an ordinary
+**To mark it Functional**, we need the tools run against a live Xray 8 instance, including detection with an ordinary
 user's token, since it hasn't been confirmed that every user can read the test statuses detection asks for.
 
 ## ScriptRunner
@@ -89,8 +89,9 @@ Scripting and automation by Adaptavist, Marketplace key `com.onresolve.jira.groo
 | Jira | 10.0 to 10.7 with ScriptRunner 9.46, whose REST resources use `javax.ws.rs`, and 11.0 to 11.3 with ScriptRunner 10.20, which moved them to `jakarta.ws.rs`; as the two builds' Marketplace listings give |
 | REST APIs used | `/rest/scriptrunner/latest` for the script editor, built-in scripts, the script console, scheduled jobs, REST endpoints and fragments; `/rest/scriptrunner-jira/latest` for listeners, scripted fields, workflow functions and JQL functions; `/rest/scriptrunner/behaviours/latest` for behaviours |
 | Tools | 12 that read, in the toolsets `scriptrunner_script_editor`, `scriptrunner_builtin_scripts`, `scriptrunner_features` and `scriptrunner_behaviours`; 9 opt-in tools that run, validate, preview or save code or change behaviours, in `scriptrunner_console`, `scriptrunner_builtin_scripts`, `scriptrunner_script_editor` and `scriptrunner_behaviours` |
+| Run against | ScriptRunner for Jira **10.20.0** on Jira Software Data Center **11.3.13**, on 2026-11-26, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#scriptrunner-live-run) |
 | Detection | `GET /rest/scriptrunner-jira/latest/jqlfunctions/docs` at startup, which any signed-in user may read, unless `JIRA_APPS` names the apps to offer |
-| Status | Beta: not yet run against a live ScriptRunner instance |
+| Status | Functional on ScriptRunner 10: all 21 tools run against a live instance. Beta on 9, which hasn't been run |
 
 **How the tools were built.** ScriptRunner publishes no OpenAPI description of these routes, so every path, query
 parameter and body comes from the 9.46.0 app itself. Its `atlassian-plugin.xml` gave the REST modules, and `javap` on
@@ -169,7 +170,7 @@ The behaviour tools also refuse three things before calling ScriptRunner:
   ScriptRunner and quietly left out Xray, which answered 404. The tool search found all seven tools, and
   `jira_runReadTool` ran one of them. A `jira_runCode` script listed the script files and read one.
 - Validating and previewing a built-in script are tested on their own routes, registered only with the run setting,
-  and a failed validation's errors come back in the tool's details.
+  and refused values come back as `valid: false` with ScriptRunner's errors by field.
 - With the feature tools added, the tool search ranked the right tool first for "scheduled jobs", "scripted field",
   "rest endpoint", "workflow post function" and "web panel fragment". A `jira_runCode` script read the scheduled jobs.
 
@@ -182,8 +183,43 @@ fix would change first. They run the built-in script's own code, and nothing in 
 changes anything, so they come with running a built-in script: the same setting, destructive, and never offered by the
 tool search or `jira_runCode`.
 
-**Other 9.x and 10.x versions** are expected to work. 9.46.0 and 10.20.0 were read, so an earlier version may lack a
-route.
+<a id="scriptrunner-live-run"></a>**Live run (2026-11-26).** The bundled server was started over stdio against ScriptRunner 10.20.0, and every tool
+was called the way an MCP client calls it. One of each feature was set up first (a listener, a scripted field, a
+scheduled job, a REST endpoint, a web item fragment, a workflow post function and two behaviours), so the read tools
+had real items to read:
+
+- **Script editor.** A file was listed, read, created, refused when it already existed, and replaced with
+  `overwrite: true`, with non-ASCII text intact.
+- **Script console.** Inline Groovy and a script file ran and returned their output and log. A script that threw
+  returned the exception, a short stack trace and the log. Right after a file is replaced, ScriptRunner may run its
+  previous version for a few seconds, until it notices the change; this is ScriptRunner's own compile cache.
+- **Built-in scripts.** They were listed and searched, and their parameters came back, including filters created for
+  the run. Validation answered `valid: true` and `valid: false` with the errors by field. A preview of a bulk fix
+  said which issues it would change, and a run on an empty filter changed none.
+- **Features.** Listeners, scripted fields, scheduled jobs, REST endpoints, fragments and workflow functions were
+  listed with their scripts, and read one at a time by id or workflow name. An unknown id or workflow is reported as
+  not found.
+- **Behaviours.** A behaviour was created, mapped to a project's issue types and to a service desk's request types,
+  switched off and on, read back, changed and saved whole, and unmapped. Its initialiser script, state and mappings
+  survived. A behaviour created with the initialiser shape in the tool's description kept its script.
+- **Guards.** With every opt-in setting on and default `TOOLSETS`, the tool search offered only the read tools,
+  `jira_runReadTool` and `jira_runWriteTool` didn't know the opt-in tools, and `jira_runCode` refused them, while
+  a `jira_runCode` script combined three read tools.
+- **An ordinary user.** Detection found ScriptRunner, the permission filter hid all 9 opt-in tools, the JQL function
+  docs were read, and the admin-only reads gave the 403 message.
+
+The run found these problems, all fixed:
+[#70](https://github.com/tekthar/atlassian-data-center-mcp/issues/70), built-in scripts listed without a class
+name, since 10.20 sends it as `class`;
+[#71](https://github.com/tekthar/atlassian-data-center-mcp/issues/71), refused values reported as a failed call,
+since 10.20 answers them with a 500;
+[#72](https://github.com/tekthar/atlassian-data-center-mcp/issues/72), a behaviour read back couldn't be saved,
+one behaviour's on/off state read wrong, and the initialiser's shape wasn't described;
+[#73](https://github.com/tekthar/atlassian-data-center-mcp/issues/73), an unknown item id returned a success with
+no data.
+
+**Other 9.x and 10.x versions** are expected to work. 9.46.0 and 10.20.0 were read, and 10.20.0 was run, so an
+earlier version may lack a route or answer differently.
 
 **Left out on purpose:**
 
@@ -1091,13 +1127,34 @@ Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, whi
 | | |
 |---|---|
 | Built from | Adapted from [sooperset/mcp-atlassian](https://github.com/sooperset/mcp-atlassian); the app version wasn't recorded |
+| Run against | Jira Service Management **11.3.13** on Jira Software Data Center **11.3.13**, on 2026-11-26, as a Jira administrator with a personal access token |
 | REST API used | `/rest/servicedeskapi` |
 | Tools | 6 |
 | Detection | None: the toolset is listed when you turn it on, and a call explains a 404 when the app isn't installed |
-| Status | Beta: checked with unit tests against recorded responses |
+| Status | Functional: all 6 tools run against a live instance |
 
 Raising a customer request uses an endpoint Jira Service Management marks experimental, so the tool sends the
 `X-ExperimentalApi: opt-in` header that endpoint requires.
+
+**What was run.** The bundled server was started over stdio against a service desk made from the IT service
+management template, and each tool was called the way an MCP client calls it:
+
+- `jira_getServiceDeskForProject` found the desk by its project key in any case, and answered `serviceDesk: null` for
+  a project that isn't a service desk.
+- `jira_getServiceDeskQueues` listed the template's 15 queues with their JQL, columns and issue counts, and paged
+  with `start` and `limit`.
+- `jira_getQueueIssues` returned a queue's issues with the queue's columns, SLA fields included.
+- `jira_getRequestTypes` and `jira_getRequestTypeFields` listed the request types, and each type's fields with their
+  required flags, schemas and valid values.
+- `jira_createCustomerRequest` raised requests with select, priority and component values given by label, and with
+  request participants; the values were read back from the issues. A missing required field and an unknown option
+  label were refused before anything was created, and an unknown customer in `raiseOnBehalfOf` gave JSM's own error.
+- An unknown service desk, queue or request type gave the tool's 404 message.
+
+**Fixed by the run.** Priority and component names were sent as plain strings, which JSM refuses
+([#68](https://github.com/tekthar/atlassian-data-center-mcp/issues/68)). They are now mapped to ids like select
+options. JSM 11 doesn't return a desk `name`, a request type's `issueTypeId` or a field's `visible` flag, so the
+tools leave those out.
 
 ## Checking newer builds
 
