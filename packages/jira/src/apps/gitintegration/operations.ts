@@ -12,7 +12,9 @@ import { callGitIntegration } from './client.js';
 export const defined = (entries: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined && value !== null && value !== ''));
 
-export const isoTime = (value: unknown) => (typeof value === 'number' ? new Date(value).toISOString() : value);
+/** An epoch time as ISO 8601: milliseconds, or seconds when too small to be milliseconds after 2001. */
+export const isoTime = (value: unknown) =>
+  (typeof value === 'number' ? new Date(value < 1e12 ? value * 1000 : value).toISOString() : value);
 const withoutCredentials = (url: unknown) => (typeof url === 'string' ? url.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^@/]*@/i, '$1') : url);
 const MAX_DESCRIPTION = 1000;
 

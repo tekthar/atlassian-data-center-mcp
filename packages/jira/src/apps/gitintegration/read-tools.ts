@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
 import type { JiraToolContext } from '../../tools/context.js';
+import * as ci from './ci-operations.js';
 import * as details from './detail-operations.js';
 import * as git from './operations.js';
 import { gitIntegrationToolSchemas as schemas } from './schemas.js';
@@ -16,6 +17,16 @@ function registerDetailTools(tools: PolicyRegistrar, context: JiraToolContext): 
     inputSchema: z.object(schemas.getRepositoryBranches),
   }, async ({ repositoryId, contains, limit }) =>
     respond(() => details.getRepositoryBranches(repositoryId, contains, limit), 'Error fetching Git Integration branches'));
+
+  tools.registerTool('gitintegration_getIssueBuilds', {
+    description: `Check whether the CI builds for a Jira issue's commits passed or failed, from Git Integration for Jira in the ${context.instanceType}: each build's state (SUCCESSFUL, FAILED, IN_PROGRESS and so on), branch, commit and link. Covers GitHub Actions, GitLab CI, Azure Pipelines and the like.`,
+    inputSchema: z.object(schemas.getIssueBuilds),
+  }, async ({ issueKey }) => respond(() => ci.getIssueBuilds(issueKey), 'Error fetching Git Integration builds'));
+
+  tools.registerTool('gitintegration_getIssueDeployments', {
+    description: `Check whether a Jira issue's work is deployed, and to which environments such as production, from Git Integration for Jira in the ${context.instanceType}: each deployment's environment and its type, state, pipeline, commit and link.`,
+    inputSchema: z.object(schemas.getIssueDeployments),
+  }, async ({ issueKey }) => respond(() => ci.getIssueDeployments(issueKey), 'Error fetching Git Integration deployments'));
 
   tools.registerTool('gitintegration_getIssueTags', {
     description: `Get the Git tags (releases) that contain a Jira issue's commits, from Git Integration for Jira in the ${context.instanceType}, by repository: each tag's commit, date, message and tagger.`,

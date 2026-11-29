@@ -14,6 +14,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   * `gitintegration_getRepositories` lists the connected repositories, without their credentials.
 
   See [Supported apps](docs/supported-apps.md#git-integration-for-jira).
+* **jira:** Git Integration for Jira builds and deployments: `gitintegration_getIssueBuilds` gets the CI builds of an issue's commits with their state, branch and link, and `gitintegration_getIssueDeployments` where they were deployed, by environment. See [Supported apps](docs/supported-apps.md#git-integration-for-jira).
 * **jira:** Git Integration for Jira, more to read:
   * `gitintegration_getCommit` gets one commit by repository and hash, with its changed files;
   * `gitintegration_getRepositoryBranches` lists a repository's branches and tags, optionally by name;
