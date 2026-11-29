@@ -43,6 +43,14 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Assets, the CMDB that comes with Jira Service Management (formerly Insight), read-only for now
+  ([#82](https://github.com/tekthar/atlassian-data-center-mcp/issues/82)):
+  * `assets_searchObjects` finds objects with AQL a page at a time, with their attribute values and how many match;
+  * `assets_getObject` gets one object by key or id, with the objects it references and the objects that reference it;
+  * `assets_getObjectTickets` gets the Jira issues linked to an object, and `assets_getObjectHistory` its change
+    history;
+  * `assets_getSchemas`, `assets_getObjectTypes` and `assets_getObjectTypeAttributes` describe the schemas behind
+    them. See [Supported apps](docs/supported-apps.md#assets).
 * **jira:** Inbox for Jira, from the team's live testing ([#90](https://github.com/tekthar/atlassian-data-center-mcp/issues/90)):
   * `inbox_getUnreadCount` counts your unread messages;
   * `inbox_openInbox` reads your inbox 25 messages a page, with starred messages, due reminders and pending approvals, and says whether Inbox marked them read on opening, as it does by default;
