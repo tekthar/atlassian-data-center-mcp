@@ -40,6 +40,7 @@ const TIME_TO_SLA_PROBE = '/tts-api/1.0/sla/timeToSla/{issueKey}';
 const ROADMAPS_PROBE = '/teams-api/1.0/heartbeat';
 const STAGIL_PROBE = '/stj/1.0/tableNavigator';
 const RICH_FILTERS_PROBE = '/qoti-rich-filters/1.0/rich-filters/license-status';
+const GANTT_PROBE = '/structure-gantt/public/1.0/gantt/';
 const NOT_FOUND = () => { throw apiError(404, 'Not Found'); };
 
 /** Answer each app's check by its URL. */
@@ -61,16 +62,16 @@ describe('detectJiraApps', () => {
   beforeEach(() => jest.resetAllMocks());
 
   it('asks each app for something cheap when JIRA_APPS is unset, and offers the apps that answer', async () => {
-    answerProbes({ [XRAY_PROBE]: () => [{ name: 'PASS' }], [SCRIPTRUNNER_PROBE]: () => ({}), [DRAWIO_PROBE]: () => [], [ZEPHYR_PROBE]: () => undefined, [BIGPICTURE_PROBE]: () => [], [TEMPO_PROBE]: () => ({}), [JMWE_PROBE]: () => [], [STRUCTURE_PROBE]: () => ({ structures: [], haveMore: false }), [TIMESHEET_TRACKING_PROBE]: () => ({ hoursPerDay: '8' }), [ZEPHYR_ESSENTIAL_PROBE]: () => [], [TEMPO_PLANNER_PROBE]: () => [], [GIT_INTEGRATION_PROBE]: () => ({ items: [], total: 0 }), [INBOX_PROBE]: () => ({ count: 0 }), [ASSETS_PROBE]: () => ({ objectschemas: [] }), [REFINED_PROBE]: () => [], [TIME_TO_SLA_PROBE]: () => ({ success: false, message: 'Issue not exists: TTS-0' }), [ROADMAPS_PROBE]: () => undefined, [STAGIL_PROBE]: () => [], [RICH_FILTERS_PROBE]: () => ({ valid: true }) });
+    answerProbes({ [XRAY_PROBE]: () => [{ name: 'PASS' }], [SCRIPTRUNNER_PROBE]: () => ({}), [DRAWIO_PROBE]: () => [], [ZEPHYR_PROBE]: () => undefined, [BIGPICTURE_PROBE]: () => [], [TEMPO_PROBE]: () => ({}), [JMWE_PROBE]: () => [], [STRUCTURE_PROBE]: () => ({ structures: [], haveMore: false }), [TIMESHEET_TRACKING_PROBE]: () => ({ hoursPerDay: '8' }), [ZEPHYR_ESSENTIAL_PROBE]: () => [], [TEMPO_PLANNER_PROBE]: () => [], [GIT_INTEGRATION_PROBE]: () => ({ items: [], total: 0 }), [INBOX_PROBE]: () => ({ count: 0 }), [ASSETS_PROBE]: () => ({ objectschemas: [] }), [REFINED_PROBE]: () => [], [TIME_TO_SLA_PROBE]: () => ({ success: false, message: 'Issue not exists: TTS-0' }), [ROADMAPS_PROBE]: () => undefined, [STAGIL_PROBE]: () => [], [RICH_FILTERS_PROBE]: () => ({ valid: true }), [GANTT_PROBE]: () => [] });
 
-    expect(await detect({})).toEqual({ ids: ['xray', 'scriptrunner', 'drawio', 'zephyr', 'bigpicture', 'tempo', 'jmwe', 'structure', 'timesheettracking', 'zephyressential', 'tempoplanner', 'gitintegration', 'inbox', 'assets', 'refined', 'timetosla', 'roadmaps', 'stagil', 'richfilters'], warnings: [] });
-    expect(probedUrls()).toEqual([XRAY_PROBE, SCRIPTRUNNER_PROBE, DRAWIO_PROBE, ZEPHYR_PROBE, BIGPICTURE_PROBE, TEMPO_PROBE, JMWE_PROBE, STRUCTURE_PROBE, TIMESHEET_TRACKING_PROBE, ZEPHYR_ESSENTIAL_PROBE, TEMPO_PLANNER_PROBE, GIT_INTEGRATION_PROBE, INBOX_PROBE, ASSETS_PROBE, REFINED_PROBE, TIME_TO_SLA_PROBE, ROADMAPS_PROBE, STAGIL_PROBE, RICH_FILTERS_PROBE].sort());
+    expect(await detect({})).toEqual({ ids: ['xray', 'scriptrunner', 'drawio', 'zephyr', 'bigpicture', 'tempo', 'jmwe', 'structure', 'timesheettracking', 'zephyressential', 'tempoplanner', 'gitintegration', 'inbox', 'assets', 'refined', 'timetosla', 'roadmaps', 'stagil', 'richfilters', 'gantt'], warnings: [] });
+    expect(probedUrls()).toEqual([XRAY_PROBE, SCRIPTRUNNER_PROBE, DRAWIO_PROBE, ZEPHYR_PROBE, BIGPICTURE_PROBE, TEMPO_PROBE, JMWE_PROBE, STRUCTURE_PROBE, TIMESHEET_TRACKING_PROBE, ZEPHYR_ESSENTIAL_PROBE, TEMPO_PLANNER_PROBE, GIT_INTEGRATION_PROBE, INBOX_PROBE, ASSETS_PROBE, REFINED_PROBE, TIME_TO_SLA_PROBE, ROADMAPS_PROBE, STAGIL_PROBE, RICH_FILTERS_PROBE, GANTT_PROBE].sort());
     expect(mockedRequest.mock.calls.find((call) => call[1].url === TEMPO_PLANNER_PROBE)?.[1].query).toEqual({ startDate: '1970-01-01', endDate: '1970-01-01' });
     expect(mockedRequest.mock.calls.every((call) => call[1].method === 'GET')).toBe(true);
   });
 
   it('offers only the apps that are installed', async () => {
-    answerProbes({ [XRAY_PROBE]: NOT_FOUND, [SCRIPTRUNNER_PROBE]: () => ({}), [DRAWIO_PROBE]: NOT_FOUND, [ZEPHYR_PROBE]: NOT_FOUND, [BIGPICTURE_PROBE]: NOT_FOUND, [TEMPO_PROBE]: NOT_FOUND, [JMWE_PROBE]: NOT_FOUND, [STRUCTURE_PROBE]: NOT_FOUND, [TIMESHEET_TRACKING_PROBE]: NOT_FOUND, [ZEPHYR_ESSENTIAL_PROBE]: NOT_FOUND, [TEMPO_PLANNER_PROBE]: NOT_FOUND, [GIT_INTEGRATION_PROBE]: NOT_FOUND, [INBOX_PROBE]: NOT_FOUND, [ASSETS_PROBE]: NOT_FOUND, [REFINED_PROBE]: NOT_FOUND, [TIME_TO_SLA_PROBE]: NOT_FOUND, [ROADMAPS_PROBE]: NOT_FOUND, [STAGIL_PROBE]: NOT_FOUND, [RICH_FILTERS_PROBE]: NOT_FOUND });
+    answerProbes({ [XRAY_PROBE]: NOT_FOUND, [SCRIPTRUNNER_PROBE]: () => ({}), [DRAWIO_PROBE]: NOT_FOUND, [ZEPHYR_PROBE]: NOT_FOUND, [BIGPICTURE_PROBE]: NOT_FOUND, [TEMPO_PROBE]: NOT_FOUND, [JMWE_PROBE]: NOT_FOUND, [STRUCTURE_PROBE]: NOT_FOUND, [TIMESHEET_TRACKING_PROBE]: NOT_FOUND, [ZEPHYR_ESSENTIAL_PROBE]: NOT_FOUND, [TEMPO_PLANNER_PROBE]: NOT_FOUND, [GIT_INTEGRATION_PROBE]: NOT_FOUND, [INBOX_PROBE]: NOT_FOUND, [ASSETS_PROBE]: NOT_FOUND, [REFINED_PROBE]: NOT_FOUND, [TIME_TO_SLA_PROBE]: NOT_FOUND, [ROADMAPS_PROBE]: NOT_FOUND, [STAGIL_PROBE]: NOT_FOUND, [RICH_FILTERS_PROBE]: NOT_FOUND, [GANTT_PROBE]: NOT_FOUND });
 
     expect(await detect({})).toEqual({ ids: ['scriptrunner'], warnings: [] });
   });
@@ -82,7 +83,7 @@ describe('detectJiraApps', () => {
   });
 
   it('leaves an app out with a warning when its check fails another way', async () => {
-    answerProbes({ [XRAY_PROBE]: () => { throw apiError(500, 'Server Error'); }, [SCRIPTRUNNER_PROBE]: NOT_FOUND, [DRAWIO_PROBE]: NOT_FOUND, [ZEPHYR_PROBE]: NOT_FOUND, [BIGPICTURE_PROBE]: NOT_FOUND, [TEMPO_PROBE]: NOT_FOUND, [JMWE_PROBE]: NOT_FOUND, [STRUCTURE_PROBE]: NOT_FOUND, [TIMESHEET_TRACKING_PROBE]: NOT_FOUND, [ZEPHYR_ESSENTIAL_PROBE]: NOT_FOUND, [TEMPO_PLANNER_PROBE]: NOT_FOUND, [GIT_INTEGRATION_PROBE]: NOT_FOUND, [INBOX_PROBE]: NOT_FOUND, [ASSETS_PROBE]: NOT_FOUND, [REFINED_PROBE]: NOT_FOUND, [TIME_TO_SLA_PROBE]: NOT_FOUND, [ROADMAPS_PROBE]: NOT_FOUND, [STAGIL_PROBE]: NOT_FOUND, [RICH_FILTERS_PROBE]: NOT_FOUND });
+    answerProbes({ [XRAY_PROBE]: () => { throw apiError(500, 'Server Error'); }, [SCRIPTRUNNER_PROBE]: NOT_FOUND, [DRAWIO_PROBE]: NOT_FOUND, [ZEPHYR_PROBE]: NOT_FOUND, [BIGPICTURE_PROBE]: NOT_FOUND, [TEMPO_PROBE]: NOT_FOUND, [JMWE_PROBE]: NOT_FOUND, [STRUCTURE_PROBE]: NOT_FOUND, [TIMESHEET_TRACKING_PROBE]: NOT_FOUND, [ZEPHYR_ESSENTIAL_PROBE]: NOT_FOUND, [TEMPO_PLANNER_PROBE]: NOT_FOUND, [GIT_INTEGRATION_PROBE]: NOT_FOUND, [INBOX_PROBE]: NOT_FOUND, [ASSETS_PROBE]: NOT_FOUND, [REFINED_PROBE]: NOT_FOUND, [TIME_TO_SLA_PROBE]: NOT_FOUND, [ROADMAPS_PROBE]: NOT_FOUND, [STAGIL_PROBE]: NOT_FOUND, [RICH_FILTERS_PROBE]: NOT_FOUND, [GANTT_PROBE]: NOT_FOUND });
 
     const { ids, warnings } = await detect({});
 

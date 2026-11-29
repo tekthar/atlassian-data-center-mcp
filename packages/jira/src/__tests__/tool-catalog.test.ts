@@ -9,6 +9,7 @@ import { TIME_TO_SLA_CATALOG } from '../apps/timetosla/catalog.js';
 import { ROADMAPS_CATALOG } from '../apps/roadmaps/catalog.js';
 import { STAGIL_CATALOG } from '../apps/stagil/catalog.js';
 import { RICH_FILTERS_CATALOG } from '../apps/richfilters/catalog.js';
+import { GANTT_CATALOG } from '../apps/gantt/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -190,6 +191,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Advanced Roadmaps', ROADMAPS_CATALOG, 'roadmaps_teams', 'roadmaps_getTeam'],
     ['STAGIL Tables and Checklists', STAGIL_CATALOG, 'stagil_tables', 'stagil_getTableRows'],
     ['Rich Filters', RICH_FILTERS_CATALOG, 'richfilters_dashboards', 'richfilters_getRichFilter'],
+    ['Gantt Charts for Structure', GANTT_CATALOG, 'gantt_schedules', 'gantt_getSchedule'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

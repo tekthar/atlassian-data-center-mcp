@@ -19,6 +19,9 @@ import { registerBigPictureWriteTools } from './bigpicture/write-tools.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
 import { startDrawioRequest } from './drawio/client.js';
 import { registerDrawioReadTools } from './drawio/read-tools.js';
+import { GANTT_CATALOG } from './gantt/catalog.js';
+import { startGanttRequest } from './gantt/client.js';
+import { registerGanttReadTools } from './gantt/read-tools.js';
 import { GIT_INTEGRATION_CATALOG } from './gitintegration/catalog.js';
 import { startGitIntegrationRequest } from './gitintegration/client.js';
 import { registerGitIntegrationReadTools } from './gitintegration/read-tools.js';
@@ -270,6 +273,14 @@ export const JIRA_APPS: JiraApp[] = [
     // The app's license status, which any signed-in user may read and which changes nothing.
     probe: (timeoutMs) => withTimeout(startRichFiltersRequest({ method: 'GET', url: '/rich-filters/license-status' }), timeoutMs),
     register: registerRichFiltersReadTools,
+  },
+  {
+    id: 'gantt',
+    name: 'Gantt Charts for Structure',
+    catalog: GANTT_CATALOG,
+    // Charts by a name no chart is expected to have: Gantt answers [] to any signed-in user while it is licensed, and 403 when not.
+    probe: (timeoutMs) => withTimeout(startGanttRequest({ method: 'GET', url: '/gantt/', query: { name: 'mcp-detection' } }), timeoutMs),
+    register: registerGanttReadTools,
   },
 ];
 

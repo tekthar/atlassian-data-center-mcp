@@ -4,11 +4,11 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 43 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 185 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
-(ScriptRunner, JMWE), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps), code
+**Works with your Marketplace apps:** 190 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
+(ScriptRunner, JMWE), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts), code
 (Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined), service levels (Time to SLA), tables and checklists on issues (STAGIL), dashboards (Rich Filters) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
@@ -161,6 +161,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Advanced Roadmaps, teams and plans (bundled with Jira Software) | 11.3 | Beta, read-only |
 | STAGIL Tables and Checklists, tables and checklists on issues | 4 | Beta |
 | Rich Filters for Jira Dashboards, dashboard gadgets | 4 | Beta, read-only |
+| Gantt Charts for Structure, schedules, baselines and critical path | 5 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -389,6 +390,16 @@ To explain a number on a Rich Filters dashboard, read its rich filter: the base 
 static filter or smart filter clause the gadget shows, then run that JQL with `jira_searchIssues`. Rich Filters shows
 each rich filter only to the people it is shared with. Reading one doesn't mark it as used.
 
+**Gantt Charts for Structure** tools, all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `gantt_schedules`: Gantt charts, each row's scheduled start, finish, duration, progress, slack and critical path, scheduling errors, baselines and how the schedule moved against one, and resource leveling runs | `gantt_getCharts`, `gantt_getSchedule`, `gantt_getBaselines`, `gantt_compareToBaseline`, `gantt_getLevelingStatus` |
+
+Each structure has at most one Gantt chart, and Gantt shows it only to people who may view the structure. Times are
+ISO dates; durations and slack are working hours, as the chart's calendar counts them. `gantt_compareToBaseline` gives
+how many calendar days each row's start and finish moved, later as positive.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -418,7 +429,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 
