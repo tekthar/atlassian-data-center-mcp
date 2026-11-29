@@ -11,6 +11,11 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   Jira's login page. Jira 11 answers a REST path that nothing serves with a redirect to the login page instead of a
   404, even for a valid token, and the server read the login page as a success. Such a redirect now counts as a 404
   ([#67](https://github.com/tekthar/atlassian-data-center-mcp/issues/67)).
+* **confluence, bitbucket:** the same login-page redirect is now read as a 404 in the Confluence and Bitbucket servers,
+  whose request cores are separate copies of Jira's: a REST call that lands on Confluence's `login.action` or
+  Bitbucket's `login` page. Confluence app detection no longer counts draw.io or Gliffy as installed when the
+  instance answers that way, and a call no longer returns a login page as its result. The question was left open in
+  [#67](https://github.com/tekthar/atlassian-data-center-mcp/issues/67).
 * **jira:** `jira_createCustomerRequest` sent priority and component names as plain strings, which Jira Service
   Management refuses. They are now mapped to ids, like select options
   ([#68](https://github.com/tekthar/atlassian-data-center-mcp/issues/68)).
