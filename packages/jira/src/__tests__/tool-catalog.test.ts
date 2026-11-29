@@ -9,6 +9,7 @@ import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
 import { SCRIPTRUNNER_CATALOG } from '../apps/scriptrunner/catalog.js';
 import { STRUCTURE_CATALOG } from '../apps/structure/catalog.js';
 import { TEMPO_CATALOG } from '../apps/tempo/catalog.js';
+import { GIT_INTEGRATION_CATALOG } from '../apps/gitintegration/catalog.js';
 import { TEMPO_PLANNER_CATALOG } from '../apps/tempoplanner/catalog.js';
 import { TIMESHEET_TRACKING_CATALOG } from '../apps/timesheettracking/catalog.js';
 import { XRAY_CATALOG } from '../apps/xray/catalog.js';
@@ -21,8 +22,9 @@ import { ZEPHYR_ESSENTIAL_CATALOG } from '../apps/zephyressential/catalog.js';
  * project permissions decide and Jira's permission list doesn't report; and BigPicture's box and team
  * writes, which BigPicture's own box and team permissions decide; Tempo's timesheet submissions and
  * reviews, which Tempo's own permissions decide; Structure's changes, which Structure's own
- * settings and edit access to each structure decide; and Zephyr Essential's results, cycles and added
- * tests, which need only browsing the project unless Zephyr's own permissions are turned on.
+ * settings and edit access to each structure decide; Zephyr Essential's results, cycles and added
+ * tests, which need only browsing the project unless Zephyr's own permissions are turned on; and Tempo
+ * Capacity Planner's plan changes and approvals, which Tempo's own planning permissions decide.
  */
 const UNGATED_WRITE_TOOLS = [
   'jira_watchIssue', 'jira_unwatchIssue', 'jira_createCustomerRequest', 'xray_updateTestRun',
@@ -31,6 +33,7 @@ const UNGATED_WRITE_TOOLS = [
   'tempo_submitTimesheet', 'tempo_reviewTimesheet',
   'structure_addIssues', 'structure_moveRows', 'structure_removeRows', 'structure_createStructure', 'structure_addFolder',
   'zephyressential_recordResult', 'zephyressential_recordStepResult', 'zephyressential_createCycle', 'zephyressential_addTestsToCycle',
+  'tempoplanner_updatePlan', 'tempoplanner_deletePlan', 'tempoplanner_requestPlanApproval', 'tempoplanner_approveOrRejectPlan',
 ];
 
 const SOURCE_DIR = path.join(__dirname, '..');
@@ -167,6 +170,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Timesheet Tracking', TIMESHEET_TRACKING_CATALOG, 'timesheettracking_work', 'timesheettracking_getWorkPlans'],
     ['Zephyr Essential', ZEPHYR_ESSENTIAL_CATALOG, 'zephyressential_tests', 'zephyressential_searchExecutions'],
     ['Tempo Capacity Planner', TEMPO_PLANNER_CATALOG, 'tempoplanner_plans', 'tempoplanner_getPlans'],
+    ['Git Integration for Jira', GIT_INTEGRATION_CATALOG, 'gitintegration_code', 'gitintegration_getIssueCommits'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

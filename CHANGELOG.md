@@ -38,12 +38,39 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Git Integration for Jira by GitKraken, the next popular Data Center app, read-only for now:
+  * `gitintegration_getIssueCommits` gets the commits linked to an issue, with author, date, repository and branches, and optionally the changed files;
+  * `gitintegration_getIssueBranches` gets an issue's branches by repository, with how far each is ahead of and behind the main branch;
+  * `gitintegration_getIssuePullRequests` gets an issue's pull and merge requests;
+  * `gitintegration_getRepositories` lists the connected repositories, without their credentials.
+
+  See [Supported apps](docs/supported-apps.md#git-integration-for-jira).
+* **jira:** Git Integration for Jira builds and deployments: `gitintegration_getIssueBuilds` gets the CI builds of an issue's commits with their state, branch and link, and `gitintegration_getIssueDeployments` where they were deployed, by environment. See [Supported apps](docs/supported-apps.md#git-integration-for-jira).
+* **jira:** Git Integration for Jira, more to read:
+  * `gitintegration_getCommit` gets one commit by repository and hash, with its changed files;
+  * `gitintegration_getRepositoryBranches` lists a repository's branches and tags, optionally by name;
+  * `gitintegration_getIssueTags` gets the tags that contain an issue's commits.
+
+  See [Supported apps](docs/supported-apps.md#git-integration-for-jira).
+
 * **jira:** Tempo Capacity Planner (formerly Tempo Planner), the next popular Data Center app, read-only for now:
   * `tempoplanner_getPlans` gets plans for a period, for people, a Tempo team, an issue or a project, or your own: what each is for, its dates, hours a day and in total, and its approval;
   * `tempoplanner_getPlan` gets one plan;
   * `tempoplanner_getPlansForReview` lists the plans awaiting your approval, or the ones you approved or rejected.
 
   Tempo Timesheets serves the same planning API, so the tools are offered with either app. See [Supported apps](docs/supported-apps.md#tempo-capacity-planner).
+* **jira:** Tempo Capacity Planner approvals:
+  * `tempoplanner_getPlanApprovers` lists who may review a person's plans;
+  * `tempoplanner_requestPlanApproval` asks one of them to approve a plan;
+  * `tempoplanner_approveOrRejectPlan` approves or rejects a plan, as its reviewer.
+
+  See [Supported apps](docs/supported-apps.md#tempo-capacity-planner).
+* **jira:** Tempo Capacity Planner plan changes:
+  * `tempoplanner_updatePlan` changes a plan's dates, hours a day (a person's plan) or percent of the team (a team's plan), description, or whether it covers non-working days, keeping the rest;
+  * `tempoplanner_deletePlan` deletes a plan. It is destructive, so it is listed only when `TOOLSETS` names the toolset.
+
+  Creating plans waits until the scope a new plan needs is confirmed on a live instance. See [Supported apps](docs/supported-apps.md#tempo-capacity-planner).
+* **jira:** Tempo Capacity Planner capacity: `tempoplanner_getCapacity` gives the hours people or a Tempo team have, have planned and have free in a period, with each day's required and planned hours and holidays. Like Tempo, the totals count from today on. See [Supported apps](docs/supported-apps.md#tempo-capacity-planner).
 
 * **jira:** Zephyr Essential cycles, folders and coverage. Three more read tools:
   * `zephyressential_getCycles` lists a version's test cycles, with their build, environment and dates, and how many executions each has, how many ran and how they ended;

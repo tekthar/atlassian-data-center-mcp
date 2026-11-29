@@ -18,7 +18,8 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Structure](#structure), hierarchies and portfolio planning | Jira | 9 | Beta |
 | [Timesheet Tracking](#timesheet-tracking), planned work and timers | Jira | 9 | Beta, read-only |
 | [Zephyr Essential](#zephyr-essential), test management (formerly Zephyr Squad) | Jira | 11 | Beta |
-| [Tempo Capacity Planner](#tempo-capacity-planner), resource planning | Jira | 20 | Beta, read-only |
+| [Tempo Capacity Planner](#tempo-capacity-planner), resource planning | Jira | 20 | Beta |
+| [Git Integration for Jira](#git-integration-for-jira), commits, branches and pull requests | Jira | 6 | Beta, read-only |
 
 - **Functional** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -844,7 +845,7 @@ after 0.48.0. It was the seventh app chosen from the Marketplace's most popular 
 | Built from | Capacity Planner **20.0.02** for Data Center (Marketplace build 7013312, released 2026-11-19) |
 | Jira | 10.0 to 11.3, as this build's Marketplace listing gives |
 | REST API used | `/rest/tempo-planning/1`, the planning API Tempo documents for Data Center in its published Planner OpenAPI. It comes from the bundled `tempo-plan-core` plugin, which Tempo Timesheets bundles too |
-| Tools | 3, all read-only, in the toolset `tempoplanner_plans` |
+| Tools | 9 in the toolset `tempoplanner_plans`: 5 that read, 3 that change a plan or ask for or record its approval, and 1 destructive one that deletes a plan |
 | Detection | `GET /rest/tempo-planning/1/allocation` for one day in 1970 at startup, unless `JIRA_APPS` names the apps to offer. It answers whenever Capacity Planner or Tempo Timesheets is installed, since both serve the planning API; Timesheets uses it to plan time in the calendar |
 | Status | Beta: not yet run against a live Capacity Planner instance |
 
@@ -852,13 +853,19 @@ after 0.48.0. It was the seventh app chosen from the Marketplace's most popular 
 teams and `tempo-plan-core` plugins. The planning API is `tempo-plan-core`'s `tempo-planning` module, versions 1 and
 2; `javap` on its Jakarta resources gave 48 version 1 routes, the same as in the `tempo-plan-core` that Tempo
 Timesheets 20.0.1 bundles. Tempo's published Planner OpenAPI documents `/allocation`, `/allocation/{allocationId}`,
-`/plan/search` and `/plan` with the same parameters. The tools use three routes:
+`/plan/search` and `/plan` with the same parameters. The tools use these routes:
 
 | Tool | Request |
 |---|---|
 | `tempoplanner_getPlans` | `GET /allocation?assigneeKeys&assigneeType&planItemId&planItemType&startDate&endDate`. A person's plans use `assigneeType=user`, a team's `assigneeType=team` with its id; an issue's or project's id comes from Jira first. With none of these, the tool asks for your own plans, by your user key from `GET /rest/api/2/myself` |
 | `tempoplanner_getPlan` | `GET /allocation/{allocationId}` |
 | `tempoplanner_getPlansForReview` | `POST /plan-approval/plans-for-review` with `{ statusCodes, includePastPlans }`. This route is the one Capacity Planner's approval pages use; Tempo doesn't publish it |
+| `tempoplanner_getPlanApprovers` | `GET /plan-approval/reviewers/{userKey}?from&to`, the route Tempo's approval dialog uses |
+| `tempoplanner_requestPlanApproval` | `POST /plan-approval/{allocationId}` with `{ reviewerKey, statusCode: 1 }` |
+| `tempoplanner_approveOrRejectPlan` | `GET /rest/api/2/myself` for your user key, then `PUT /plan-approval/{allocationId}` with `{ reviewerKey, statusCode }`, 3 to approve or 2 to reject |
+| `tempoplanner_updatePlan` | `GET /allocation/{allocationId}`, then `PUT /allocation/{allocationId}` with the plan sent back whole |
+| `tempoplanner_deletePlan` | `DELETE /allocation/{allocationId}` |
+| `tempoplanner_getCapacity` | `POST /planSchedule/users` with `{ assigneeKeys, startDate, endDate, withPlanItemInfo }` for people, yourself by default; `GET /planSchedule/forTeam?teamId&from&to` for a team as a whole. Capacity Planner's own pages use these; Tempo doesn't publish them |
 
 The answers are `AllocationBean`s, serialized from their getters: `id`, `assignee` (`key` and `type`), `planItem`
 (`type`, one of ISSUE, PROJECT, EPIC, VERSION, COMPONENT and SPRINT, with its `key`, `summary` or `name`), `start`
@@ -869,16 +876,149 @@ hours rather than seconds. A plan's approval has a `statusCode` that `PlanWorkfl
 change, 1 awaiting review (created or requested), 2 rejected and 3 approved; the tools name it, with the requester,
 the reviewer and the latest message. `getPlansForReview` lists the plans the signed-in user reviews.
 
-**Reading only reads.** `javap -c` on the three handlers found only `AllocationService.getAllocations` and
-`getAllocation`, and `PlanApprovalService.getPlanAllocationsForReview`.
+**Capacity.** Both schedule routes answer `PlanDayScheduleBean`s, serialized from their fields: `assigneeKey`,
+`totalCapacity`, `totalPlannedHours`, `totalAvailability`, `plannedPercentage`, `daySchedules` (each day's `date`,
+`requiredSeconds`, `type` and `holiday`) and `planLogs` (each day's `day` and `timePlannedSeconds`). `javap -c` on
+`PlanDaySchedule` shows the totals are kept in seconds and divided by an hour, so they are hours, and the planned share
+is multiplied by 100, so it is a percent. They count only the days from today on: `calculateTotalCapacity`,
+`calculatePlannedTotal` and `calculateAvailability` skip days before today. Availability is each day's required time
+less what is planned that day, never below zero (`Math.max`), summed, so an overbooked day doesn't take from another. The tool says so, gives the totals as they are, and gives each day's required and planned hours, summing the
+day's plan logs; both dates are `yyyy-MM-dd`. The day types are `WORKING_DAY`, `NON_WORKING_DAY`, `HOLIDAY` and
+`HOLIDAY_AND_NON_WORKING_DAY`. The people route takes user keys, not usernames. Both take ISO dates and include the
+last day. The tool asks for up to 92 days at a time, so a long period doesn't return thousands of days.
+
+**Changing and deleting plans.** `PUT /allocation/{allocationId}` and `DELETE /allocation/{allocationId}`, which
+Tempo's Planner OpenAPI documents, with an `AllocationInputBean` for the change. A change replaces the plan, so
+`tempoplanner_updatePlan` reads it first and sends it back whole, with its own assignee, plan item, scope and
+recurrence, changing only what was asked. `javap -c` on `Allocation.AllocationBuilder` shows a team's plan is kept as
+a `commitment`, a percent of the team, and a person's as `secondsPerDay`, falling back to a commitment; so the tool
+takes `percentOfTeam` for one and `hoursPerDay` for the other, and refuses the wrong one. It refuses to change a plan
+that spreads a total of hours over its days (`isTotalPlan`), since the builder also reads `totalPlannedSeconds` and
+that kind of plan is best changed in Tempo. The `folioId` query parameter, for Tempo's financial plans, isn't sent.
+Deleting answers 204 and is destructive, so it is listed only when `TOOLSETS` names the toolset. Tempo's own
+planning permissions decide who may change whose plans.
+
+**Approvals.** `PlanApprovalResource` takes a `PlanApprovalInputBean`, `{ reviewerKey, statusCode }`, on
+`POST /plan-approval/{allocationId}` to ask for a review and `PUT` to record a decision; `PlanApprovalMapperImpl.fromBean`
+refuses a blank `reviewerKey`. `PlanWorkflowStatus.fromCode` reads 1 as requested, 2 rejected and 3 approved.
+`PlanApprovalServiceImpl.getStatusForUpdate` checks a decision with `PlannerPermissionService.validateCanApprovePlan`
+for the signed-in user, so `tempoplanner_approveOrRejectPlan` sends your own user key as the reviewer. `POST` answers with no
+body and `PUT` with the `PlanApprovalBean`, which the tool names as for a plan. Both need plan approval turned on in
+Tempo (`checkIfFeatureIsEnabled`). `tempoplanner_getPlanApprovers` lists the people whose team permissions let them
+approve the person's plans in the period, today by default, as `UserBean`s.
+
+**Why creating a plan waits.** Tempo's OpenAPI marks a plan's `scope` optional, but `AllocationBuilder.validate`
+refuses a plan without a scope type, and the scope (`project`, `team`, `account`, `board`, `folio` or `none`) decides
+where the plan is filed and, for a team, whether it is reflected onto the team's members
+(`AllocationServiceImpl.isSettingPlanToNewTeamScope`). Choosing it for a new plan needs a live instance to confirm
+what Tempo's own pages send, so a change keeps each plan's scope as it is.
+
+**Reading only reads.** `javap -c` on the handlers found only `AllocationService.getAllocations` and
+`getAllocation`, `PlanApprovalService.getPlanAllocationsForReview`, and `PlanScheduleService.getPlanDaySchedulesForAssignees`
+and `getPlanDayScheduleForTeam`.
 
 **How they were checked.** Unit tests check your own plans by default, a team's plans with a repeating, awaiting plan,
 an issue's and a project's plans by their ids, refusing a person with a team, an issue with a project and a period
-that ends before it starts, one plan, the review list for each status, and the 403 message. Detection is tested with
+that ends before it starts, one plan, the review list for each status, and the 403 message. For capacity they check
+your own by default with the day's plan logs summed, a holiday, a team as a whole, and refusing people with a team and
+more than 92 days. For changes they check a person's plan sent back whole with new hours and dates, a team's plan as a
+percent with its recurrence kept, refusing hours on a team's plan, any change to a total plan, no change and a start
+after the end, and deleting by id. For approvals they check the reviewers for you by default and for someone in a
+period, asking for a review, approving and rejecting by status code with your own key, and the 403 message. Detection
+is tested with
 every Jira app installed, with only some of them, and with `JIRA_APPS`.
 
-**Not covered yet:** capacity, and planned against available time by person and team (`/planSchedule`); changing
-plans; approving and rejecting plans; and plan search by account, customer or Jira filter (`POST /plan/search`).
+**Not covered yet:** creating plans (see above); withdrawing a review request (`DELETE /plan-approval/{allocationId}`); changing a total plan; and plan search by account,
+customer or Jira filter (`POST /plan/search`).
+
+## Git Integration for Jira
+
+Git Integration for Jira by GitKraken, formerly by BigBrassBand, Marketplace key `com.xiplink.jira.git.jira_git_plugin`.
+Added after 0.48.0. It was the eighth app chosen from the Marketplace's most popular Data Center apps; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Git Integration for Jira **6.1.9** for Data Center (Marketplace build 1009621, released 2026-10-14) |
+| Jira | 11.0 to 11.3, as this build's Marketplace listing gives |
+| REST API used | `/rest/gitplugin/1.0`, which GitKraken documents for Data Center |
+| Tools | 9, all read-only, in the toolset `gitintegration_code` |
+| Detection | `GET /rest/gitplugin/1.0/repository?short=true&limit=1` at startup, which lists the repositories the user may see; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Git Integration instance |
+
+**How the tools were built.** The plugin declares three REST modules, `/rest/gitplugin` versions 1.0 and 2.0 and a
+webhook module. `javap` on their Jakarta resources, subpackages included, gave 112 version 1.0 routes and 24 version
+2.0 routes. GitKraken's REST API pages for Data Center document the issue routes the same way, with the same answer for
+an issue's branches. The tools use these:
+
+| Tool | Request |
+|---|---|
+| `gitintegration_getIssueCommits` | `GET /issues/{issueKey}/commits?showFiles&offset&limit` |
+| `gitintegration_getIssueBranches` | `GET /issuegitdetails/issue/{issueKey}` |
+| `gitintegration_getIssuePullRequests` | `GET /issuegitdetails/issue/{issueKey}/pullRequest` |
+| `gitintegration_getRepositories` | `GET /repository?projectKey&short=true&offset&limit` |
+| `gitintegration_getCommit` | `GET /commit-info?repoId&revision`, then `GET /commit-info/files?repoId&revision&skip&count` |
+| `gitintegration_getRepositoryBranches` | `GET /repository/branches?repoId` |
+| `gitintegration_getIssueTags` | `GET /issuegitdetails/issue/{issueKey}/tag?tagsPerRepository` |
+| `gitintegration_getIssueBuilds` | `GET /issuegitdetails/issue/{issueKey}/builds` |
+| `gitintegration_getIssueDeployments` | `GET /issuegitdetails/issue/{issueKey}/deployments` |
+
+The answers:
+- An issue's commits are the app's public `api.thirdparty.model.Commit`s, from `CommitService.getCommitsForUser`, in a
+  `PaginatedResponse` with `items`, `total`, `offset`, `limit` and `hasMore`. Each has a `revision`, `message`,
+  `createdAt` (`DefaultCommitService` multiplies JGit's commit time in seconds by 1000, so it is milliseconds),
+  `author` with `name` and `email`, `repositoryId`, whether it is a merge commit, its `branches`, and with `showFiles`
+  its `files` with `linesAdded` and `linesDeleted` and whether each was added or deleted. The tool reads the boolean
+  fields under either JSON spelling (`isAdded` or `added`).
+- An issue's branches come in an `IssueWebPanelInfo` with the `commitCount` and, by repository (`repoId`,
+  `repoName`), each branch's `name`, how many commits it is `ahead` of and `behind` the main branch, and its
+  `externalUrl`. `notAllPermissions` says some repositories are hidden from the user.
+- An issue's pull requests (GitHub, Bitbucket, Azure DevOps) and merge requests (GitLab) come in a `MergeRequestsInfo`
+  with a `pullRequests` and a `mergeRequests` group, each with `items`: `id`, `state`, `title`, `description`,
+  `baseBranch`, `compareBranch`, `url`, `repository`, `author` and `reviewers`. The tool gives both kinds together and
+  cuts a description at 1,000 characters.
+- Repositories are the app's `publicmodels.Repository`, which also carries credentials: `password`, `pat`, and GitHub
+  App secrets and keys. The tool asks for the short form and keeps only the id, name, group, origin, main branch,
+  hosting service, whether it is disabled, and when it was last indexed, and cuts any user name and password out of
+  the origin URL. `RepositoryResource` lists the repositories the user may see in each project
+  (`GitPluginPermissionManager.getRepositoriesForProject`).
+
+- One commit is `CommitInfoResource`'s: `GET /commit-info` answers `{ commit }`, a `CommitInfo` with `revisionId`,
+  `commitMessage`, `commitTimeIso`, the author's display name, user name and email, `repoId` and `commentsCount`; and
+  `GET /commit-info/files` answers `{ files }`, the same `FileInfo` line counts as above, from `skip` for `count`.
+  Both check `GitPluginPermissionManager.checkDiffPermissions`, so they need the app's permission to view a
+  repository's code. The files carry line counts, not the diff itself.
+- A repository's branches and tags come in a `BranchesResponse` with the `mainBranch` and `branchPairs` and
+  `tagPairs`, each a `branch` name and its `commitId` (the commit time is `@XmlTransient`). A repository can have
+  thousands, so the tool can keep only names containing some text, gives the totals, and lists up to 100 of each, or
+  as many as asked up to 500.
+- An issue's tags come in a `TagsInfo` with `tags`, each a `publicmodels.Tag` (`name`, `commitId`, `repoId`,
+  `repoName`, `commitDate`, `creationDate`, `message`, `committerName`), up to `tagsPerRepository` a repository, with
+  `moreTagsCount`. A `calculationError` is reported as an error.
+- An issue's builds and deployments come from `IssueGitDetailsFacade.getDetails` as a `GijDetailsBean`: `builds`
+  (`BuildBean`: `displayName`, `buildNumber`, `state`, one of PENDING, IN_PROGRESS, SUCCESSFUL, FAILED, CANCELLED and
+  UNKNOWN, `url`, `created`, `updated`, the `headCommit`, and `references` to the branches built) or `deployments`
+  (`DeploymentBean`: `displayName`, `state`, which can also be ROLLED_BACK, `url`, `lastUpdated`, the `pipeline`, and
+  the `environment` with its `type`, one of PRODUCTION, STAGING, TESTING, DEVELOPMENT and UNMAPPED), with the
+  `repositories` they name by id. Those are `RepositoryV2`s, which carry credentials, so the tools read only their
+  `displayName`. The times are `long`s whose unit the bytecode doesn't settle, so the tools read one below 10^12 as
+  seconds and a larger one as milliseconds; every time after 2001 in either unit falls on the right side.
+
+**Reading only reads.** `javap -c` on the handlers found only reads: `CommitService.getCommitsForUser`,
+`IssueGitDetailsService.getBranches`, `getMergeRequests` and `getTags`, `IssueGitDetailsFacade.getDetails`, `getRepositoriesForProject`, the JGit commit
+lookups behind `CommitInfoResource`, and `BranchHelper.listBranchPairs` and `listTagPairs`.
+
+**How they were checked.** Unit tests check each tool's request, a page of commits with dates and changed files, a
+merge commit and a deleted file under the other JSON spelling, the branches answer as GitKraken documents it, pull and
+merge requests together with a long description cut, repositories with no credentials left in them or their origin
+URL, and the 403 message. For the second phase they check one commit with a page of files, a commit without files, a
+revision that isn't a hash refused before calling the app, branches and tags filtered and cut with their totals, an
+issue's tags, and the app's own tag error. For builds and deployments they check each answer with its repository named
+and no credentials, and a time in seconds. Detection is tested with every Jira app installed, with only some of them, and with
+`JIRA_APPS`.
+
+**Not covered yet:** a commit's diff text; creating branches and pull requests; linking a commit to issues; and the repository and
+integration settings, which are for administrators.
 
 ## Timesheet Tracking
 
@@ -1156,5 +1296,18 @@ Apps are added in this order, each step in its own release-ready change.
      the next were Lucidchart (an external service), Table Filter (page content) and Scroll PDF Exporter (8,605),
      which exports pages rather than keeping data.
      - [x] Read: plans by person, team, issue or project, one plan, and plans awaiting your review
-     - [ ] Read: capacity, and planned against available time by person and team
-     - [ ] Write: create, change and delete plans, and approve or reject them
+     - [x] Read: capacity, and planned against available time by person and team
+     - [x] Write: change and delete plans
+     - [ ] Write: create plans, once the scope a new plan needs is confirmed on a live instance
+     - [x] Write: ask for, approve and reject plan approvals
+   - **Git Integration for Jira** (`com.xiplink.jira.git.jira_git_plugin`), by GitKraken, chosen on 2026-11-28. After
+     Capacity Planner (9,123), the most installed Data Center apps for Jira were draw.io for Jira (8,383), supported
+     already, Power BI Connector for Jira (8,338) and Git Integration for Jira (8,130); on Confluence, Scroll PDF
+     Exporter (8,605). Power BI Connector sends Jira data to Power BI and keeps none of its own, and Scroll PDF
+     Exporter turns pages into files rather than keeping data. Git Integration indexes the commits, branches and pull
+     requests that mention each issue, across GitHub, GitLab, Bitbucket, Azure DevOps and other Git servers, which
+     agents are asked about whenever they check what was done for an issue. GitKraken documents its REST API.
+     - [x] Read: an issue's commits, branches and pull requests, and the connected repositories
+     - [x] Read: one commit's changed files, a repository's branches and tags, and an issue's tags
+     - [x] Read: an issue's builds and deployments
+     - [ ] Write: create a branch or pull request for an issue, and link a commit to issues
