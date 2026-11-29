@@ -43,6 +43,16 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Jira Service Management requests, in the new `jira_service_desk_requests` toolset ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83)):
+  * `jira_searchCustomerRequests` searches requests by text, open or closed, owned or participated, service desk and request type;
+  * `jira_getRequestSlas` gets a request's SLAs, breached or paused, with the time elapsed and remaining;
+  * `jira_getRequestComments` and `jira_addRequestComment` read and add comments, each public or internal, which you always choose;
+  * `jira_getRequestApprovals` and `jira_answerApproval` read and answer approvals;
+  * `jira_getRequestParticipants` and `jira_updateRequestParticipants` read, add and remove participants;
+  * `jira_getCustomerTransitions` and `jira_performCustomerTransition` read and take the transitions a customer sees;
+  * `jira_getOrganizations` lists customer organizations and their customers.
+
+  See [Supported apps](docs/supported-apps.md#working-requests).
 * **jira:** Git Integration for Jira by GitKraken, the next popular Data Center app, read-only for now:
   * `gitintegration_getIssueCommits` gets the commits linked to an issue, with author, date, repository and branches, and optionally the changed files;
   * `gitintegration_getIssueBranches` gets an issue's branches by repository, with how far each is ahead of and behind the main branch;

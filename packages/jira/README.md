@@ -129,6 +129,7 @@ the engine, only that run fails.
 | `jira_remote_links`: add web links to issues and move issues into epics | gateway | `jira_createRemoteIssueLink`, `jira_linkToEpic` |
 | `jira_analytics`: issue timelines, SLAs, epic hierarchy, cross-project links, development info in bulk | gateway | `jira_getIssueDates`, `jira_getIssueSla`, `jira_getProjectEpicHierarchy`, `jira_getCrossProjectDependencies`, `jira_getIssuesDevelopmentInfo` |
 | `jira_service_desk`: Jira Service Management desks, queues, request types and requests | off | `jira_getServiceDeskForProject`, `jira_getServiceDeskQueues`, `jira_getQueueIssues`, `jira_getRequestTypes`, `jira_getRequestTypeFields`, `jira_createCustomerRequest` |
+| `jira_service_desk_requests`: work Jira Service Management requests: search them, read SLAs, comment in public or internally, answer approvals, manage participants, take customer transitions, list organizations | off | `jira_searchCustomerRequests`, `jira_getRequestSlas`, `jira_getRequestComments`, `jira_addRequestComment`, `jira_getRequestApprovals`, `jira_answerApproval`, `jira_getRequestParticipants`, `jira_updateRequestParticipants`, `jira_getCustomerTransitions`, `jira_performCustomerTransition`, `jira_getOrganizations` |
 
 The tool search never offers a destructive tool. To use one, turn on its toolset with `TOOLSETS`.
 
@@ -137,8 +138,8 @@ The tool search never offers a destructive tool. To use one, turn on its toolset
 The server also works with Jira apps from the Atlassian Marketplace. An app's tools are offered only when the app is
 installed: at startup the server makes one request per app to check, and leaves out the apps that aren't there. Their
 toolsets are off by default, so their tools are reached through `jira_searchTools` and cost nothing until used. Jira
-Service Management's tools are the `jira_service_desk` toolset in [Toolsets](#toolsets), which you turn on with
-`TOOLSETS`.
+Service Management's tools are the `jira_service_desk` and `jira_service_desk_requests` toolsets in
+[Toolsets](#toolsets), which you turn on with `TOOLSETS`.
 
 | App | Versions | Status |
 |---|---|---|
@@ -154,7 +155,7 @@ Service Management's tools are the `jira_service_desk` toolset in [Toolsets](#to
 | Tempo Capacity Planner, resource planning | 20 | Beta |
 | Git Integration for Jira, commits, branches and pull requests | 6 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
-| Jira Service Management | 11.3 | Functional |
+| Jira Service Management | 11.3 | Functional; request tools beta |
 
 Functional means the tools were run against a live instance of that app version and worked. Beta means built and
 checked, but not yet run against a live instance of the app. [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists the

@@ -99,7 +99,7 @@ Every app's version and status:
 |---|---|---|---|
 | Xray, test management | Jira | 8 | Beta |
 | ScriptRunner, scripting and automation | Jira | 9 and 10 | Functional on 10, beta on 9 |
-| Jira Service Management | Jira | 11.3 | Functional |
+| Jira Service Management | Jira | 11.3 | Functional; request tools beta |
 | draw.io, diagrams | Confluence | 16 | Beta, read-only |
 | draw.io, diagrams | Jira | 11 | Beta, read-only |
 | Gliffy, diagrams | Confluence | 13 | Beta, read-only |

@@ -28,6 +28,7 @@ import { ZEPHYR_ESSENTIAL_CATALOG } from '../apps/zephyressential/catalog.js';
  */
 const UNGATED_WRITE_TOOLS = [
   'jira_watchIssue', 'jira_unwatchIssue', 'jira_createCustomerRequest', 'xray_updateTestRun',
+  'jira_addRequestComment', 'jira_answerApproval', 'jira_performCustomerTransition', 'jira_updateRequestParticipants',
   'zephyr_recordTestResult', 'zephyr_recordTestResults', 'zephyr_createTestCase', 'zephyr_createTestCycle', 'zephyr_createTestPlan',
   'bigpicture_addBox', 'bigpicture_addTeamMember', 'bigpicture_updateTeamMember', 'bigpicture_removeTeamMember',
   'tempo_submitTimesheet', 'tempo_reviewTimesheet',
@@ -63,6 +64,7 @@ const allowedBy = (env: Record<string, string>) => exposedBy(isToolAllowed, env)
 const gatewayBy = (env: Record<string, string>) => exposedBy(isGatewayTool, env);
 
 const DEFAULT_DIRECT_TOOLSETS = ['jira_issues', 'jira_comments', 'jira_transitions', 'jira_attachments'];
+const SERVICE_DESK_TOOLSETS = ['jira_service_desk', 'jira_service_desk_requests'];
 
 describe('JIRA_TOOL_CATALOG', () => {
   it('has an entry for every tool the server registers, and nothing else', () => {
@@ -87,7 +89,7 @@ describe('JIRA_TOOL_CATALOG', () => {
   it('offers every other non-destructive tool through the gateway by default, except service desk', () => {
     const expected = Object.entries(JIRA_TOOL_CATALOG.tools)
       .filter(([, entry]) => !DEFAULT_DIRECT_TOOLSETS.includes(entry.toolset))
-      .filter(([, entry]) => entry.toolset !== 'jira_service_desk' && entry.access !== 'destructive')
+      .filter(([, entry]) => !SERVICE_DESK_TOOLSETS.includes(entry.toolset) && entry.access !== 'destructive')
       .map(([name]) => name);
 
     expect(gatewayBy({})).toEqual(expected);
@@ -105,6 +107,7 @@ describe('JIRA_TOOL_CATALOG', () => {
 
   it('keeps service desk tools out of the gateway but lists them when selected', () => {
     expect(allowedBy({ TOOLSETS: 'default,jira_service_desk' })).toContain('jira_getServiceDeskQueues');
+    expect(allowedBy({ TOOLSETS: 'default,jira_service_desk_requests' })).toContain('jira_getRequestSlas');
     expect(gatewayBy({ TOOLSETS: 'all' })).toEqual([]);
   });
 

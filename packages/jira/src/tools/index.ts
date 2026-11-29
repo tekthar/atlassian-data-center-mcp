@@ -5,6 +5,7 @@ import { ANALYTICS_CATALOG, registerAnalyticsTools } from './analytics.js';
 import { FIELDS_PROJECTS_CATALOG, registerFieldsProjectsTools } from './fields-projects.js';
 import { ISSUE_MANAGEMENT_CATALOG, registerIssueManagementTools } from './issue-management.js';
 import { SERVICE_DESK_CATALOG, registerServiceDeskTools } from './service-desk.js';
+import { SERVICE_DESK_REQUESTS_CATALOG, registerServiceDeskRequestTools } from './service-desk-requests.js';
 import { USERS_CATALOG, registerUserTools } from './users.js';
 import { WORKLOG_LINKS_CATALOG, registerWorklogLinksTools } from './worklog-links.js';
 
@@ -21,6 +22,7 @@ const MODULES: JiraToolModule[] = [
   { catalog: AGILE_CATALOG, register: registerAgileTools },
   { catalog: WORKLOG_LINKS_CATALOG, register: registerWorklogLinksTools },
   { catalog: SERVICE_DESK_CATALOG, register: registerServiceDeskTools },
+  { catalog: SERVICE_DESK_REQUESTS_CATALOG, register: registerServiceDeskRequestTools },
   { catalog: ANALYTICS_CATALOG, register: registerAnalyticsTools },
 ];
 
