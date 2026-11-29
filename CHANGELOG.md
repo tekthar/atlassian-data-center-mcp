@@ -43,6 +43,15 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** STAGIL Tables and Checklists, the table and checklist fields teams keep acceptance criteria, deployment checklists and cost breakdowns in ([#85](https://github.com/tekthar/atlassian-data-center-mcp/issues/85)):
+  * `stagil_getIssueTables` lists an issue's STAGIL fields with their columns and select options;
+  * `stagil_getTableRows` reads a table's rows, cells by column name, and its sums;
+  * `stagil_getTableHistory` reads a table's change history;
+  * `stagil_addTableRow`, `stagil_updateTableRow` and `stagil_deleteTableRow` add, change and delete rows, and an update keeps the cells it doesn't name;
+  * `stagil_checkTableRow` ticks or unticks a checklist item;
+  * `stagil_copyTableRows` copies rows to another issue.
+
+  See [Supported apps](docs/supported-apps.md#stagil-tables-and-checklists).
 * **jira:** Advanced Roadmaps, which ships with Jira Software Data Center, read-only for now
   ([#86](https://github.com/tekthar/atlassian-data-center-mcp/issues/86)):
   * `roadmaps_getTeams` finds teams by name, and `roadmaps_getTeam` gets a team's members with their weekly hours, availability and the team's current weekly hours;

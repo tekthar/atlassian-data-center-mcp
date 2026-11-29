@@ -40,6 +40,10 @@ import { SCRIPTRUNNER_CATALOG } from './scriptrunner/catalog.js';
 import { startScriptRunnerRequest } from './scriptrunner/client.js';
 import { registerScriptRunnerReadTools } from './scriptrunner/read-tools.js';
 import { registerScriptRunnerOptInTools } from './scriptrunner/opt-in-tools.js';
+import { STAGIL_CATALOG } from './stagil/catalog.js';
+import { startStagilRequest } from './stagil/client.js';
+import { registerStagilReadTools } from './stagil/read-tools.js';
+import { registerStagilWriteTools } from './stagil/write-tools.js';
 import { STRUCTURE_CATALOG } from './structure/catalog.js';
 import { startStructureRequest } from './structure/client.js';
 import { registerStructureReadTools } from './structure/read-tools.js';
@@ -244,6 +248,17 @@ export const JIRA_APPS: JiraApp[] = [
     // The teams API's heartbeat, which answers any signed-in user; reading teams needs the shared team management permission.
     probe: (timeoutMs) => withTimeout(startRoadmapsRequest({ method: 'GET', url: '/heartbeat' }), timeoutMs),
     register: registerRoadmapsReadTools,
+  },
+  {
+    id: 'stagil',
+    name: 'STAGIL Tables and Checklists',
+    catalog: STAGIL_CATALOG,
+    // STAGIL's own list of its table fields and their configurations, which answers any signed-in user while the app is licensed.
+    probe: (timeoutMs) => withTimeout(startStagilRequest({ method: 'GET', url: '/tableNavigator' }), timeoutMs),
+    register: (tools, context) => {
+      registerStagilReadTools(tools, context);
+      registerStagilWriteTools(tools, context);
+    },
   },
 ];
 

@@ -31,8 +31,8 @@ more when it needs them, and a sandbox where it can combine many reads into one 
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  180 of them for 18 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
-  service portals, service levels and diagrams. See [Works with your Marketplace apps](#works-with-your-marketplace-apps).
+  188 of them for 19 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
+  service portals, service levels, tables and checklists, and diagrams. See [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's own MCP server doesn't cover.
 - **A small tool list, with nothing out of reach**: every listed tool costs tokens in every request, so the everyday
@@ -71,7 +71,7 @@ Cloud. These servers are for Data Center and Server.
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 74 tools in 19 toolsets, plus 173 tools for 17 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 74 tools in 19 toolsets, plus 181 tools for 18 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 26 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -95,6 +95,7 @@ it, and every write or delete is marked as one.
 | **IT assets** | Assets (Jira Service Management) | Search configuration items such as servers, laptops and services with AQL, read an object's attributes, what it references and what references it, its linked issues and history, and the schemas, types and attributes behind them |
 | **Service portals** | Refined for Jira Service Management | Read the portal's sites and categories, and find where customers raise a request type, a service desk or a project |
 | **Service levels** | Time to SLA | Check whether an issue is about to breach its SLA, report breached and at-risk SLAs across a JQL search, explain an SLA's timeline, and read SLA goals and business calendars |
+| **Tables and checklists** | STAGIL Tables and Checklists | Read the tables and checklists on an issue with their sums and history, add, change and copy rows, and tick checklist items |
 | **Diagrams** | draw.io (Jira and Confluence), Gliffy | Find diagrams and read them as shapes and connections an agent can explain, with their history |
 
 Every app's version and status:
@@ -120,6 +121,7 @@ Every app's version and status:
 | Refined for Jira Service Management, portal sites and categories | Jira | 4 | Beta, read-only |
 | Time to SLA, SLAs and business calendars | Jira | 12 | Beta, read-only |
 | Advanced Roadmaps, teams and plans (bundled with Jira Software) | Jira | 11.3 | Beta, read-only |
+| STAGIL Tables and Checklists, tables and checklists on issues | Jira | 4 | Beta |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 
 Functional means the tools were run against a live instance of that app version and worked. Beta means built and

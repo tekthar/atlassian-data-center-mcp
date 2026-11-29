@@ -25,6 +25,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Refined for Jira Service Management](#refined-for-jira-service-management), portal sites and categories | Jira | 4 | Beta, read-only |
 | [Time to SLA](#time-to-sla), SLAs and business calendars | Jira | 12 | Beta, read-only |
 | [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Beta, read-only |
+| [STAGIL Tables and Checklists](#stagil-tables-and-checklists), tables and checklists on issues | Jira | 4 | Beta |
 
 - **Functional** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -1411,6 +1412,63 @@ Detection is tested with the other apps.
 - skills;
 - all writes.
 
+## STAGIL Tables and Checklists
+
+STAGIL's table custom field, formerly STAGIL Table Grid, keeps a grid of rows on each issue: acceptance criteria,
+deployment checklists, bills of materials, cost breakdowns. A checklist is a table with a checklist column. The rows
+live in STAGIL's own storage. Its tools are the `stagil_tables` toolset.
+
+| | |
+|---|---|
+| App key | `de.stagil.jira.stagil-table-field` |
+| Built from | STAGIL Tables and Checklists **4.0.13** for Data Center (2026-11-16), the version on the team's Jira 11.3.13 |
+| REST API used | `/rest/stj/1.0/api/table`, STAGIL's public API, and Jira's `/rest/api/2/field` and `/rest/api/2/issue` for the fields and their rows |
+| Tools | 8 |
+| Detection | `GET /rest/stj/1.0/tableNavigator`, STAGIL's list of its fields, which answers any signed-in user while the app is licensed |
+| Status | Beta |
+
+The tools find a field by its name or id, and read and write cells by column name.
+
+- `stagil_getIssueTables` lists the STAGIL fields an issue has, each with its columns, their types and the select options still offered.
+- `stagil_getTableRows` returns a field's rows with their ids, and the sums STAGIL works out.
+- `stagil_getTableHistory` returns a field's change history on the issue.
+- `stagil_addTableRow` adds a row.
+- `stagil_updateTableRow` changes a row.
+- `stagil_checkTableRow` ticks or unticks a checklist item.
+- `stagil_copyTableRows` copies rows from one issue to another.
+- `stagil_deleteTableRow` deletes a row. It is destructive, so it is listed only when `TOOLSETS` names `stagil_tables`.
+
+All the writes need Edit Issues, and STAGIL also needs the field on the issue's edit screen.
+
+**Two things STAGIL does that the tools allow for.**
+
+- **Changing a row.** STAGIL empties any cell that a save leaves out. `stagil_updateTableRow` therefore reads the row first and sends its other cells back as they were.
+- **Columns per configuration.** A field's columns belong to its configuration, one per context. When a field has several configurations, the tools use the one whose columns the issue's rows use. When the issue has no rows yet, `stagil_getIssueTables` lists the configurations, and `fieldConfigId` picks one.
+
+**How they were checked.** STAGIL 4.0.13 was downloaded from the Marketplace and read with `javap`:
+
+- `ApiTable`, which serves `/api/table`;
+- the custom field type's `getJsonFromIssue`, which writes the rows Jira's issue REST returns;
+- the services behind the save, sum, history and copy routes.
+
+The app's code was never run. Unit tests with mocked HTTP check:
+
+- each tool's requests;
+- picking the configuration;
+- cells by column name, with select options and users by name;
+- that an update sends back the cells it doesn't change;
+- that an unknown column, a formula column and a missing row are refused before anything is sent;
+- STAGIL's 403 and 404 messages.
+
+**Not covered yet:**
+
+- running against a live instance;
+- the CSV export;
+- changing a select column's options, which STAGIL allows only to Jira administrators;
+- moving rows;
+- STAGIL's templates;
+- the service desk portal's tables.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -1758,3 +1816,8 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: plans, what is in a plan, and the issue hierarchy above epics
      - [ ] Read: a plan's teams with their capacity and velocity, which only the app's own `POST` routes give
      - [ ] Write: add members to a team
+   - **STAGIL Tables and Checklists** (`de.stagil.jira.stagil-table-field`)
+     ([#85](https://github.com/tekthar/atlassian-data-center-mcp/issues/85))
+     - [x] Read: an issue's table and checklist fields with their columns and select options, rows, sums and change
+       history
+     - [x] Write: add, change and delete rows, tick checklist items, and copy rows to another issue
