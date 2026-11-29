@@ -1,4 +1,5 @@
 import { inflateRawSync } from 'node:zlib';
+import { decodeEntities, htmlText } from './html-text.js';
 import { xmlTags } from './xml-tags.js';
 
 /*
@@ -25,29 +26,6 @@ interface Cell {
   parent?: string;
   source?: string;
   target?: string;
-}
-
-const decodeEntities = (text: string): string => text
-  .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
-  .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, '\'').replace(/&nbsp;/g, ' ')
-  .replace(/&amp;/g, '&');
-
-/** Tags that end a line, so their text doesn't run into the next. */
-const LINE_BREAKING_TAG = /^<\/?(br|div|p|li|tr|h[1-6])\b/i;
-
-/** The text of HTML, read in one pass: tags dropped, line-breaking tags as spaces, entities decoded. */
-function htmlText(html: string): string {
-  let text = '';
-  let position = 0;
-  while (position < html.length) {
-    const open = html.indexOf('<', position);
-    const close = open === -1 ? -1 : html.indexOf('>', open);
-    if (close === -1) return text + decodeEntities(html.slice(position));
-    text += decodeEntities(html.slice(position, open)) + (LINE_BREAKING_TAG.test(html.slice(open, close + 1)) ? ' ' : '');
-    position = close + 1;
-  }
-  return text;
 }
 
 /**

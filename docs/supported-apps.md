@@ -20,6 +20,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Zephyr Essential](#zephyr-essential), test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 | [Tempo Capacity Planner](#tempo-capacity-planner), resource planning | Jira | 20 | Beta |
 | [Git Integration for Jira](#git-integration-for-jira), commits, branches and pull requests | Jira | 6 | Beta, read-only |
+| [Inbox for Jira](#inbox-for-jira), in-app notifications and reminders | Jira | 6 | Beta |
 
 - **Functional** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -1020,6 +1021,59 @@ and no credentials, and a time in seconds. Detection is tested with every Jira a
 **Not covered yet:** a commit's diff text; creating branches and pull requests; linking a commit to issues; and the repository and
 integration settings, which are for administrators.
 
+## Inbox for Jira
+
+Inbox for Jira by Rixter, Marketplace key `com.inboxforjira.inbox`, an in-app notification inbox. Added for
+[#90](https://github.com/tekthar/atlassian-data-center-mcp/issues/90), from the team's live testing.
+
+| | |
+|---|---|
+| Built from | Inbox for Jira **6.1.1** for Data Center (Marketplace build 310001510, released 2026-11-19) |
+| REST API used | `/rest/inbox/1.0`, the one Inbox's own menu calls; Rixter doesn't publish it |
+| Tools | 7 in the toolset `inbox_messages`: 3 read, 4 write |
+| Detection | `GET /rest/inbox/1.0/message/count/unread` at startup, which answers the user's unread count and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta: not yet run against a live Inbox instance |
+
+**How the tools were built.** `javap` on the plugin's five Jakarta REST resources gave 21 routes, more than the 14 in
+#90. Among them is the list the issue was looking for: `GET /message/list/{page}`, which Inbox's menu calls. The
+tools use these:
+
+| Tool | Request |
+|---|---|
+| `inbox_getUnreadCount` | `GET /message/count/unread` |
+| `inbox_openInbox` | `GET /message/list/{page}` |
+| `inbox_getIssueMessages` | `GET /message/inactive/{issueId}` |
+| `inbox_markRead` | `POST /message/{id}/read?flag`, or `POST /message/markallread` |
+| `inbox_setReminder` | `POST /reminder/{issueId}?in&dateTime&text` |
+| `inbox_getReminder`, `inbox_deleteReminder` | `GET` and `DELETE /reminder/{issueId}` |
+
+What the bytecode shows, and the tools follow:
+- **Opening the inbox marks every message read.** `InboxController.getList` builds the page of cards, then calls
+  `markAllAsRead` when the user's "on open" setting is `MARK_AS_READ`, which is Inbox's default. So
+  `inbox_openInbox` is a write tool. It reports `markedAllRead` from the page's `base.menuAction`, and
+  `unreadBeforeOpening` from the cards, which were read before the marking. `inbox_getIssueMessages` reads one issue's
+  messages through `getAllCardsForIssue` and marks nothing.
+- **Marking one message changes a setting.** `markAsRead` switches the user's "on open" setting to stay unread
+  whenever it was mark as read, before it marks the message, read or unread. Inbox's own menu does the same, and
+  `inbox_markRead` says so. Marking everything read leaves the setting alone.
+- **Messages are the menu's cards** (`InboxCard`): `id`, `type` (such as `COMMENTED`, `ASSIGNED_TO_YOU` or
+  `REMINDER`), `opened` (the message's read flag), `actor`, `issue` with its key and status, `timeAgo`, and `header`
+  and `text` as HTML. The tools give the HTML as plain text. A page is 25 cards from page 0, and comes with the
+  starred messages, due reminders and pending JSM approvals.
+- **Reminders** take Inbox's own time expression in `in` (`TimeUtils`: a number and `m`, `h`, `d`, `w` or `M`, for
+  minutes, hours, days, weeks and months) or epoch milliseconds in `dateTime`, and need the user to browse the issue.
+  Routes take the numeric issue id, which the tools look up from the key. `GET /reminder/{issueId}` answers the pending
+  reminder as Inbox stores it (`text`, `triggerDate`), or an empty 200.
+- **Sending messages to other people is left out.** `POST /notification/message/{userName}` and `/notify/{userName}`
+  notify someone on the caller's behalf, as #90 asked.
+
+**How they were checked.** Unit tests check each tool's request, the plain text of the cards, `markedAllRead` under
+both settings, the refused combinations of `inbox_markRead` and `inbox_setReminder`, a reminder in a while and at a
+time, an empty reminder answer, and the 403 message. Detection is tested with Inbox installed and not.
+
+**Not covered yet:** starring messages, deleting messages, and voting on or watching an issue from a message. How
+Inbox serializes a stored reminder, a Jira Active Objects entity, needs a live run.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -1343,3 +1397,7 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
      - [x] Write: comment in public or internally, answer approvals, add and remove participants, and take customer
        transitions
+   - **Inbox for Jira** (`com.inboxforjira.inbox`, [#90](https://github.com/tekthar/atlassian-data-center-mcp/issues/90))
+     - [x] Read: the unread count, and one issue's messages without marking them
+     - [x] Write: open the inbox (which Inbox marks read), mark messages read or unread, and set and delete reminders
+     - [ ] Write: star and delete messages

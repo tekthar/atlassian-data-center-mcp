@@ -10,6 +10,7 @@ import { SCRIPTRUNNER_CATALOG } from '../apps/scriptrunner/catalog.js';
 import { STRUCTURE_CATALOG } from '../apps/structure/catalog.js';
 import { TEMPO_CATALOG } from '../apps/tempo/catalog.js';
 import { GIT_INTEGRATION_CATALOG } from '../apps/gitintegration/catalog.js';
+import { INBOX_CATALOG } from '../apps/inbox/catalog.js';
 import { TEMPO_PLANNER_CATALOG } from '../apps/tempoplanner/catalog.js';
 import { TIMESHEET_TRACKING_CATALOG } from '../apps/timesheettracking/catalog.js';
 import { XRAY_CATALOG } from '../apps/xray/catalog.js';
@@ -23,8 +24,9 @@ import { ZEPHYR_ESSENTIAL_CATALOG } from '../apps/zephyressential/catalog.js';
  * writes, which BigPicture's own box and team permissions decide; Tempo's timesheet submissions and
  * reviews, which Tempo's own permissions decide; Structure's changes, which Structure's own
  * settings and edit access to each structure decide; Zephyr Essential's results, cycles and added
- * tests, which need only browsing the project unless Zephyr's own permissions are turned on; and Tempo
- * Capacity Planner's plan changes and approvals, which Tempo's own planning permissions decide.
+ * tests, which need only browsing the project unless Zephyr's own permissions are turned on; Tempo
+ * Capacity Planner's plan changes and approvals, which Tempo's own planning permissions decide; and Inbox for Jira's
+ * read marks and reminders, which change only the caller's own inbox.
  */
 const UNGATED_WRITE_TOOLS = [
   'jira_watchIssue', 'jira_unwatchIssue', 'jira_createCustomerRequest', 'xray_updateTestRun',
@@ -35,6 +37,7 @@ const UNGATED_WRITE_TOOLS = [
   'structure_addIssues', 'structure_moveRows', 'structure_removeRows', 'structure_createStructure', 'structure_addFolder',
   'zephyressential_recordResult', 'zephyressential_recordStepResult', 'zephyressential_createCycle', 'zephyressential_addTestsToCycle',
   'tempoplanner_updatePlan', 'tempoplanner_deletePlan', 'tempoplanner_requestPlanApproval', 'tempoplanner_approveOrRejectPlan',
+  'inbox_openInbox', 'inbox_markRead', 'inbox_setReminder', 'inbox_deleteReminder',
 ];
 
 const SOURCE_DIR = path.join(__dirname, '..');
@@ -174,6 +177,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Zephyr Essential', ZEPHYR_ESSENTIAL_CATALOG, 'zephyressential_tests', 'zephyressential_searchExecutions'],
     ['Tempo Capacity Planner', TEMPO_PLANNER_CATALOG, 'tempoplanner_plans', 'tempoplanner_getPlans'],
     ['Git Integration for Jira', GIT_INTEGRATION_CATALOG, 'gitintegration_code', 'gitintegration_getIssueCommits'],
+    ['Inbox for Jira', INBOX_CATALOG, 'inbox_messages', 'inbox_getUnreadCount'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 
