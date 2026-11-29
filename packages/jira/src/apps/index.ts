@@ -33,6 +33,9 @@ import { registerJmweReadTools } from './jmwe/read-tools.js';
 import { REFINED_CATALOG } from './refined/catalog.js';
 import { startRefinedRequest } from './refined/client.js';
 import { registerRefinedReadTools } from './refined/read-tools.js';
+import { RICH_FILTERS_CATALOG } from './richfilters/catalog.js';
+import { startRichFiltersRequest } from './richfilters/client.js';
+import { registerRichFiltersReadTools } from './richfilters/read-tools.js';
 import { ROADMAPS_CATALOG } from './roadmaps/catalog.js';
 import { startRoadmapsRequest } from './roadmaps/client.js';
 import { registerRoadmapsReadTools } from './roadmaps/read-tools.js';
@@ -259,6 +262,14 @@ export const JIRA_APPS: JiraApp[] = [
       registerStagilReadTools(tools, context);
       registerStagilWriteTools(tools, context);
     },
+  },
+  {
+    id: 'richfilters',
+    name: 'Rich Filters for Jira Dashboards',
+    catalog: RICH_FILTERS_CATALOG,
+    // The app's license status, which any signed-in user may read and which changes nothing.
+    probe: (timeoutMs) => withTimeout(startRichFiltersRequest({ method: 'GET', url: '/rich-filters/license-status' }), timeoutMs),
+    register: registerRichFiltersReadTools,
   },
 ];
 

@@ -26,6 +26,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Time to SLA](#time-to-sla), SLAs and business calendars | Jira | 12 | Beta, read-only |
 | [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Beta, read-only |
 | [STAGIL Tables and Checklists](#stagil-tables-and-checklists), tables and checklists on issues | Jira | 4 | Beta |
+| [Rich Filters for Jira Dashboards](#rich-filters-for-jira-dashboards), dashboard gadgets | Jira | 4 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -434,7 +435,17 @@ Added in 0.48.0.
 | REST API used | `/rest/softwareplant-bigpicture/1.0/public`, BigPicture's public API |
 | Tools | 23: 18 read, 4 write and 1 destructive, in the toolsets `bigpicture_boxes`, `bigpicture_issues`, `bigpicture_teams` and `bigpicture_resources` |
 | Detection | `GET /rest/softwareplant-bigpicture/1.0/public/ppm/box/box-types` at startup, unless `JIRA_APPS` names the apps to offer |
-| Status | Beta: not yet run against a live BigPicture instance |
+| Status | Beta: not yet run against a live BigPicture instance. See the caution below |
+
+**Caution: a personal access token may be refused.** BigPicture 8.70.11.6 registers SoftwarePlant's
+`JiraServerJwtAuthorizationResourceFilterV2` on every REST resource in `com.softwareplant`, the `/public` API
+included. The filter takes only a SoftwarePlant token from `bp-authorization` or `Authorization`, and skips only
+`system/auth`, `system/reauth`, `system/status` and the webhooks. A Jira personal access token isn't one, so these
+tools, and detection, may fail with it; found while looking into
+[#88](https://github.com/tekthar/atlassian-data-center-mcp/issues/88). Run the detection request above with a
+personal access token to check. If it fails, the fix is to exchange the token at `GET /system/auth`, which answers
+`{ authentication, refresh }`, and send `bp-authorization: Bearer <authentication>` with each call, as BigPicture's
+own pages do.
 
 **How the tools were built.** The app declares two REST modules served with Atlassian's REST v2:
 `softwareplant-bigpicture` and its alias `bigpicture`, both version 1.0. 372 classes carry REST resources, most of them
@@ -1469,6 +1480,63 @@ The app's code was never run. Unit tests with mocked HTTP check:
 - STAGIL's templates;
 - the service desk portal's tables.
 
+## Rich Filters for Jira Dashboards
+
+Rich Filters for Jira Dashboards by Qotilabs, Marketplace key `com.qotilabs.jira.rich-filters-plugin`. Added for
+[#89](https://github.com/tekthar/atlassian-data-center-mcp/issues/89), from the team's live testing.
+
+| | |
+|---|---|
+| Built from | Rich Filters **4.1.0-jira11** for Data Center (Marketplace build 400010011, released 2026-11-17) |
+| REST API used | `/rest/qoti-rich-filters/1.0`, the one the app's own pages and gadgets call; Qotilabs doesn't publish it |
+| Tools | 4, all read-only, in the toolset `richfilters_dashboards` |
+| Detection | `GET /rest/qoti-rich-filters/1.0/rich-filters/license-status` at startup, which answered `200 {"valid": true}` to a personal access token in #89 and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Rich Filters instance |
+
+**How the tools were built.** The REST module isn't in `atlassian-plugin.xml` but in `dynamic/modules/rest-jira11.xml`,
+over the packages `com.qoti.rf.web.rest.resource` and `com.qoti.rf.fieldindexer.reindex.web`. `javap` on their Jakarta
+resources gave 156 routes. #89 had found no route that reads rich filters. `RichFiltersResource`, under
+`/rich-filters`, has 77 of them, 24 of them reads. The tools use these:
+
+| Tool | Request |
+|---|---|
+| `richfilters_searchRichFilters` | `GET /rich-filters/search?q&startAt&maxResults&showTotal=true` |
+| `richfilters_getRichFilter` | `GET /rich-filters/{id}` |
+| `richfilters_getRichFilterDashboards` | `GET /rich-filters/{id}/dashboards` |
+| `richfilters_validateJqlClause` | `GET /rich-filters/validate-jql-clause?jql` |
+
+The answers:
+- **A search** is a `RichFilterListBean`, with `results`, `startAt`, `maxResults`, `total` (with `showTotal`) and
+  `hasMoreElements`. Each result has an `id` and `name`, the `administrators`, and the base saved filter wrapped with
+  whether you may see it.
+- **One rich filter** is a `RichFilterOutputBean` with:
+  - `jiraFilter`: the base saved filter, with its JQL and owner;
+  - `staticFilters`, `dynamicFilters` and `smartFilters`, the smart filters with their `clauses`;
+  - `richViews`, `richQueues`, `customValues`, `customRatios` and `timeSeries`.
+
+  The filter beans are written through `@JsonAnyGetter` maps. Each label, name and JQL is a `ValidatedPropertyBean`:
+  `input`, the resolved `value`, and an `error` when it no longer validates. The tools give the JQL and its error,
+  and the views by name. Custom values and time series are counted, not described. Users are given by display name.
+- **Reading one changes nothing** unless `updateUsedDate=true` is sent. `getRichFilter` then calls
+  `RichFiltersManager.updateRichFilterLastUsage`. The tools never send it.
+- **Dashboards** come as `FindDashboardsResultBean`: `dashboards`, each with `id`, `name` and `owner`, and `timedOut`
+  when the search was cut short. The tool reports that as `incomplete`.
+- **A JQL check** is a `ValidationResultBean` with an `error` when the clause is invalid.
+
+**Not covered:** creating, changing, copying and deleting rich filters and their parts (the other 53 routes), which
+are for the people who maintain a dashboard. Also the gadget data routes (`/gadgets/*/load-*`), which compute what a
+gadget shows from a gadget's preferences.
+
+**How they were checked.** Unit tests cover:
+- each tool's request;
+- the search page with a hidden saved filter;
+- a rich filter with its saved, static, dynamic and smart filters and a clause whose JQL no longer validates;
+- that reading one sends no `updateUsedDate`;
+- dashboards with a cut-short search;
+- a valid and an invalid JQL clause;
+- the 404 message;
+- the page-size limit.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -1821,3 +1889,17 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: an issue's table and checklist fields with their columns and select options, rows, sums and change
        history
      - [x] Write: add, change and delete rows, tick checklist items, and copy rows to another issue
+   - **Rich Filters for Jira Dashboards** (`com.qotilabs.jira.rich-filters-plugin`, [#89](https://github.com/tekthar/atlassian-data-center-mcp/issues/89))
+     - [x] Read: rich filters with their saved, static, dynamic and smart filters, the dashboards that use them, and
+       JQL checks
+     - [ ] Read: what a gadget shows, from its preferences
+   - **BigTemplate** (`softwareplant.bigtemplate`, [#88](https://github.com/tekthar/atlassian-data-center-mcp/issues/88))
+     - [ ] Read and apply templates: **blocked on SoftwarePlant's own authentication.** Its routes sit behind the same
+       JWT filter as BigPicture's, which is why a personal access token gets a 500. They need the `/system/auth`
+       exchange described under [BigPicture](#bigpicture), to be checked live first.
+   - **Power BI Connector for Jira** (`com.alphaserve.powerbi-connector-jira`, [#91](https://github.com/tekthar/atlassian-data-center-mcp/issues/91))
+     - Dropped unless Alpha Serve offers a way in for API clients. Alpha Serve's `XsrfTokenFilter` on
+       `/rest/alphaservebiconn/*` requires an `atl_token` on every request, GET included, checked against the
+       caller's browser XSRF cookie or session, and ignores `X-Atlassian-Token: no-check`; 9.6.8-jira11 and
+       9.7.2-jira11 are the same. A personal access token reaches only the OData export, not the data source
+       definitions or export history the issue asked for.
