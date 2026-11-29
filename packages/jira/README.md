@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 43 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 144 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
+**Works with your Marketplace apps:** 158 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
 (ScriptRunner, JMWE), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner), code
-(Git Integration) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration), notifications (Inbox), IT assets (Assets) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -155,6 +155,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Tempo Capacity Planner, resource planning | 20 | Beta |
 | Git Integration for Jira, commits, branches and pull requests | 6 | Beta, read-only |
 | Inbox for Jira, in-app notifications and reminders | 6 | Beta |
+| Assets, the JSM CMDB (formerly Insight) | 21, with JSM 11.3 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Functional; request tools beta |
 
@@ -321,6 +322,17 @@ messages without marking them. Marking single messages sets your Inbox to keep m
 own menu does. Reminders take `30m`, `2h`, `3d`, `1w` or `1M`, or a date and time. Sending messages to other people
 is left out.
 
+**Assets** tools (Jira Service Management's CMDB, formerly Insight), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `assets_schemas`: object schemas, their object types, and each type's attributes | `assets_getSchemas`, `assets_getObjectTypes`, `assets_getObjectTypeAttributes` |
+| `assets_objects`: AQL search for objects such as servers, laptops and services, one object with what it references and what references it, and its linked Jira issues and history | `assets_searchObjects`, `assets_getObject`, `assets_getObjectTickets`, `assets_getObjectHistory` |
+
+Assets shows each user only the object schemas its roles let them into. People are named by display name, not email
+address. Reading an object with `assets_getObject` doesn't add it to your recently viewed objects, as opening it in
+Assets does.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -350,7 +362,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

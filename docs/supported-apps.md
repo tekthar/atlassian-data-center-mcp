@@ -21,6 +21,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Tempo Capacity Planner](#tempo-capacity-planner), resource planning | Jira | 20 | Beta |
 | [Git Integration for Jira](#git-integration-for-jira), commits, branches and pull requests | Jira | 6 | Beta, read-only |
 | [Inbox for Jira](#inbox-for-jira), in-app notifications and reminders | Jira | 6 | Beta |
+| [Assets](#assets), the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Beta, read-only |
 
 - **Functional** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -1074,6 +1075,86 @@ time, an empty reminder answer, and the 403 message. Detection is tested with In
 **Not covered yet:** starring messages, deleting messages, and voting on or watching an issue from a message. How
 Inbox serializes a stored reminder, a Jira Active Objects entity, needs a live run.
 
+## Assets
+
+Assets, the configuration management database (CMDB) that comes with Jira Service Management Data Center, formerly
+Insight by Riada. Plugin key `com.riadalabs.jira.plugins.insight`. Added after 0.48.0 for
+[#82](https://github.com/tekthar/atlassian-data-center-mcp/issues/82), from the team's live testing.
+
+| | |
+|---|---|
+| Built from | Assets **21.3.13-REL-0001** (`insight-21.3.13-REL-0001.jar`), the build bundled with Jira Service Management **11.3.13**, read from the JSM 11.3.13 Data Center download |
+| Jira | Jira Service Management 11.3, which bundles it. Assets isn't sold on its own for Data Center any more; the Marketplace's last Insight build for Data Center is 8.11.2, from 2023 |
+| REST API used | `/rest/assets/1.0`. Assets serves the same routes at `/rest/insight/1.0`, which it marks deprecated |
+| Tools | 7, all read-only: 3 in the toolset `assets_schemas` and 4 in `assets_objects` |
+| Detection | `GET /rest/assets/1.0/objectschema/list` at startup, which lists the object schemas the user may see; only a 404 means Assets isn't there, so a Jira without Jira Service Management doesn't offer the tools. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: the routes were checked against a live Assets 21.3.13 in [#82](https://github.com/tekthar/atlassian-data-center-mcp/issues/82), but the tools haven't been run there yet |
+
+**How the tools were built.** The plugin declares four REST modules over the same `com.riadalabs` resources:
+`/rest/assets/1.0`, `/rest/insight/1.0` and two for the service desk portal. `javap` on its Jakarta resources gave 320
+routes under `/rest/assets/1.0`, and on the beans in `insight-core-model-21.3.13-REL-0001.jar` the fields each answer
+carries. Atlassian's published Assets REST reference pages for Data Center answered 404 when this was built, so the
+routes were checked against the live run in #82 instead. There, `objectschema/list`, `objectschema/{id}/objecttypes/flat`,
+`objecttype/{id}/attributes` and `aql/objects` answered 200 on Assets 21.3.13, with `totalFilterCount` and
+`objectEntries` as the bytecode gives them. The tools use these:
+
+| Tool | Request |
+|---|---|
+| `assets_getSchemas` | `GET /objectschema/list` |
+| `assets_getObjectTypes` | `GET /objectschema/{id}/objecttypes/flat?query` |
+| `assets_getObjectTypeAttributes` | `GET /objecttype/{id}/attributes` |
+| `assets_searchObjects` | `GET /aql/objects?qlQuery&objectSchemaId&page&resultPerPage&includeAttributes=true&includeTypeAttributes=true` |
+| `assets_getObject` | `GET /aql/objects?qlQuery=objectId = {id}` (or `Key = "{key}"`)`&resultPerPage=1&includeAttributes=true&includeTypeAttributes=true`, then `GET /aql/objects?qlQuery=object HAVING outboundReferences(objectId = {id})&resultPerPage=25` |
+| `assets_getObjectTickets` | `GET /aql/objects` to find the object as above, then `GET /objectconnectedtickets/{id}/tickets?limit` |
+| `assets_getObjectHistory` | `GET /aql/objects` to find the object as above, then `GET /object/{id}/history?asc=false&abbreviate=true` |
+
+The answers:
+- Object schemas come as `{ objectschemas }`, each an `ObjectSchemaEntry` with `id`, `name`, `objectSchemaKey`,
+  `status`, `description`, `created`, `updated`, `objectCount` and `objectTypeCount`.
+- Object types come as a flat list of `ObjectTypeEntry`: `id`, `name`, `description`, `parentObjectTypeId`,
+  `objectCount` and whether the type is abstract.
+- Attributes are `ObjectTypeAttributeEntry`s. `type` is the ordinal of `ObjectTypeAttributeBean.Type`: default,
+  object reference, user, Confluence page, group, version, project, status. The tool names it, along with the value
+  type of a default attribute (`defaultType`: Text, Integer, Select and so on), the object type a reference points to
+  and the kind of reference. It also says whether the attribute is required (`minimumCardinality` above 0), takes many
+  values (`maximumCardinality` other than 1), is unique, or is the label.
+- An AQL search is an `ObjectListResultEntry`: `objectEntries`, `objectTypeAttributes` with
+  `includeTypeAttributes`, `totalFilterCount`, `pageNumber` and the rest. Each object is an `ObjectEntry` with `id`,
+  `objectKey`, `label`, `objectType`, `created`, `updated` and `attributes`, each an `ObjectAttributeEntry` whose
+  `objectAttributeValues` hold a `value` and `displayValue`, or a `referencedObject`, `user`, `group`, `status`,
+  `project`, `version` or `confluencePage` by the attribute's type. The tools name each attribute from the type
+  attributes, and give a reference as the object's key and label, a user by display name only, a status, group or
+  version by name, and a project by key. A user's `emailAddress` and other fields are never passed on. A page is 25
+  objects unless asked, and at most 50.
+- An object's issues come as `{ tickets, allTicketsQuery }`: each `TicketEntry` has `key`, `title`, `status`, `type`
+  and `priority` names, `created`, `updated`, and `reporter`, which `TicketConverter` sets to the reporter's Jira
+  user key, so the tool gives it as `reporterKey`. `allTicketsQuery` is the JQL for all of them.
+- History comes as a list of `ObjectHistoryEntry`: the `actor` (a `UserEntry`, given by display name only),
+  `affectedAttribute`, `oldValue`, `newValue` and `created`.
+
+**Reading only reads.** `GET /object/{id}`, the obvious way to read one object, calls
+`ObjectHistoryService.storeObject(user, id)` before answering, which records the object in the user's recently viewed
+objects. So the tools read one object through `GET /aql/objects` instead. `javap -c` on the handlers the tools call
+found only reads: `IQLParser.parse` and `ObjectService.loadObjectResult` behind AQL search,
+`ObjectSchemaService.findObjectSchemas` and the object and object type counts, `ObjectSchemaService.loadObjectSchema`
+and the object types under it, `ObjectTypeAttributeService.findObjectTypeAttributes`,
+`ObjectTicketService.findTicketsForObject`, and `ObjectService.findObjectHistory` after a private `loadObject` that
+only loads.
+
+**How they were checked.** Unit tests check each tool's request and query, and the schema, object type and attribute
+answers, with attribute types and cardinality named. AQL search is checked a page at a time, with the total and the
+next page, attribute values named from the type attributes, references, users and statuses, and no email address,
+user key or avatar left in. A page over 50 is refused before calling Assets. One object is read by key and by id
+through AQL and never through `GET /object/{id}`, with the objects that reference it, and still answers when that
+second search fails. An object that isn't found, and a value that is neither a key nor an id, are both reported.
+The checks also cover an object's issues with their JQL, its history newest first with who made each change, and the
+403 and 404 messages. Detection is tested with every Jira app installed, with only some of them, and with
+`JIRA_APPS`.
+
+**Not covered yet:** creating, changing and deleting objects, and linking objects to issues; attachments and comments
+on objects; object type and schema configuration, imports and the Assets custom field settings, which are for
+administrators; and the `/rest/assets_servicedesk/1.0` routes the customer portal uses.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -1401,3 +1482,9 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: the unread count, and one issue's messages without marking them
      - [x] Write: open the inbox (which Inbox marks read), mark messages read or unread, and set and delete reminders
      - [ ] Write: star and delete messages
+   - **Assets** (`com.riadalabs.jira.plugins.insight`, [#82](https://github.com/tekthar/atlassian-data-center-mcp/issues/82)),
+     the CMDB that comes with Jira Service Management Data Center
+     - [x] Read: object schemas, object types and their attributes
+     - [x] Read: AQL search, one object with what it references and what references it, and its linked issues and
+       history
+     - [ ] Write: create and change objects, and link them to issues

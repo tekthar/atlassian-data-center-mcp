@@ -9,6 +9,9 @@ import {
   type ToolPolicy,
 } from '@atlassian-dc-mcp/common';
 import type { JiraToolContext } from '../tools/context.js';
+import { ASSETS_CATALOG } from './assets/catalog.js';
+import { startAssetsRequest } from './assets/client.js';
+import { registerAssetsReadTools } from './assets/read-tools.js';
 import { BIGPICTURE_CATALOG } from './bigpicture/catalog.js';
 import { startBigPictureRequest } from './bigpicture/client.js';
 import { registerBigPictureReadTools } from './bigpicture/read-tools.js';
@@ -198,6 +201,14 @@ export const JIRA_APPS: JiraApp[] = [
       registerInboxReadTools(tools, context);
       registerInboxWriteTools(tools, context);
     },
+  },
+  {
+    id: 'assets',
+    name: 'Assets',
+    catalog: ASSETS_CATALOG,
+    // The object schemas the user may see. Assets comes with Jira Service Management, so Jira Software alone answers 404.
+    probe: (timeoutMs) => withTimeout(startAssetsRequest({ method: 'GET', url: '/objectschema/list' }), timeoutMs),
+    register: registerAssetsReadTools,
   },
 ];
 
