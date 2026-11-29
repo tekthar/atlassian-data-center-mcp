@@ -33,6 +33,9 @@ import { registerJmweReadTools } from './jmwe/read-tools.js';
 import { REFINED_CATALOG } from './refined/catalog.js';
 import { startRefinedRequest } from './refined/client.js';
 import { registerRefinedReadTools } from './refined/read-tools.js';
+import { ROADMAPS_CATALOG } from './roadmaps/catalog.js';
+import { startRoadmapsRequest } from './roadmaps/client.js';
+import { registerRoadmapsReadTools } from './roadmaps/read-tools.js';
 import { SCRIPTRUNNER_CATALOG } from './scriptrunner/catalog.js';
 import { startScriptRunnerRequest } from './scriptrunner/client.js';
 import { registerScriptRunnerReadTools } from './scriptrunner/read-tools.js';
@@ -233,6 +236,14 @@ export const JIRA_APPS: JiraApp[] = [
       method: 'GET', url: '/sla/timeToSla/{issueKey}', path: { issueKey: 'TTS-0' },
     }), timeoutMs),
     register: registerTimeToSlaReadTools,
+  },
+  {
+    id: 'roadmaps',
+    name: 'Advanced Roadmaps',
+    catalog: ROADMAPS_CATALOG,
+    // The teams API's heartbeat, which answers any signed-in user; reading teams needs the shared team management permission.
+    probe: (timeoutMs) => withTimeout(startRoadmapsRequest({ method: 'GET', url: '/heartbeat' }), timeoutMs),
+    register: registerRoadmapsReadTools,
   },
 ];
 

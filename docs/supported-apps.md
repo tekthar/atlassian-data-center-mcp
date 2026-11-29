@@ -24,6 +24,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Assets](#assets), the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Beta, read-only |
 | [Refined for Jira Service Management](#refined-for-jira-service-management), portal sites and categories | Jira | 4 | Beta, read-only |
 | [Time to SLA](#time-to-sla), SLAs and business calendars | Jira | 12 | Beta, read-only |
+| [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Beta, read-only |
 
 - **Functional** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -1300,6 +1301,116 @@ creating, changing and deleting SLA definitions and calendars; the SLA Overview 
 (`/sla/overview/{issueKey}`, `/sla/timeToSla/{issueKey}`), which repeat an issue's SLAs in other units; notifiers and
 SLA reports.
 
+## Advanced Roadmaps
+
+Advanced Roadmaps for Jira, also called Plans, by Atlassian: plugin keys `com.atlassian.jpo` (plans) and
+`com.atlassian.teams` (teams). It has shipped with Jira Software Data Center since 8.15, so every Jira Software Data
+Center instance has it. It was added after 0.48.0 from [#86](https://github.com/tekthar/atlassian-data-center-mcp/issues/86); see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | The plugins bundled with Jira Software **11.3.13** (`atlassian-jira-software-11.3.13.tar.gz`): `portfolio-plugin-11.3.13.jar`, `team-management-plugin-11.3.13.jar` and `jira-portfolio-11.3.13.jar` |
+| Jira | Jira Software 11.3. The public APIs are older, so earlier 10.x and 11.x releases are likely to work, but they weren't checked |
+| REST API used | `/rest/teams-api/1.0` and `/rest/jpo-api/1.0`, the app's public APIs, which Atlassian's knowledge base points to for teams; and one read of `/rest/jpo/1.0`, the app's own API, for a plan's issue sources |
+| Tools | 6, all read-only, in the toolsets `roadmaps_teams` and `roadmaps_plans` |
+| Detection | `GET /rest/teams-api/1.0/heartbeat` at startup. It answers any signed-in user, so only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Jira Software instance |
+
+**How the tools were built.** The plugin declares three REST modules: `teams-api` and `jpo-api` (both 1.0), and
+`jpo` 1.0, which its pages use. Running `javap` on the Jakarta resources gave the public routes. Every public
+resource extends `BaseAPIRESTEndpoint`, which serves these:
+- `GET /` with `page` (from 1) and `size` (default 100), or with up to 100 `ids`. Mixing the two is refused.
+- `GET /{id}`.
+- `GET /count`.
+
+The answers are JSON arrays of beans. Each bean field is a partial-update `Field<T>`, which Gson writes as the plain
+value. The lists filter nothing else, so a search reads the whole list, up to 20 pages of 100. The tools use these
+requests:
+
+| Tool | Request |
+|---|---|
+| `roadmaps_getTeams` | `GET /rest/teams-api/1.0/team?page&size`; with a name, every page of 100 |
+| `roadmaps_getTeam` | `GET /rest/teams-api/1.0/team/{id}`, every page of `GET /resource`, then `GET /person/simple?ids` |
+| `roadmaps_getPerson` | `GET /rest/teams-api/1.0/person/{id}`, every page of `GET /resource`, then `GET /team?ids`. By user or for yourself, first every page of `GET /person/simple`, with `GET /rest/api/2/myself` for yourself |
+| `roadmaps_getPlans` | `GET /rest/jpo-api/1.0/plan?page&size`; with a name, every page of 100 |
+| `roadmaps_getPlan` | `GET /rest/jpo-api/1.0/plan/{id}` and `GET /rest/jpo/1.0/plans/{id}` |
+| `roadmaps_getHierarchy` | `GET /rest/jpo-api/1.0/hierarchy` and Jira's `GET /rest/api/2/issuetype` |
+
+The answers:
+- **Teams.** A `TeamDTO` holds `id`, `title`, `shareable` and `avatarUrl`. It also has a `resources` field, but
+  `DefaultTeamAPIService` never fills it, so a team answers without its members.
+- **Team members.** Members are `ResourceDTO`s. Each holds one person's place in one team:
+  - `teamId`;
+  - `person`, with only its `id`;
+  - `weeklyHours`;
+  - `joinDate` and `leaveDate`;
+  - `availability`, a list of periods, each with a `title`, `start`, `end` and `weeklyHours`.
+
+  The resource list can't be filtered by team, so `roadmaps_getTeam` reads it whole. It also gives the summed weekly
+  hours of the members who are in the team today.
+- **People.** `/person/simple` gives each person's `id`, `title` and `jiraUser`. The Jira user has `jiraUserId`
+  (the user key), `jiraUsername`, `title`, `email` and `avatarUrl`. `/person/{id}` adds:
+  - `startDate` and `endDate`;
+  - `abilities`, which are skills;
+  - `absences`, each with `id`, `title`, `start` and `end`.
+
+  The tools leave out emails, avatars and skills.
+- **Plans.** A `PlanDTO` has these fields:
+  - `title` and `timeZone`;
+  - `planningUnit`, which is `PlanningUnit.numericId`: 0 story points, 1 days, 2 hours;
+  - `hoursPerDay`, `defaultTeamWeeklyCapacity` and `globalDefaultVelocity`;
+  - `weekdayConfiguration`, the working days numbered as `java.util.Calendar` numbers them (Sunday 1 to Saturday 7);
+  - `excludedVersions`, which are release ids;
+  - `nonWorkingDays`, each with `title`, `start` and `end`;
+  - `planTeams`.
+
+  `planTeams` holds the ids of the plan's `PlanTeam` links, not the team ids: `DeepPlan.getPlanTeams` goes through
+  `CollectionUtils.getIdsOfList` (JSWSERVER-25274). So the tool gives only how many teams the plan has.
+- **Plan sources.** A plan's issue sources are only in the app's own `GET /rest/jpo/1.0/plans/{id}` (`GsonPlan`),
+  which checks access with `@PortfolioPlanPermissions`. Each `GsonIssueSource` has a `type` (Project, Board, Filter
+  or Custom), a `value` (that source's id) and a `title`. If this read fails, the tool still gives the plan, and says
+  why in `sourcesUnavailable`.
+- **Hierarchy.** `HierarchyLevelDTO` has `id`, `title` and `issueTypeIds`. The `id` is the level's position in
+  `HierarchyConfiguration.getLevels()`, which starts from the bottom: Sub-task, Story and Epic
+  (`DefaultHierarchyConfigurationService.getInitialHierarchyConfiguration`). Levels above 2 are above epics. The
+  tool lists the levels from the top and names the issue types from Jira's own list.
+- **Dates.** All dates are epoch `long`s. The tools read a value below 10^12 as seconds and a larger one as
+  milliseconds.
+
+**Permissions.**
+- Reading the public teams API needs `PluginPermission.TeamManagementAccess` (`team-mgmt`), which is the "Advanced
+  Roadmaps shared team management" global permission (`DefaultTMSecurityChecker`).
+- Reading plans and the hierarchy needs the Admin, FullEditor, NonPublishingEditor or Viewer permission
+  (`DefaultPlanAwareSecurityChecker.canRead`).
+- Reading one plan also needs the VIEW permission on that plan.
+
+**Reading only reads.** The handlers call `BaseAPI.findById`, `findAll` and `PersonAPI.findAllSimple` (through each
+`*APIService`'s getters), `HierarchyConfigurationService.getEnrichedHierarchy`, and `PlanService.getPlan` with
+`GsonPlan.create`.
+
+**How they were checked.** Unit tests check each tool's requests and answers:
+- A page of teams with the next page, and a search by name across two pages.
+- A team's members with their hours, availability and leave date, summed over current members, with a future joiner
+  left out.
+- The 403 message.
+- Your own absences and teams, found by your user key, and an unknown username.
+- A person by id with no search, and an id and a user given together, which is refused.
+- Plans with their estimation unit.
+- A plan with sources, team count, excluded releases, working days ordered from Monday, and non-working days.
+- A plan whose sources can't be read.
+- A missing plan.
+- The hierarchy from the top with issue type names, and without names when Jira refuses.
+
+Detection is tested with the other apps.
+
+**Not covered yet:**
+- the teams in a plan and their plan-specific velocity, capacity and sprints, which only the app's own `POST`
+  routes read;
+- a plan's releases beyond those it leaves out;
+- scenarios, scheduling results and issue data in a plan;
+- skills;
+- all writes.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -1641,3 +1752,9 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: an issue's SLAs, the SLAs of the issues a JQL search finds by state, and an SLA's history
      - [x] Read: SLA definitions and business calendars
      - [ ] Write: reset an issue's SLAs (`POST /sla/reset`)
+   - **Advanced Roadmaps** (`com.atlassian.jpo`, `com.atlassian.teams`,
+     [#86](https://github.com/tekthar/atlassian-data-center-mcp/issues/86)), bundled with Jira Software Data Center
+     - [x] Read: teams and their members' hours and availability, and a person's absences and teams
+     - [x] Read: plans, what is in a plan, and the issue hierarchy above epics
+     - [ ] Read: a plan's teams with their capacity and velocity, which only the app's own `POST` routes give
+     - [ ] Write: add members to a team
