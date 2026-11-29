@@ -5,6 +5,7 @@ import { JIRA_PERMISSION_KEYS } from '../permissions.js';
 import { JIRA_CORE_CATALOG, JIRA_TOOL_CATALOG } from '../tool-catalog.js';
 import { ASSETS_CATALOG } from '../apps/assets/catalog.js';
 import { REFINED_CATALOG } from '../apps/refined/catalog.js';
+import { TIME_TO_SLA_CATALOG } from '../apps/timetosla/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -182,6 +183,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Inbox for Jira', INBOX_CATALOG, 'inbox_messages', 'inbox_getUnreadCount'],
     ['Assets', ASSETS_CATALOG, 'assets_objects', 'assets_searchObjects'],
     ['Refined for Jira Service Management', REFINED_CATALOG, 'refined_portal', 'refined_getSiteStructure'],
+    ['Time to SLA', TIME_TO_SLA_CATALOG, 'tts_issue_slas', 'tts_getIssueSlas'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

@@ -23,6 +23,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Inbox for Jira](#inbox-for-jira), in-app notifications and reminders | Jira | 6 | Beta |
 | [Assets](#assets), the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Beta, read-only |
 | [Refined for Jira Service Management](#refined-for-jira-service-management), portal sites and categories | Jira | 4 | Beta, read-only |
+| [Time to SLA](#time-to-sla), SLAs and business calendars | Jira | 12 | Beta, read-only |
 
 - **Functional** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -1221,6 +1222,84 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** what customers see on a site's pages (layouts, announcements, recommended links), Refined's
 request lists, and changing sites, categories, themes or layouts, which is an administrator's design work.
 
+## Time to SLA
+
+Time to SLA by Appfire, formerly by Snapbytes, Marketplace key `plugin.tts`. Added after 0.48.0, for
+[#84](https://github.com/tekthar/atlassian-data-center-mcp/issues/84); see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Time to SLA **12.1.1** for Data Center (Marketplace build 100911006001002320, released 2026-11-24) |
+| Jira | 11.0 to 11.3, as this build's Marketplace listing gives (11.0.0 to 11.3.14) |
+| REST API used | `/rest/tts-api/1.0`, which Appfire documents on its [REST APIs](https://support.appfire.com/space/TTS/46662426/REST+APIs) page and in its Postman collections |
+| Tools | 5, all read-only, in the toolsets `tts_issue_slas` and `tts_configuration` |
+| Detection | `GET /rest/tts-api/1.0/sla/timeToSla/TTS-0` at startup, the Time to SLA field of an issue that can't exist, which the app answers with 200 and `success: false` before checking any permission, so it works for every user; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Time to SLA instance |
+
+**How the tools were built.** The plugin declares one REST module, `/rest/tts-api` version 1.0, with no package list.
+`javap` on its Jakarta resources, subpackages included, gave 52 resource classes and 267 routes. The 66 in the
+`service.rest.external` package are the ones Appfire documents; the tools use those and the SLA history route, which
+Appfire documents too:
+
+| Tool | Request |
+|---|---|
+| `tts_getIssueSlas` | `GET /sla/issue/{issueKey}?slaId` |
+| `tts_findIssueSlas` | `GET /sla/issue?jql&slaId&index&max` |
+| `tts_getIssueSlaHistory` | Jira's `GET /rest/api/2/issue/{issueKey}?fields=summary` for the issue id, then `GET /sla-history-new?issueId&slaId` |
+| `tts_getSlaDefinitions` | `GET /sla/allSlas` or `GET /sla/{slaId}`, then Jira's `GET /rest/api/2/status`, and `GET /rest/api/2/project` when an SLA is limited to projects |
+| `tts_getCalendars` | `GET /calendars`, or `GET /calendars/{calendarId}?shared=true` |
+
+The answers:
+- An issue's SLAs are the app's `IssueSlaDetailsDto`: `slaStatus`, one of `STILL` (which Appfire's page also calls
+  RUNNING), `SUCCESS`, `EXCEED`, `INACTIVE` and `INVALID`; the `started`, `paused`, `finished` and `inCriticalZone`
+  flags; ISO dates (`startDate`, `targetDate`, `endDate`); and durations in seconds of working time (`slaValue`,
+  `workingDuration`, `remainingDuration`, `overdueDuration`, `pausedDuration`). The tools give one state (running,
+  paused, not started, met, breached or invalid), mark a running or paused SLA in the critical zone as at risk, and
+  give durations in hours and minutes, since a day in the goal (`slaValueAsDurationString`) is a business day of
+  `businessDayHours`. Without `slaId` the route answers a list; with it, one SLA, or 204 when that SLA has no data on
+  the issue, which the tool reports as none. An issue or SLA it can't find is a 400 with `{ message }`, passed on.
+- A JQL search answers `totalIssues`, `start`, `end`, `nextStart` and `slas`, a page of up to 100 issues (`max` counts
+  issues, and each can have several SLAs). `pagesCount` is wrong, as Appfire's page says, so the tool pages with
+  `end`. It counts the page's SLAs by state, and can keep only some states; the counts still cover the whole page.
+  The search runs as the user, so it finds only issues they may see.
+- An SLA's history is the app's `SlaHistoryDto`: `slaState` with the start, end and goal conditions as Time to SLA
+  words them ("Entered in 'In Progress' status"), its progress and its durations (`java.time.Duration`, in seconds), and
+  `slaEventDtos`, each an event (START, PAUSE, RESUME, CRITICAL_ZONE, BREACHED, STOP, RESET, INVALIDATE,
+  ISSUE_CREATED) with who, when, the timer's state after it and the elapsed, paused and overdue time so far. The route
+  takes the issue id only, so the tool looks it up first. It needs the app's permission to see the SLA history tab.
+- SLA definitions are the app's `SlaRepresentation`, written from its fields. The clock starts and stops on statuses
+  (`originStatusId`, `targetStatusId`), date fields or comments, as `slaOriginType` and `slaTargetType` say;
+  `pauseSlaArray` lists the statuses that pause it (`TtsSlaPause.getStatusId`), and `projectIds` the projects. The
+  tool names the statuses and projects from Jira, keeping the ids when Jira won't list them. The calendar is
+  `calendarId` (`workingTimeId` in Appfire's older examples), null for 7x24; `notMuchTime` is the percentage of the
+  goal after which an SLA counts as at risk. Both routes need the app's View SLA permission.
+- Calendars are the app's `CalendarRestDto`: `zoneId`, `businessDayType` (AUTOMATIC, or CUSTOM with
+  `businessDayDuration`), `businessDays` by day of the week with `businessHours` intervals, and `holidays` and, with
+  `shared=true`, `sharedHolidays`, each with `wholeDays` and `halfDays`. A holiday has a `name`, a `date` and whether
+  it is `recurrent`; a half day's `workingInterval` is the part still worked. The routes need the app's View calendar
+  permission; Appfire's Postman collection shows the 401 that refuses it.
+
+**Reading only reads.** The tools use only GETs that Appfire documents as reads. `javap -c` on the SLA handlers shows
+lookups (`IssueManager.getIssueObject`, `IssueSlaService.getIssueSlaForIssueAndSlaKey`, `SearchService`); the
+calendar service's methods are obfuscated, so the bytecode can't name what they do, and Appfire's documentation is the
+reference there. `GET /sla/regenerate/{issueKey}` is a GET that rebuilds an issue's SLA data, so it is left out with
+the other writes.
+
+**How they were checked.** Unit tests check each tool's request, issue SLAs as Appfire documents them (running and at
+risk, met, breached with overdue time, paused outside working hours), one SLA answered alone and an SLA with no data,
+the app's 400 for an unknown issue, issue keys refused before calling, a JQL page with counts by state and the next
+index, the state filter and the last page, more than 100 issues and unknown states refused, an SLA's history with the
+issue id looked up and its events, a paused clock read from the events, SLA definitions with status and project names
+(statuses, a date field and a comment as conditions, a calendar id under either name, 7x24), ids kept when Jira won't
+name them, one definition without a project lookup, the app's `success: false` answer, the 401 message, a calendar
+with its working hours and sorted holidays, shared and half days included, the calendar list, and a calendar's 404.
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** resetting an issue's SLAs (`POST /sla/reset/{issueKey}/{slaId}`) and regenerating their data;
+creating, changing and deleting SLA definitions and calendars; the SLA Overview and Time to SLA fields
+(`/sla/overview/{issueKey}`, `/sla/timeToSla/{issueKey}`), which repeat an issue's SLAs in other units; notifiers and
+SLA reports.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -1557,3 +1636,8 @@ Apps are added in this order, each step in its own release-ready change.
    - **Refined for Jira Service Management** ([#87](https://github.com/tekthar/atlassian-data-center-mcp/issues/87))
      - [x] Read: sites and categories, a site's structure of categories, service desks, projects and links, and where a
        request type, service desk or project appears
+   - **Time to SLA** (`plugin.tts`, [#84](https://github.com/tekthar/atlassian-data-center-mcp/issues/84)), by Appfire,
+     formerly Snapbytes: SLA goals, business calendars and pauses for any Jira project, not only service desks
+     - [x] Read: an issue's SLAs, the SLAs of the issues a JQL search finds by state, and an SLA's history
+     - [x] Read: SLA definitions and business calendars
+     - [ ] Write: reset an issue's SLAs (`POST /sla/reset`)

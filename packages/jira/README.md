@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 43 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 162 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
+**Works with your Marketplace apps:** 167 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
 (ScriptRunner, JMWE), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner), code
-(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined), service levels (Time to SLA) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -157,6 +157,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Inbox for Jira, in-app notifications and reminders | 6 | Beta |
 | Assets, the JSM CMDB (formerly Insight) | 21, with JSM 11.3 | Beta, read-only |
 | Refined for Jira Service Management, portal sites and categories | 4 | Beta, read-only |
+| Time to SLA, SLAs and business calendars | 12 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Functional; request tools beta |
 
@@ -344,6 +345,17 @@ Refined shows each person the sites, categories and request types they may view,
 `refined_findInPortal` answers "where do I ask for a new laptop?": it finds the request types with Refined's portal
 search and names the sites and categories that show their service desk.
 
+**Time to SLA** tools, all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `tts_issue_slas`: whether an issue's SLAs are running, paused, met, breached or about to breach, the SLAs of the issues a JQL search finds counted by state, and one SLA's history on an issue | `tts_getIssueSlas`, `tts_findIssueSlas`, `tts_getIssueSlaHistory` |
+| `tts_configuration`: SLA definitions (goals, the statuses that start, pause and stop the clock, projects, JQL and calendar) and business calendars with working hours and holidays | `tts_getSlaDefinitions`, `tts_getCalendars` |
+
+Times are working time in hours and minutes, as the SLA's calendar counts it, so a goal of `1d` on an 8-hour calendar
+is 8 hours. Time to SLA has its own permissions: SLA definitions need View SLA, calendars View calendar, and an SLA's
+history the SLA history tab, which a Jira administrator grants in Time to SLA's permission settings.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -373,7 +385,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

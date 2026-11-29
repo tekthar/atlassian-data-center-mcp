@@ -43,6 +43,14 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Time to SLA by Appfire (formerly Snapbytes), SLAs for any Jira project, read-only for now ([#84](https://github.com/tekthar/atlassian-data-center-mcp/issues/84)):
+  * `tts_getIssueSlas` checks an issue's SLAs: running, paused, met, breached or about to breach, with goal, working time elapsed and remaining, and deadline;
+  * `tts_findIssueSlas` reports the SLAs of the issues a JQL search finds, counted by state, optionally only the breached or at-risk ones;
+  * `tts_getIssueSlaHistory` explains one SLA on an issue: its start and stop conditions and a timeline of its events;
+  * `tts_getSlaDefinitions` lists the SLA definitions: goals, the statuses that start, pause and stop the clock, projects, JQL and calendar;
+  * `tts_getCalendars` lists the business calendars with their working hours and holidays.
+
+  See [Supported apps](docs/supported-apps.md#time-to-sla).
 * **jira:** Refined for Jira Service Management, read-only, in the new `refined_portal` toolset ([#87](https://github.com/tekthar/atlassian-data-center-mcp/issues/87)):
   * `refined_getSites` and `refined_getCategories` list the portal sites and categories you may view;
   * `refined_getSiteStructure` shows a site's categories and the service desks, projects and links in each;
