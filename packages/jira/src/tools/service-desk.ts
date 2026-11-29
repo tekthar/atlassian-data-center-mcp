@@ -31,22 +31,22 @@ export const SERVICE_DESK_CATALOG: ToolCatalog = {
   },
 };
 
-const MAX_PAGE_SIZE = 50;
+export const MAX_PAGE_SIZE = 50;
 /** Bounds the service desk scan in case a server never reports its last page. */
 const MAX_SERVICE_DESK_PAGES = 20;
 /** Customer request creation is an experimental JSM API on Data Center (sooperset sends this too). */
-const EXPERIMENTAL_API_HEADERS = { 'X-ExperimentalApi': 'opt-in' };
+export const EXPERIMENTAL_API_HEADERS = { 'X-ExperimentalApi': 'opt-in' };
 const SELECT_SCHEMA_MARKERS = ['select', 'radiobutton', 'checkbox'];
 /** Jira-schema types whose values JSM lists in validValues and takes only as {id} or {name} objects. */
 const OPTION_SCHEMA_TYPES = ['option', 'priority', 'component', 'version'];
 
 type JsonRecord = Record<string, unknown>;
-type ServiceDeskRequest = Omit<ApiRequestOptions, 'mediaType'>;
+export type ServiceDeskRequest = Omit<ApiRequestOptions, 'mediaType'>;
 
 const isNotFound = (error: unknown) => asRecord(error).status === 404;
 
 /** Instances without Jira Service Management answer 404 on every servicedeskapi path. */
-async function callServiceDeskApi(options: ServiceDeskRequest, subject: string): Promise<JsonRecord> {
+export async function callServiceDeskApi(options: ServiceDeskRequest, subject: string): Promise<JsonRecord> {
   try {
     return asRecord(await __request<unknown>(OpenAPI, { ...options, mediaType: 'application/json' }));
   } catch (error) {
@@ -59,7 +59,7 @@ async function callServiceDeskApi(options: ServiceDeskRequest, subject: string):
 
 const nonEmpty = (value: unknown) => (asArray(value).length > 0 ? value : undefined);
 
-function shapePage(page: JsonRecord, key: string, shapeItem: (value: unknown) => unknown) {
+export function shapePage(page: JsonRecord, key: string, shapeItem: (value: unknown) => unknown) {
   return {
     start: page.start,
     limit: page.limit,
@@ -110,7 +110,7 @@ function shapeRequestTypeField(value: unknown) {
   };
 }
 
-function shapeCustomerRequest(value: unknown) {
+export function shapeCustomerRequest(value: unknown) {
   const request = asRecord(value);
   return {
     issueId: request.issueId,
@@ -287,10 +287,10 @@ async function createCustomerRequest(input: CustomerRequestInput) {
   return shapeCustomerRequest(created);
 }
 
-const numericId = (description: string) => z.string().regex(/^\d+$/, 'Expected a numeric id').describe(description);
+export const numericId = (description: string) => z.string().regex(/^\d+$/, 'Expected a numeric id').describe(description);
 const serviceDeskIdSchema = numericId("Service desk id (e.g. '4'), not the project key. Find it with jira_getServiceDeskForProject");
 const requestTypeIdSchema = numericId("Request type id (e.g. '23'). Find it with jira_getRequestTypes");
-const pagingSchema = {
+export const pagingSchema = {
   start: z.number().int().min(0).optional().describe('0-based index of the first item to return (default 0)'),
   limit: z.number().int().min(1).max(MAX_PAGE_SIZE).optional()
     .describe(`Maximum number of items to return (1-${MAX_PAGE_SIZE}, default ${MAX_PAGE_SIZE} or the configured page size if smaller)`),

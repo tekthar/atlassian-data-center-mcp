@@ -7,7 +7,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 |---|---|---|---|
 | [Xray](#xray), test management | Jira | 8 | Beta |
 | [ScriptRunner](#scriptrunner), scripting and automation | Jira | 9 and 10 | Functional on 10, beta on 9 |
-| [Jira Service Management](#jira-service-management) | Jira | 11.3 | Functional |
+| [Jira Service Management](#jira-service-management) | Jira | 11.3 | Functional; request tools beta |
 | [draw.io](#drawio-for-confluence), diagrams | Confluence | 16 | Beta, read-only |
 | [draw.io](#drawio-for-jira), diagrams | Jira | 11 | Beta, read-only |
 | [Gliffy](#gliffy), diagrams | Confluence | 13 | Beta, read-only |
@@ -1122,16 +1122,18 @@ comments on a diagram.
 
 ## Jira Service Management
 
-Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, which is off until `TOOLSETS` names it.
+Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
+raising requests, and the `jira_service_desk_requests` toolset, for working requests. Both are off until `TOOLSETS`
+names them.
 
 | | |
 |---|---|
 | Built from | Adapted from [sooperset/mcp-atlassian](https://github.com/sooperset/mcp-atlassian); the app version wasn't recorded |
 | Run against | Jira Service Management **11.3.13** on Jira Software Data Center **11.3.13**, on 2026-11-26, as a Jira administrator with a personal access token |
 | REST API used | `/rest/servicedeskapi` |
-| Tools | 6 |
-| Detection | None: the toolset is listed when you turn it on, and a call explains a 404 when the app isn't installed |
-| Status | Functional: all 6 tools run against a live instance |
+| Tools | 17: 6 in `jira_service_desk` and 11 in `jira_service_desk_requests` |
+| Detection | None: a toolset is listed when you turn it on, and a call explains a 404 when the app isn't installed |
+| Status | Functional for the 6 `jira_service_desk` tools, run against a live instance. The 11 request tools are beta |
 
 Raising a customer request uses an endpoint Jira Service Management marks experimental, so the tool sends the
 `X-ExperimentalApi: opt-in` header that endpoint requires.
@@ -1155,6 +1157,31 @@ management template, and each tool was called the way an MCP client calls it:
 ([#68](https://github.com/tekthar/atlassian-data-center-mcp/issues/68)). They are now mapped to ids like select
 options. JSM 11 doesn't return a desk `name`, a request type's `issueTypeId` or a field's `visible` flag, so the
 tools leave those out.
+
+### Working requests
+
+The `jira_service_desk_requests` toolset was added on 2026-11-29 for
+[#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83), from Atlassian's Data Center reference for the
+JSM REST API (version 5.17). It works requests the way agents and customers do in the portal:
+
+| Tool | Route under `/rest/servicedeskapi` |
+|---|---|
+| `jira_searchCustomerRequests` | `GET /request`, by search text, open or closed, owned or participated, service desk and request type |
+| `jira_getRequestSlas` | `GET /request/{key}/sla`: each goal's ongoing and completed cycles, breached or paused, with goal, elapsed and remaining time. JSM answers agents only |
+| `jira_getRequestComments` | `GET /request/{key}/comment`, each comment marked public or internal |
+| `jira_addRequestComment` | `POST /request/{key}/comment`. `public` is required, so an internal note never reaches the customer by default |
+| `jira_getRequestApprovals`, `jira_answerApproval` | `GET /request/{key}/approval` and `POST /request/{key}/approval/{id}` with `approve` or `decline` |
+| `jira_getRequestParticipants`, `jira_updateRequestParticipants` | `GET`, `POST` and `DELETE /request/{key}/participant`, by username |
+| `jira_getCustomerTransitions`, `jira_performCustomerTransition` | `GET` and `POST /request/{key}/transition`, with an optional comment the customer sees |
+| `jira_getOrganizations` | `GET /organization`, `/servicedesk/{id}/organization` and `/organization/{id}/user` |
+
+Approvals, customer transitions and organizations are experimental in that reference, so those calls send
+`X-ExperimentalApi: opt-in`. The writes aren't hidden by Jira permissions, because JSM decides them by the caller's
+role on the request: an agent, an approver, a participant or the customer who raised it.
+
+**How they were checked.** Unit tests check each tool's request, the filter names JSM expects, the SLA and comment
+shapes, the experimental header, that a comment's visibility is never assumed, and the 404 and 403 messages. They have
+not been run against a live instance yet.
 
 ## Checking newer builds
 
@@ -1311,3 +1338,8 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: one commit's changed files, a repository's branches and tags, and an issue's tags
      - [x] Read: an issue's builds and deployments
      - [ ] Write: create a branch or pull request for an issue, and link a commit to issues
+8. Requests from the team's live testing, each in its own change
+   - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
+     - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
+     - [x] Write: comment in public or internally, answer approvals, add and remove participants, and take customer
+       transitions
