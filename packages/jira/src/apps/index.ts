@@ -52,6 +52,9 @@ import { registerTempoPlannerWriteTools } from './tempoplanner/write-tools.js';
 import { TIMESHEET_TRACKING_CATALOG } from './timesheettracking/catalog.js';
 import { startTimesheetTrackingRequest } from './timesheettracking/client.js';
 import { registerTimesheetTrackingReadTools } from './timesheettracking/read-tools.js';
+import { TIME_TO_SLA_CATALOG } from './timetosla/catalog.js';
+import { startTimeToSlaRequest } from './timetosla/client.js';
+import { registerTimeToSlaReadTools } from './timetosla/read-tools.js';
 import { XRAY_CATALOG } from './xray/catalog.js';
 import { startXrayRequest } from './xray/client.js';
 import { registerXrayReadTools } from './xray/read-tools.js';
@@ -220,6 +223,16 @@ export const JIRA_APPS: JiraApp[] = [
     // The sites the user may view; Refined answers it to any signed-in user, with an empty list if none.
     probe: (timeoutMs) => withTimeout(startRefinedRequest({ method: 'GET', url: '/site' }), timeoutMs),
     register: registerRefinedReadTools,
+  },
+  {
+    id: 'timetosla',
+    name: 'Time to SLA',
+    catalog: TIME_TO_SLA_CATALOG,
+    // The Time to SLA field of an issue that can't exist: the app answers 200 with success false before any permission check.
+    probe: (timeoutMs) => withTimeout(startTimeToSlaRequest({
+      method: 'GET', url: '/sla/timeToSla/{issueKey}', path: { issueKey: 'TTS-0' },
+    }), timeoutMs),
+    register: registerTimeToSlaReadTools,
   },
 ];
 
