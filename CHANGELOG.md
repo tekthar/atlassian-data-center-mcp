@@ -43,6 +43,12 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Refined for Jira Service Management, read-only, in the new `refined_portal` toolset ([#87](https://github.com/tekthar/atlassian-data-center-mcp/issues/87)):
+  * `refined_getSites` and `refined_getCategories` list the portal sites and categories you may view;
+  * `refined_getSiteStructure` shows a site's categories and the service desks, projects and links in each;
+  * `refined_findInPortal` finds which site and category hold a request type, a service desk, a project or anything by name.
+
+  See [Supported apps](docs/supported-apps.md#refined-for-jira-service-management).
 * **jira:** Assets, the CMDB that comes with Jira Service Management (formerly Insight), read-only for now
   ([#82](https://github.com/tekthar/atlassian-data-center-mcp/issues/82)):
   * `assets_searchObjects` finds objects with AQL a page at a time, with their attribute values and how many match;
