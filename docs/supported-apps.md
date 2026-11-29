@@ -22,6 +22,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Git Integration for Jira](#git-integration-for-jira), commits, branches and pull requests | Jira | 6 | Beta, read-only |
 | [Inbox for Jira](#inbox-for-jira), in-app notifications and reminders | Jira | 6 | Beta |
 | [Assets](#assets), the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Beta, read-only |
+| [Refined for Jira Service Management](#refined-for-jira-service-management), portal sites and categories | Jira | 4 | Beta, read-only |
 
 - **Functional** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -1155,6 +1156,71 @@ The checks also cover an object's issues with their JQL, its history newest firs
 on objects; object type and schema configuration, imports and the Assets custom field settings, which are for
 administrators; and the `/rest/assets_servicedesk/1.0` routes the customer portal uses.
 
+## Refined for Jira Service Management
+
+Refined for Jira Service Management by Refined, Marketplace key `com.refinedwiki.jira.servicedesk.refinedtheme`. Added
+on 2026-11-29 for [#87](https://github.com/tekthar/atlassian-data-center-mcp/issues/87). Refined replaces the JSM
+customer portal with sites and categories across many service desks, so customers find request types through Refined's
+structure rather than JSM's portal groups.
+
+| | |
+|---|---|
+| Built from | Refined for JSM **4.0.13** for Data Center (Marketplace build 1006240, released 2026-11-18) |
+| Jira | 11.0 to 11.3, as this build's Marketplace listing gives |
+| REST API used | `/rest/refinedtheme-jsd/1.0`, the API Refined's own portal and admin pages use; Refined doesn't publish it |
+| Tools | 4, all read-only, in the toolset `refined_portal` |
+| Detection | `GET /rest/refinedtheme-jsd/1.0/site` at startup, which lists the sites the user may view; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Refined instance |
+
+**How the tools were built.** The plugin declares one REST module, `/rest/refinedtheme-jsd/1.0`. `javap` on its Jakarta
+resources gave 155 routes, most of them for themes, layouts, images and settings. None carries a resource filter, so
+`javap -c` was read for each route the tools use, to see what it checks:
+
+| Tool | Request | What Refined checks |
+|---|---|---|
+| `refined_getSites` | `GET /site` | Lists the sites the user may view (`RefinedPermissionManager.getPermittedEntities`) |
+| `refined_getCategories` | `GET /category` | Refined administrators get every category; others get the ones they may view |
+| `refined_getSiteStructure` | `GET /structure/full` | `StructureManager.getFullStructure` builds the sites the user may view, leaving out the categories, service desks, projects and links they may not see |
+| `refined_findInPortal` | `GET /search/request-types?query` or `?requestTypeIds`, with `maxPlainSearch` and `maxSmartSearch`, then `GET /structure/full` | The request types the user may raise, as Refined's portal search finds them by name, plus Jira Service Management's own search |
+
+The answers:
+- Sites, categories and their contents are `Structure` beans in one tree: `SITE`, then `SECTION` for categories, which
+  may nest, then `ITEM`s by `itemType`. These are `JSD` for a service desk (`dataId` is the service desk id and `key`
+  its portal id), `JIRA` for a project (`key` is the project key) and `LINK` for a link. A link is a `Link`, whose `url`
+  is its target. Refined gives sites, categories, service desks and projects a portal path such as
+  `/plugins/servlet/desk/site/{key}`. Each bean also carries its theme, layout, and view and admin permissions (group and
+  user names). The tools leave those out.
+- Sites have `globalJsdSite`, Refined's default site; the tools mark it `default`.
+- The request type search answers `{ result: [{ searchScore, requestType }] }`. Each request type has its `id`,
+  `requestTypeName`, `description`, `portalId`, `portalName` and `groups`. It adds up to `maxSmartSearch` matches from
+  Jira Service Management's search to the first `maxPlainSearch` name matches. The tool asks for up to 10 of each by
+  default, removes repeats, and matches each request type to the tree's service desks by portal id. So a request type
+  is placed wherever its service desk is.
+
+**Reading only reads, with one exception Refined builds in.** The handlers read `SiteManager.getSites`,
+`CategoryManager.getCategories`, `StructureManager.getFullStructure` and `RequestTypeSearchHelper`. When it builds the
+tree, Refined gives the default site an item for each service desk that has none yet. It does the same when its own
+portal is opened. The tools don't call `GET /structure/reset`, a GET route that resets the structure for Refined
+administrators, or any other route that changes anything.
+
+**How they were checked.** Unit tests check:
+- each tool's request;
+- that sites and categories come without themes or permissions;
+- the default site and empty categories;
+- the tree with a category holding a service desk and a link, and a project at the top of a site;
+- choosing a site by key or name in any case, and the message naming the sites you may view;
+- a request type search with repeated results removed and its service desk found on two sites;
+- a request type without a place;
+- one request type by id with the limit;
+- finding by service desk id, project key and name;
+- the check for exactly one criterion;
+- the 404 and 401 messages.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** what customers see on a site's pages (layouts, announcements, recommended links), Refined's
+request lists, and changing sites, categories, themes or layouts, which is an administrator's design work.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -1488,3 +1554,6 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: AQL search, one object with what it references and what references it, and its linked issues and
        history
      - [ ] Write: create and change objects, and link them to issues
+   - **Refined for Jira Service Management** ([#87](https://github.com/tekthar/atlassian-data-center-mcp/issues/87))
+     - [x] Read: sites and categories, a site's structure of categories, service desks, projects and links, and where a
+       request type, service desk or project appears

@@ -30,6 +30,9 @@ import { JMWE_CATALOG } from './jmwe/catalog.js';
 import { startJmweRequest } from './jmwe/client.js';
 import { registerJmweOptInTools } from './jmwe/opt-in-tools.js';
 import { registerJmweReadTools } from './jmwe/read-tools.js';
+import { REFINED_CATALOG } from './refined/catalog.js';
+import { startRefinedRequest } from './refined/client.js';
+import { registerRefinedReadTools } from './refined/read-tools.js';
 import { SCRIPTRUNNER_CATALOG } from './scriptrunner/catalog.js';
 import { startScriptRunnerRequest } from './scriptrunner/client.js';
 import { registerScriptRunnerReadTools } from './scriptrunner/read-tools.js';
@@ -209,6 +212,14 @@ export const JIRA_APPS: JiraApp[] = [
     // The object schemas the user may see. Assets comes with Jira Service Management, so Jira Software alone answers 404.
     probe: (timeoutMs) => withTimeout(startAssetsRequest({ method: 'GET', url: '/objectschema/list' }), timeoutMs),
     register: registerAssetsReadTools,
+  },
+  {
+    id: 'refined',
+    name: 'Refined for Jira Service Management',
+    catalog: REFINED_CATALOG,
+    // The sites the user may view; Refined answers it to any signed-in user, with an empty list if none.
+    probe: (timeoutMs) => withTimeout(startRefinedRequest({ method: 'GET', url: '/site' }), timeoutMs),
+    register: registerRefinedReadTools,
   },
 ];
 

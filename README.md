@@ -31,8 +31,8 @@ more when it needs them, and a sandbox where it can combine many reads into one 
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  165 of them for 15 apps: test management, automation, time tracking, planning, code, notifications, IT assets and
-  diagrams. See [Works with your Marketplace apps](#works-with-your-marketplace-apps).
+  169 of them for 16 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
+  service portals and diagrams. See [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's own MCP server doesn't cover.
 - **A small tool list, with nothing out of reach**: every listed tool costs tokens in every request, so the everyday
@@ -71,7 +71,7 @@ Cloud. These servers are for Data Center and Server.
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 74 tools in 19 toolsets, plus 158 tools for 14 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 74 tools in 19 toolsets, plus 162 tools for 15 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 26 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -93,6 +93,7 @@ it, and every write or delete is marked as one.
 | **Code** | Git Integration for Jira | Read the commits, branches, pull requests, tags, builds and deployments linked to an issue, a commit's changed files, and the connected repositories and their branches |
 | **Notifications** | Inbox for Jira | Count and read your in-app notifications, mark them read, and set reminders on issues |
 | **IT assets** | Assets (Jira Service Management) | Search configuration items such as servers, laptops and services with AQL, read an object's attributes, what it references and what references it, its linked issues and history, and the schemas, types and attributes behind them |
+| **Service portals** | Refined for Jira Service Management | Read the portal's sites and categories, and find where customers raise a request type, a service desk or a project |
 | **Diagrams** | draw.io (Jira and Confluence), Gliffy | Find diagrams and read them as shapes and connections an agent can explain, with their history |
 
 Every app's version and status:
@@ -115,6 +116,7 @@ Every app's version and status:
 | Git Integration for Jira, commits, branches and pull requests | Jira | 6 | Beta, read-only |
 | Inbox for Jira, in-app notifications and reminders | Jira | 6 | Beta |
 | Assets, the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Beta, read-only |
+| Refined for Jira Service Management, portal sites and categories | Jira | 4 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 
 Functional means the tools were run against a live instance of that app version and worked. Beta means built and
