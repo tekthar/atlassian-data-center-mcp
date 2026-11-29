@@ -34,10 +34,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Documentation
 
-* Jira Service Management is **Functional**: its 6 tools were run against Jira Service Management 11.3.13 on Jira
-  11.3.13. Apps whose tools have been run against a live instance are now marked Functional instead of Tested. See
+* Jira Service Management is **Stable**: its 6 tools were run against Jira Service Management 11.3.13 on Jira
+  11.3.13. Apps whose tools have been run against a live instance are now marked Stable instead of Tested. See
   [Supported apps](docs/supported-apps.md#jira-service-management).
-* ScriptRunner is **Functional** on ScriptRunner 10: its 21 tools were run against ScriptRunner 10.20.0 on Jira
+* ScriptRunner is **Stable** on ScriptRunner 10: its 21 tools were run against ScriptRunner 10.20.0 on Jira
   11.3.13, as an administrator and as an ordinary user. ScriptRunner 9 stays beta. See
   [Supported apps](docs/supported-apps.md#scriptrunner).
 
