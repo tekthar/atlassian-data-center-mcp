@@ -43,6 +43,14 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Advanced Roadmaps, which ships with Jira Software Data Center, read-only for now
+  ([#86](https://github.com/tekthar/atlassian-data-center-mcp/issues/86)):
+  * `roadmaps_getTeams` finds teams by name, and `roadmaps_getTeam` gets a team's members with their weekly hours, availability and the team's current weekly hours;
+  * `roadmaps_getPerson` gets a person's absences and teams, yours by default;
+  * `roadmaps_getPlans` and `roadmaps_getPlan` get plans and what is in one: its projects, boards and filters, releases left out, and working and non-working days;
+  * `roadmaps_getHierarchy` gets the issue hierarchy, with the levels above epics.
+
+  See [Supported apps](docs/supported-apps.md#advanced-roadmaps).
 * **jira:** Time to SLA by Appfire (formerly Snapbytes), SLAs for any Jira project, read-only for now ([#84](https://github.com/tekthar/atlassian-data-center-mcp/issues/84)):
   * `tts_getIssueSlas` checks an issue's SLAs: running, paused, met, breached or about to breach, with goal, working time elapsed and remaining, and deadline;
   * `tts_findIssueSlas` reports the SLAs of the issues a JQL search finds, counted by state, optionally only the breached or at-risk ones;

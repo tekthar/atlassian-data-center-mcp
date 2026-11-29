@@ -31,7 +31,7 @@ more when it needs them, and a sandbox where it can combine many reads into one 
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  174 of them for 17 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
+  180 of them for 18 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
   service portals, service levels and diagrams. See [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's own MCP server doesn't cover.
@@ -71,7 +71,7 @@ Cloud. These servers are for Data Center and Server.
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 74 tools in 19 toolsets, plus 167 tools for 16 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 74 tools in 19 toolsets, plus 173 tools for 17 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 26 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -89,7 +89,7 @@ it, and every write or delete is marked as one.
 | **Test management** | Xray, Zephyr, Zephyr Essential | Find tests, runs and executions with JQL, ZQL or filters, read steps and results, check which tests cover a story, record results, and create test cases, cycles and plans |
 | **Automation** | ScriptRunner, JMWE | Read script files, built-in scripts, listeners, jobs, REST endpoints, behaviours and workflow extensions, and why they did or didn't run. Running or saving code is off unless you turn it on |
 | **Time tracking** | Tempo Timesheets, Timesheet Tracking | Search worklogs with totals, log and change time, submit and review timesheets, and read planned work and running timers |
-| **Planning** | Structure, BigPicture, Tempo Capacity Planner | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals |
+| **Planning** | Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals; read teams and their members' hours, people's absences, and what is in a plan |
 | **Code** | Git Integration for Jira | Read the commits, branches, pull requests, tags, builds and deployments linked to an issue, a commit's changed files, and the connected repositories and their branches |
 | **Notifications** | Inbox for Jira | Count and read your in-app notifications, mark them read, and set reminders on issues |
 | **IT assets** | Assets (Jira Service Management) | Search configuration items such as servers, laptops and services with AQL, read an object's attributes, what it references and what references it, its linked issues and history, and the schemas, types and attributes behind them |
@@ -119,6 +119,7 @@ Every app's version and status:
 | Assets, the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Beta, read-only |
 | Refined for Jira Service Management, portal sites and categories | Jira | 4 | Beta, read-only |
 | Time to SLA, SLAs and business calendars | Jira | 12 | Beta, read-only |
+| Advanced Roadmaps, teams and plans (bundled with Jira Software) | Jira | 11.3 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 
 Functional means the tools were run against a live instance of that app version and worked. Beta means built and
