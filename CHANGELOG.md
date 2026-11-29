@@ -43,6 +43,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Gantt Charts for Structure by Tempo, the next popular Data Center app, read-only for now:
+  * `gantt_getCharts` lists Gantt charts, one per structure;
+  * `gantt_getSchedule` reads a chart's schedule: each row's start and finish, milestone date, duration, progress, total slack, whether it is on the critical path, and any scheduling error, optionally only the critical rows, errors or milestones;
+  * `gantt_getBaselines` lists a chart's baselines, and `gantt_compareToBaseline` says how many days each row moved since one;
+  * `gantt_getLevelingStatus` gives the latest resource leveling run.
+
+  See [Supported apps](docs/supported-apps.md#gantt-charts-for-structure).
 * **jira:** Rich Filters for Jira Dashboards, read-only, from the team's live testing ([#89](https://github.com/tekthar/atlassian-data-center-mcp/issues/89)):
   * `richfilters_searchRichFilters` finds rich filters by name;
   * `richfilters_getRichFilter` reads one: its saved filter's JQL, its static filters, smart filter clauses and their JQL, and its dynamic filters, views and queues, to explain a dashboard number;

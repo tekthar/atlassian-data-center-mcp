@@ -27,6 +27,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Beta, read-only |
 | [STAGIL Tables and Checklists](#stagil-tables-and-checklists), tables and checklists on issues | Jira | 4 | Beta |
 | [Rich Filters for Jira Dashboards](#rich-filters-for-jira-dashboards), dashboard gadgets | Jira | 4 | Beta, read-only |
+| [Gantt Charts for Structure](#gantt-charts-for-structure), schedules, baselines and critical path | Jira | 5 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -1537,6 +1538,93 @@ gadget shows from a gadget's preferences.
 - the 404 message;
 - the page-size limit.
 
+## Gantt Charts for Structure
+
+Gantt Charts for Structure by Tempo, formerly Structure.Gantt, Marketplace key `com.almworks.structure.gantt`. It adds
+a Gantt chart to a structure and schedules its rows: dates, dependencies, the critical path, baselines and resource
+leveling. Added after 0.48.0; see the [roadmap](#roadmap) for why it was chosen.
+
+| | |
+|---|---|
+| Built from | Gantt Charts for Structure **5.1.0** for Data Center (Marketplace build 1003210, released 2026-10-28) |
+| Jira | 9.12 to 11.3, as this build's Marketplace listing gives (9.12.0 to 11.3.14). It needs Structure |
+| REST API used | `/rest/structure-gantt/public/1.0`, Gantt's public API, for charts, baselines and leveling runs; and Structure's `/rest/structure/2.0/forest/latest` and `/rest/structure/2.0/value` for the schedule, read as Gantt's `gantt.*` attributes |
+| Tools | 5, all read-only, in the toolset `gantt_schedules` |
+| Detection | `GET /rest/structure-gantt/public/1.0/gantt/?name=mcp-detection` at startup, which lists the charts with that name the user may see, normally none; only a 404 means the app isn't there, and Gantt answers 403 while its license isn't valid. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Gantt instance |
+
+**How the tools were built.** The plugin declares three REST modules: `/rest/structure-gantt/1.0`, which its own pages
+use; `/rest/structure-gantt/public/1.0`, its public API; and `/rest/gantt-structure-checker/1.0`. `javap` on the public
+module's Jakarta resources gave 14 routes: charts, baselines and resource leveling, with their changes. The public API
+has no route for the schedule itself. The app's own chart data (`/rest/structure-gantt/1.0/export/data` and `/chart`)
+sends bars and dependencies as positional arrays meant for its own pages. Gantt also publishes each row's schedule as
+Structure attributes (`GanttAttributeProvider`, `GanttAttributeSpecs`), which Structure's documented value API loads.
+The tools read the schedule that way. The tools use these:
+
+| Tool | Request |
+|---|---|
+| `gantt_getCharts` | `GET /gantt/?structureId&name`, or `GET /gantt/{ganttId}` |
+| `gantt_getSchedule` | The chart as above, then Structure's `GET /forest/latest` for the rows, and `POST /value` with Gantt's attributes for a page of them |
+| `gantt_getBaselines` | The chart, then `GET /gantt/{ganttId}/baseline` |
+| `gantt_compareToBaseline` | `GET /baseline/{baselineId}` and its chart, then Structure's `POST /value` with `gantt.start` and `gantt.finish`, now and with `params: { baselineRef: { id } }` |
+| `gantt_getLevelingStatus` | The chart, then `GET /gantt/{ganttId}/leveling/` |
+
+The answers:
+- **Charts** are `RestGanttChart`s: `id`, `structureId`, `name`, `startDate`, `configId`, `configName`, `createdAt`
+  and `creator`. Each structure has at most one chart, its main chart (`GanttChartManagerAdapter`). `GET /gantt/`
+  gives a structure's chart with `structureId`, charts with that `name`, or every chart, keeping those whose structure
+  the user may view.
+- **The schedule** comes from these attributes, in Structure's value formats:
+  - `gantt.type`: the bar type, as text;
+  - `gantt.start`, `gantt.finish` and `gantt.milestoneDate`: times, in epoch milliseconds;
+  - `gantt.duration` and `gantt.totalSlack`: durations, in milliseconds of working time;
+  - `gantt.progress`: a number;
+  - `gantt.criticalPath`: a boolean;
+  - `gantt.schedulingMode`, `gantt.schedulingError` and `gantt.resource`: text.
+
+  They are loaded for the structure's main chart (`GanttIdAwareLoaderProvider.getMainGanttId`). The tool gives ISO
+  dates and working hours, and adds each row's key and summary. It can keep only critical rows, rows with a scheduling
+  error, or milestones, looking through up to 2,000 rows to do so.
+- **Baselines** are `RestBaseline`s: `id`, `ganttId`, `name`, `createdAt`, `creator`, `type` and `params`. With
+  `params: { baselineRef: { id } }`, `gantt.start` and `gantt.finish` give a baseline's dates instead of the current
+  ones (`ServerBaselineAttributeProvider`, `BaselineAttributeLoaderUtilsKt.extractBaselineId`). The tool subtracts them
+  in calendar days, and marks rows that aren't in the baseline.
+- **A leveling run** is a `RestLevelingInfo`: `user`, `progress`, `startDay`, `resources` (`key` and `type`) and
+  `options`, plus the run's internal `nodeId` and `version`, which the tool leaves out. Gantt answers 404 "There is no
+  leveling run for specified gantt" when there is none, which the tool reports as `leveling: null`.
+
+**Reading only reads.** `javap -c` on the handlers the tools call found only reads:
+- `GanttChartManagerAdapter.getGanttChartByStructureId`, `getGanttChartsByName`, `getAllGanttCharts` and
+  `getGanttChart`, which check the structure's permissions or keep the accessible charts;
+- `BaselineManager.getBaselines` and the baseline response;
+- `ResourceLevelingManager.getLevelingInfo`;
+- `AOGanttManager.getMainGanttId`, which looks the chart up without creating one.
+
+The tools don't call the routes that create, change or delete charts and baselines, or the routes that start, stop or
+clear leveling.
+
+**How they were checked.** Unit tests check:
+- each tool's requests, including the attributes asked of Structure and the `baselineRef` parameter;
+- charts by structure, by id and all, and the 403 message for an invalid license;
+- a schedule with ISO dates, working hours, the critical path, a milestone and a scheduling error;
+- paging, and finding the structure from a chart id;
+- the critical, error and milestone filters;
+- a row the user may not read;
+- a structure without a chart, and asking for both or neither of `structureId` and `ganttId`;
+- a chart's baselines;
+- days moved against a baseline, a row not in it, and only the rows that moved;
+- an answer from Structure without the params, told apart by order;
+- a leveling run, no leveling run, and a chart that isn't there.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:**
+- dependencies between rows, with their type and lag, which only the chart data the app's own pages load carries;
+- sandboxes;
+- charts other than a structure's main chart, which need a feature Tempo turns on;
+- resources' capacity;
+- changing anything: creating baselines, changing charts, and running resource leveling.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -1855,6 +1943,18 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: one commit's changed files, a repository's branches and tags, and an issue's tags
      - [x] Read: an issue's builds and deployments
      - [ ] Write: create a branch or pull request for an issue, and link a commit to issues
+   - **Gantt Charts for Structure** (`com.almworks.structure.gantt`), by Tempo, chosen on 2026-11-29. On the
+     Marketplace's popular Data Center apps for Jira, after the apps already supported and those passed over above,
+     the most installed were Cloud companion (7,788), Lucidchart Diagrams Connector (7,688), Custom Charts for Jira
+     (7,686) and Gantt Charts for Structure (6,312). Cloud companion helps move to Cloud and keeps no project data,
+     Lucidchart keeps its diagrams in Lucid, and Custom Charts draws charts over Jira data the Jira server already
+     reads, as Easy Reports does. Gantt keeps the schedules teams plan releases with in Jira: dates, the critical path,
+     slack, baselines and resource leveling, which agents are asked about whenever a date slips. Its public API covers
+     charts, baselines and leveling, and its schedule is read through Structure's own value API.
+     - [x] Read: charts, each row's schedule with the critical path, slack and scheduling errors, baselines and how
+       the schedule moved against one, and resource leveling runs
+     - [ ] Read: dependencies between rows, with their type and lag
+     - [ ] Write: create baselines, and run resource leveling
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
