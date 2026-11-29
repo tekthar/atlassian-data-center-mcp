@@ -43,6 +43,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Rich Filters for Jira Dashboards, read-only, from the team's live testing ([#89](https://github.com/tekthar/atlassian-data-center-mcp/issues/89)):
+  * `richfilters_searchRichFilters` finds rich filters by name;
+  * `richfilters_getRichFilter` reads one: its saved filter's JQL, its static filters, smart filter clauses and their JQL, and its dynamic filters, views and queues, to explain a dashboard number;
+  * `richfilters_getRichFilterDashboards` lists the dashboards that use it;
+  * `richfilters_validateJqlClause` checks JQL the way Rich Filters does.
+
+  See [Supported apps](docs/supported-apps.md#rich-filters-for-jira-dashboards).
 * **jira:** STAGIL Tables and Checklists, the table and checklist fields teams keep acceptance criteria, deployment checklists and cost breakdowns in ([#85](https://github.com/tekthar/atlassian-data-center-mcp/issues/85)):
   * `stagil_getIssueTables` lists an issue's STAGIL fields with their columns and select options;
   * `stagil_getTableRows` reads a table's rows, cells by column name, and its sums;
