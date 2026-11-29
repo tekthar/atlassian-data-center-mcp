@@ -6,8 +6,8 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | App | Server | Versions | Status |
 |---|---|---|---|
 | [Xray](#xray), test management | Jira | 8 | Beta |
-| [ScriptRunner](#scriptrunner), scripting and automation | Jira | 9 and 10 | Functional on 10, beta on 9 |
-| [Jira Service Management](#jira-service-management) | Jira | 11.3 | Functional; request tools beta |
+| [ScriptRunner](#scriptrunner), scripting and automation | Jira | 9 and 10 | Stable on 10, beta on 9 |
+| [Jira Service Management](#jira-service-management) | Jira | 11.3 | Stable; request tools beta |
 | [draw.io](#drawio-for-confluence), diagrams | Confluence | 16 | Beta, read-only |
 | [draw.io](#drawio-for-jira), diagrams | Jira | 11 | Beta, read-only |
 | [Gliffy](#gliffy), diagrams | Confluence | 13 | Beta, read-only |
@@ -27,7 +27,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Beta, read-only |
 | [STAGIL Tables and Checklists](#stagil-tables-and-checklists), tables and checklists on issues | Jira | 4 | Beta |
 
-- **Functional** means the tools were run against a live instance of that app version and worked, as the app's section records.
+- **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
   [open an issue](https://github.com/tekthar/atlassian-data-center-mcp/issues) if something doesn't work with your
   version, and say which version you have.
@@ -80,7 +80,7 @@ add routes was read with `javap -c`:
 results), test repository folders, preconditions, datasets, and importing automated test results. Two query options
 aren't offered: `testDefinition` on a test set's tests, and `includeTestFields` on the test run search.
 
-**To mark it Functional**, we need the tools run against a live Xray 8 instance, including detection with an ordinary
+**To mark it Stable**, we need the tools run against a live Xray 8 instance, including detection with an ordinary
 user's token, since it hasn't been confirmed that every user can read the test statuses detection asks for.
 
 ## ScriptRunner
@@ -97,7 +97,7 @@ Scripting and automation by Adaptavist, Marketplace key `com.onresolve.jira.groo
 | Tools | 12 that read, in the toolsets `scriptrunner_script_editor`, `scriptrunner_builtin_scripts`, `scriptrunner_features` and `scriptrunner_behaviours`; 9 opt-in tools that run, validate, preview or save code or change behaviours, in `scriptrunner_console`, `scriptrunner_builtin_scripts`, `scriptrunner_script_editor` and `scriptrunner_behaviours` |
 | Run against | ScriptRunner for Jira **10.20.0** on Jira Software Data Center **11.3.13**, on 2026-11-26, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#scriptrunner-live-run) |
 | Detection | `GET /rest/scriptrunner-jira/latest/jqlfunctions/docs` at startup, which any signed-in user may read, unless `JIRA_APPS` names the apps to offer |
-| Status | Functional on ScriptRunner 10: all 21 tools run against a live instance. Beta on 9, which hasn't been run |
+| Status | Stable on ScriptRunner 10: all 21 tools run against a live instance. Beta on 9, which hasn't been run |
 
 **How the tools were built.** ScriptRunner publishes no OpenAPI description of these routes, so every path, query
 parameter and body comes from the 9.46.0 app itself. Its `atlassian-plugin.xml` gave the REST modules, and `javap` on
@@ -1582,7 +1582,7 @@ names them.
 | REST API used | `/rest/servicedeskapi` |
 | Tools | 17: 6 in `jira_service_desk` and 11 in `jira_service_desk_requests` |
 | Detection | None: a toolset is listed when you turn it on, and a call explains a 404 when the app isn't installed |
-| Status | Functional for the 6 `jira_service_desk` tools, run against a live instance. The 11 request tools are beta |
+| Status | Stable for the 6 `jira_service_desk` tools, run against a live instance. The 11 request tools are beta |
 
 Raising a customer request uses an endpoint Jira Service Management marks experimental, so the tool sends the
 `X-ExperimentalApi: opt-in` header that endpoint requires.

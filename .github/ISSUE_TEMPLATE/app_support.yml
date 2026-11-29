@@ -49,7 +49,7 @@ body:
     id: testing
     attributes:
       label: Could you try tools against your instance?
-      description: Running new tools against a live instance is what moves an app from Beta to Functional.
+      description: Running new tools against a live instance is what moves an app from Beta to Stable.
       options:
         - "Yes"
         - "Maybe"
