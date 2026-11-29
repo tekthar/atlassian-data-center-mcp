@@ -31,12 +31,12 @@ more when it needs them, and a sandbox where it can combine many reads into one 
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  151 of them for 13 apps: test management, automation, time tracking, planning, code and diagrams. See
+  158 of them for 14 apps: test management, automation, time tracking, planning, code, notifications and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's own MCP server doesn't cover.
 - **A small tool list, with nothing out of reach**: every listed tool costs tokens in every request, so the everyday
-  tools are listed and the rest wait behind a search. The agent sees 14 Jira tools instead of 61, and can still use all
+  tools are listed and the rest wait behind a search. The agent sees 14 Jira tools instead of 74, and can still use all
   of them.
 - **Answers, not pages of JSON**: for a question that takes many calls, the agent writes a short script that makes the
   calls in a sandbox and returns only the answer. One example below returns 226 characters instead of 1,215.
@@ -71,7 +71,7 @@ Cloud. These servers are for Data Center and Server.
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues, fields and users. 63 tools in 18 toolsets, plus 144 tools for 12 Marketplace apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 74 tools in 19 toolsets, plus 151 tools for 13 Marketplace apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 26 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -91,6 +91,7 @@ it, and every write or delete is marked as one.
 | **Time tracking** | Tempo Timesheets, Timesheet Tracking | Search worklogs with totals, log and change time, submit and review timesheets, and read planned work and running timers |
 | **Planning** | Structure, BigPicture, Tempo Capacity Planner | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals |
 | **Code** | Git Integration for Jira | Read the commits, branches, pull requests, tags, builds and deployments linked to an issue, a commit's changed files, and the connected repositories and their branches |
+| **Notifications** | Inbox for Jira | Count and read your in-app notifications, mark them read, and set reminders on issues |
 | **Diagrams** | draw.io (Jira and Confluence), Gliffy | Find diagrams and read them as shapes and connections an agent can explain, with their history |
 
 Every app's version and status:
@@ -111,6 +112,7 @@ Every app's version and status:
 | Timesheet Tracking, planned work and timers | Jira | 9 | Beta, read-only |
 | Tempo Capacity Planner, resource planning | Jira | 20 | Beta |
 | Git Integration for Jira, commits, branches and pull requests | Jira | 6 | Beta, read-only |
+| Inbox for Jira, in-app notifications and reminders | Jira | 6 | Beta |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 
 Functional means the tools were run against a live instance of that app version and worked. Beta means built and
@@ -345,7 +347,7 @@ tests run on every pull request, on Ubuntu and on Windows:
 
 | Guide | What it covers |
 |---|---|
-| [Jira server](packages/jira/README.md) | Settings, the 18 toolsets, the permission filter, attachments, deleting versions |
+| [Jira server](packages/jira/README.md) | Settings, the 19 toolsets, the permission filter, attachments, deleting versions |
 | [Confluence server](packages/confluence/README.md) | Settings, the 11 toolsets, attachments |
 | [Bitbucket server](packages/bitbucket/README.md) | Settings, the tools, allowing merges for named repositories |
 | [Supported apps](docs/supported-apps.md) | The apps with tools, the exact versions they were built from, and how they were checked |

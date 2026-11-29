@@ -154,6 +154,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Timesheet Tracking, planned work and timers | 9 | Beta, read-only |
 | Tempo Capacity Planner, resource planning | 20 | Beta |
 | Git Integration for Jira, commits, branches and pull requests | 6 | Beta, read-only |
+| Inbox for Jira, in-app notifications and reminders | 6 | Beta |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Functional; request tools beta |
 
@@ -308,6 +309,18 @@ rejects a plan as you, its reviewer; approvals need plan approval turned on in T
 The app shows each user the repositories and commits of the projects they may view. Repositories are listed without
 their credentials.
 
+**Inbox for Jira** tools:
+
+| Toolset | Tools |
+|---|---|
+| `inbox_messages`: your in-app notifications, unread count, read marks and issue reminders | `inbox_getUnreadCount`, `inbox_openInbox`, `inbox_getIssueMessages`, `inbox_markRead`, `inbox_setReminder`, `inbox_getReminder`, `inbox_deleteReminder` |
+
+Every tool acts on your own inbox. Inbox marks every message read when you open it, unless your Inbox setting keeps
+them unread, so `inbox_openInbox` is a write tool and says whether it did; `inbox_getIssueMessages` reads one issue's
+messages without marking them. Marking single messages sets your Inbox to keep messages unread on open, as Inbox's
+own menu does. Reminders take `30m`, `2h`, `3d`, `1w` or `1M`, or a date and time. Sending messages to other people
+is left out.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -337,7 +350,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

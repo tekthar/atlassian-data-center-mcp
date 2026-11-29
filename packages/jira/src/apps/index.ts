@@ -19,6 +19,10 @@ import { registerDrawioReadTools } from './drawio/read-tools.js';
 import { GIT_INTEGRATION_CATALOG } from './gitintegration/catalog.js';
 import { startGitIntegrationRequest } from './gitintegration/client.js';
 import { registerGitIntegrationReadTools } from './gitintegration/read-tools.js';
+import { INBOX_CATALOG } from './inbox/catalog.js';
+import { startInboxRequest } from './inbox/client.js';
+import { registerInboxReadTools } from './inbox/read-tools.js';
+import { registerInboxWriteTools } from './inbox/write-tools.js';
 import { JMWE_CATALOG } from './jmwe/catalog.js';
 import { startJmweRequest } from './jmwe/client.js';
 import { registerJmweOptInTools } from './jmwe/opt-in-tools.js';
@@ -183,6 +187,17 @@ export const JIRA_APPS: JiraApp[] = [
       method: 'GET', url: '/repository', query: { short: true, offset: 0, limit: 1 },
     }), timeoutMs),
     register: registerGitIntegrationReadTools,
+  },
+  {
+    id: 'inbox',
+    name: 'Inbox for Jira',
+    catalog: INBOX_CATALOG,
+    // The signed-in user's unread count, which changes nothing.
+    probe: (timeoutMs) => withTimeout(startInboxRequest({ method: 'GET', url: '/message/count/unread' }), timeoutMs),
+    register: (tools, context) => {
+      registerInboxReadTools(tools, context);
+      registerInboxWriteTools(tools, context);
+    },
   },
 ];
 

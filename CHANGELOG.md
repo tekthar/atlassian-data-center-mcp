@@ -43,6 +43,14 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Inbox for Jira, from the team's live testing ([#90](https://github.com/tekthar/atlassian-data-center-mcp/issues/90)):
+  * `inbox_getUnreadCount` counts your unread messages;
+  * `inbox_openInbox` reads your inbox 25 messages a page, with starred messages, due reminders and pending approvals, and says whether Inbox marked them read on opening, as it does by default;
+  * `inbox_getIssueMessages` reads your messages about one issue without marking them;
+  * `inbox_markRead` marks messages read or unread, or all read;
+  * `inbox_setReminder`, `inbox_getReminder` and `inbox_deleteReminder` manage your reminder on an issue, due in a while (`2h`, `3d`) or at a time.
+
+  See [Supported apps](docs/supported-apps.md#inbox-for-jira).
 * **jira:** Jira Service Management requests, in the new `jira_service_desk_requests` toolset ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83)):
   * `jira_searchCustomerRequests` searches requests by text, open or closed, owned or participated, service desk and request type;
   * `jira_getRequestSlas` gets a request's SLAs, breached or paused, with the time elapsed and remaining;
