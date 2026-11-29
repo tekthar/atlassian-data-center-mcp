@@ -906,7 +906,7 @@ Added after 0.48.0. It was the eighth app chosen from the Marketplace's most pop
 | Built from | Git Integration for Jira **6.1.9** for Data Center (Marketplace build 1009621, released 2026-10-14) |
 | Jira | 11.0 to 11.3, as this build's Marketplace listing gives |
 | REST API used | `/rest/gitplugin/1.0`, which GitKraken documents for Data Center |
-| Tools | 7, all read-only, in the toolset `gitintegration_code` |
+| Tools | 9, all read-only, in the toolset `gitintegration_code` |
 | Detection | `GET /rest/gitplugin/1.0/repository?short=true&limit=1` at startup, which lists the repositories the user may see; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
 | Status | Beta, read-only: not yet run against a live Git Integration instance |
 
@@ -924,6 +924,8 @@ an issue's branches. The tools use these:
 | `gitintegration_getCommit` | `GET /commit-info?repoId&revision`, then `GET /commit-info/files?repoId&revision&skip&count` |
 | `gitintegration_getRepositoryBranches` | `GET /repository/branches?repoId` |
 | `gitintegration_getIssueTags` | `GET /issuegitdetails/issue/{issueKey}/tag?tagsPerRepository` |
+| `gitintegration_getIssueBuilds` | `GET /issuegitdetails/issue/{issueKey}/builds` |
+| `gitintegration_getIssueDeployments` | `GET /issuegitdetails/issue/{issueKey}/deployments` |
 
 The answers:
 - An issue's commits are the app's public `api.thirdparty.model.Commit`s, from `CommitService.getCommitsForUser`, in a
@@ -957,9 +959,17 @@ The answers:
 - An issue's tags come in a `TagsInfo` with `tags`, each a `publicmodels.Tag` (`name`, `commitId`, `repoId`,
   `repoName`, `commitDate`, `creationDate`, `message`, `committerName`), up to `tagsPerRepository` a repository, with
   `moreTagsCount`. A `calculationError` is reported as an error.
+- An issue's builds and deployments come from `IssueGitDetailsFacade.getDetails` as a `GijDetailsBean`: `builds`
+  (`BuildBean`: `displayName`, `buildNumber`, `state`, one of PENDING, IN_PROGRESS, SUCCESSFUL, FAILED, CANCELLED and
+  UNKNOWN, `url`, `created`, `updated`, the `headCommit`, and `references` to the branches built) or `deployments`
+  (`DeploymentBean`: `displayName`, `state`, which can also be ROLLED_BACK, `url`, `lastUpdated`, the `pipeline`, and
+  the `environment` with its `type`, one of PRODUCTION, STAGING, TESTING, DEVELOPMENT and UNMAPPED), with the
+  `repositories` they name by id. Those are `RepositoryV2`s, which carry credentials, so the tools read only their
+  `displayName`. The times are `long`s whose unit the bytecode doesn't settle, so the tools read one below 10^12 as
+  seconds and a larger one as milliseconds; every time after 2001 in either unit falls on the right side.
 
 **Reading only reads.** `javap -c` on the handlers found only reads: `CommitService.getCommitsForUser`,
-`IssueGitDetailsService.getBranches`, `getMergeRequests` and `getTags`, `getRepositoriesForProject`, the JGit commit
+`IssueGitDetailsService.getBranches`, `getMergeRequests` and `getTags`, `IssueGitDetailsFacade.getDetails`, `getRepositoriesForProject`, the JGit commit
 lookups behind `CommitInfoResource`, and `BranchHelper.listBranchPairs` and `listTagPairs`.
 
 **How they were checked.** Unit tests check each tool's request, a page of commits with dates and changed files, a
@@ -967,10 +977,11 @@ merge commit and a deleted file under the other JSON spelling, the branches answ
 merge requests together with a long description cut, repositories with no credentials left in them or their origin
 URL, and the 403 message. For the second phase they check one commit with a page of files, a commit without files, a
 revision that isn't a hash refused before calling the app, branches and tags filtered and cut with their totals, an
-issue's tags, and the app's own tag error. Detection is tested with every Jira app installed, with only some of them, and with
+issue's tags, and the app's own tag error. For builds and deployments they check each answer with its repository named
+and no credentials, and a time in seconds. Detection is tested with every Jira app installed, with only some of them, and with
 `JIRA_APPS`.
 
-**Not covered yet:** a commit's diff text; builds and deployments on an issue; creating branches and pull requests; linking a commit to issues; and the repository and
+**Not covered yet:** a commit's diff text; creating branches and pull requests; linking a commit to issues; and the repository and
 integration settings, which are for administrators.
 
 ## Timesheet Tracking
@@ -1241,5 +1252,5 @@ Apps are added in this order, each step in its own release-ready change.
      agents are asked about whenever they check what was done for an issue. GitKraken documents its REST API.
      - [x] Read: an issue's commits, branches and pull requests, and the connected repositories
      - [x] Read: one commit's changed files, a repository's branches and tags, and an issue's tags
-     - [ ] Read: an issue's builds and deployments
+     - [x] Read: an issue's builds and deployments
      - [ ] Write: create a branch or pull request for an issue, and link a commit to issues

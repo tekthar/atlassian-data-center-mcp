@@ -14,6 +14,8 @@ export const gitIntegrationToolSchemas = {
   },
   getIssueBranches: { issueKey },
   getIssuePullRequests: { issueKey },
+  getIssueBuilds: { issueKey },
+  getIssueDeployments: { issueKey },
   getCommit: {
     repositoryId: z.number().int().positive().describe('The repository id, from gitintegration_getIssueCommits or gitintegration_getRepositories'),
     revision: z.string().regex(/^[0-9a-fA-F]{4,64}$/, 'Expected a commit hash').describe('The commit hash'),

@@ -48,7 +48,7 @@ describe('Git Integration for Jira tools', () => {
   beforeEach(() => jest.resetAllMocks());
 
   it('registers every catalogued tool, all reading, in a toolset that is off by default', () => {
-    expect(Object.keys(GIT_INTEGRATION_CATALOG.tools)).toHaveLength(7);
+    expect(Object.keys(GIT_INTEGRATION_CATALOG.tools)).toHaveLength(9);
     expect(setup().registrar.registeredTools().sort()).toEqual(Object.keys(GIT_INTEGRATION_CATALOG.tools).sort());
     expect(Object.values(GIT_INTEGRATION_CATALOG.tools).every((entry) => entry.access === 'read')).toBe(true);
     expect(Object.values(GIT_INTEGRATION_CATALOG.toolsets).every((toolset) => !toolset.default)).toBe(true);
@@ -232,5 +232,48 @@ describe('Git Integration for Jira tools', () => {
 
     routeRequests({ [`${BASE}/issuegitdetails/issue/{issueKey}/tag`]: { tags: [], calculationError: 'Index is being rebuilt' } });
     expect((await setup().callJson('gitintegration_getIssueTags', { issueKey: 'PROJ-12' })).error).toContain('Git Integration could not work out the tags: Index is being rebuilt');
+  });
+
+  const REPOSITORIES = { 3: { id: 3, displayName: 'web', origin: 'https://deploy:s3cret@github.com/acme/web.git', password: 's3cret', pat: 'ghp_x' } };
+
+  it('gets the builds of an issue\'s commits, naming each repository without its credentials', async () => {
+    routeRequests({ [`${BASE}/issuegitdetails/issue/{issueKey}/builds`]: {
+      repositories: REPOSITORIES, pullRequestsAndBranches: [],
+      builds: [{
+        repoId: 3, pipelineId: 'ci', buildNumber: 118, displayName: 'CI / test', state: 'FAILED', url: 'https://github.com/acme/web/actions/runs/118',
+        created: 1764240000000, updated: 1764240300000, headCommit: { id: '9f2c1e4', message: 'PROJ-12 Fix SSO' },
+        references: [{ ref: { name: 'PROJ-12-sso', uri: 'x' }, commit: { id: '9f2c1e4', repositoryUri: 'x' } }],
+      }],
+    } });
+
+    const result = await setup().callJson('gitintegration_getIssueBuilds', { issueKey: 'PROJ-12' });
+
+    expect(sentTo(`${BASE}/issuegitdetails/issue/{issueKey}/builds`)[0].path).toEqual({ issueKey: 'PROJ-12' });
+    expect(result.data).toEqual({
+      issueKey: 'PROJ-12',
+      builds: [{
+        name: 'CI / test', number: 118, state: 'FAILED', repository: 'web', branches: ['PROJ-12-sso'], commit: '9f2c1e4',
+        updated: '2025-11-27T10:45:00.000Z', url: 'https://github.com/acme/web/actions/runs/118',
+      }],
+    });
+    expect(JSON.stringify(result.data)).not.toMatch(/s3cret|ghp_x/);
+  });
+
+  it('gets the deployments of an issue\'s commits by environment, reading a time in seconds too', async () => {
+    routeRequests({ [`${BASE}/issuegitdetails/issue/{issueKey}/deployments`]: {
+      repositories: REPOSITORIES,
+      deployments: [{
+        repoId: 3, deploymentSequenceNumber: 41, displayName: 'Deploy web', state: 'SUCCESSFUL', url: 'https://github.com/acme/web/deployments/41',
+        created: 1764240000, lastUpdated: 1764240600, pipeline: { id: 'p1', displayName: 'Release', url: 'x' },
+        environment: { id: 'prod', displayName: 'production', type: 'PRODUCTION' }, headCommit: { id: '9f2c1e4' },
+      }],
+    } });
+
+    const result = await setup().callJson('gitintegration_getIssueDeployments', { issueKey: 'PROJ-12' });
+
+    expect(result.data.deployments).toEqual([{
+      name: 'Deploy web', environment: 'production', environmentType: 'PRODUCTION', state: 'SUCCESSFUL', pipeline: 'Release', repository: 'web',
+      commit: '9f2c1e4', updated: '2025-11-27T10:50:00.000Z', url: 'https://github.com/acme/web/deployments/41',
+    }]);
   });
 });
