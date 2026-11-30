@@ -50,8 +50,22 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   now send the token's own user when it is left out, and look up the user key for a username
   ([#109](https://github.com/tekthar/atlassian-data-center-mcp/issues/109)).
 
+* **jira:** every BigPicture tool failed with a personal access token, and detection left BigPicture out: BigPicture's
+  own JWT filter guards its public API and answered 500. The tools now get BigPicture's token from `/system/auth`,
+  send it as `bp-authorization`, and renew it before it expires
+  ([#114](https://github.com/tekthar/atlassian-data-center-mcp/issues/114)).
+* **jira:** BigPicture 8.70 wraps its answers in `cargo`, which broke the box hierarchy's archived filter, the issues a
+  box plans, and capacity. The tools unwrap it, report BigPicture's 410 for a box as not found, and give single-value
+  fields such as a summary as their value ([#115](https://github.com/tekthar/atlassian-data-center-mcp/issues/115)).
+* **jira:** BigPicture refused the issue keys `bigpicture_getIssueBoxes`, `bigpicture_getIssueFields` and
+  `bigpicture_updateIssueField` sent. They now send BigPicture's task key for the issue. `bigpicture_getIssueFields`
+  reads every field when none are named, which BigPicture refused, and an issue no box plans is told as such
+  ([#116](https://github.com/tekthar/atlassian-data-center-mcp/issues/116)).
+
 ### Documentation
 
+* BigPicture is **Stable**: its 23 tools were run against BigPicture 8.70.11.6 on Jira 11.3.13, as an administrator
+  and as an ordinary user. See [Supported apps](docs/supported-apps.md#bigpicture).
 * Zephyr is **Stable**: its 15 tools were run against Zephyr 12.12.1-jira11 on Jira 11.3.13, as an administrator and
   as an ordinary user. See [Supported apps](docs/supported-apps.md#zephyr).
 * JMWE is **Stable**: its 8 tools were run against JMWE 10.1.3 on Jira 11.3.13, as an administrator and as an

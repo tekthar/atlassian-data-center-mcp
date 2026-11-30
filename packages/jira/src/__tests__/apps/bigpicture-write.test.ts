@@ -1,6 +1,8 @@
 import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
 import { request } from '../../jira-client/core/request.js';
 import { BIGPICTURE_CATALOG } from '../../apps/bigpicture/catalog.js';
+import { forgetBigPictureToken } from '../../apps/bigpicture/client.js';
+import { forgetJiraPlatformId } from '../../apps/bigpicture/task-key.js';
 import { DEFAULT_BOX_ICON } from '../../apps/bigpicture/write-operations.js';
 import { registerBigPictureWriteTools } from '../../apps/bigpicture/write-tools.js';
 
@@ -18,8 +20,25 @@ interface RequestOptions {
   body?: Record<string, unknown>;
 }
 
-const sent = (index = 0) => mockedRequest.mock.calls[index][1] as RequestOptions;
 const BASE = '/softwareplant-bigpicture/1.0/public';
+const APP = '/softwareplant-bigpicture/1.0';
+const AUTH = `${APP}/system/auth`;
+const ISSUE = '/api/2/issue/{issueIdOrKey}';
+/** What BigPicture and Jira answer before a public API call: BigPicture's token, its id for Jira, and an issue's id. */
+const SESSION_ROUTES: Record<string, unknown> = {
+  [AUTH]: { authentication: 'bp-token', refresh: 'bp-refresh' },
+  [`${APP}/extplatform`]: [{ id: 2, type: 'JiraServer' }],
+  [ISSUE]: { id: '10012', key: 'PROJ-12' },
+};
+
+/** Answers BigPicture's public API with `answer`, after the token, platform and issue reads. */
+function answerWith(answer: unknown) {
+  mockedRequest.mockImplementation(async (_config: unknown, options: RequestOptions) =>
+    (options.url in SESSION_ROUTES ? SESSION_ROUTES[options.url] : answer));
+}
+
+/** The calls to BigPicture's public API, leaving out the token, platform and issue reads before them. */
+const sent = (index = 0) => mockedRequest.mock.calls.map(([, options]) => options as RequestOptions).filter((options) => options.url.startsWith(BASE))[index];
 
 function setup() {
   const recorder = createRecordingRegistrar();
@@ -30,7 +49,9 @@ function setup() {
 describe('BigPicture write tools', () => {
   beforeEach(() => {
     jest.resetAllMocks();
-    mockedRequest.mockResolvedValue(undefined);
+    forgetBigPictureToken();
+    forgetJiraPlatformId();
+    answerWith(undefined);
   });
 
   it('registers every catalogued write tool, gating only the issue field write on a Jira permission', () => {
@@ -52,7 +73,7 @@ describe('BigPicture write tools', () => {
     const result = await setup().callJson('bigpicture_updateIssueField', { issueKey: 'PROJ-12', fieldName: 'Field', dataType, value });
 
     expect(sent()).toMatchObject({
-      method: 'PUT', url: `${BASE}/ppm/task/core/task/{issueKey}/field`, path: { issueKey: 'PROJ-12' },
+      method: 'PUT', url: `${BASE}/ppm/task/core/task/{taskKey}/field`, path: { taskKey: '2@1@10012' },
       body: { fieldName: 'Field', fieldValue, dataTypeId: dataType },
     });
     expect(result.data).toEqual({ updated: true, issueKey: 'PROJ-12', fieldName: 'Field' });
@@ -71,7 +92,7 @@ describe('BigPicture write tools', () => {
   });
 
   it('adds a box under its parent with BigPicture\'s field names, and its default icon when none is given', async () => {
-    mockedRequest.mockResolvedValue({ createdBoxId: '31' });
+    answerWith({ createdBoxId: '31' });
     const tools = setup();
     const box = { parentBoxId: '2', boxTypeId: 'PROJECT', name: 'Checkout revamp', startDate: '2026-12-01', endDate: '2027-02-26' };
 
@@ -125,7 +146,10 @@ describe('BigPicture write tools', () => {
   });
 
   it('explains a 404 in terms of the team and BigPicture', async () => {
-    mockedRequest.mockRejectedValue(Object.assign(new Error('Not Found'), { status: 404 }));
+    mockedRequest.mockImplementation(async (_config: unknown, options: RequestOptions) => {
+      if (options.url in SESSION_ROUTES) return SESSION_ROUTES[options.url];
+      throw Object.assign(new Error('Not Found'), { status: 404 });
+    });
 
     const result = await setup().callJson('bigpicture_addTeamMember', { teamId: 99, individualId: 'EXT_USER@1@JIRAUSER10000', startDate: '2026-12-01' });
 

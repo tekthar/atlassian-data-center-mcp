@@ -18,13 +18,15 @@ interface TaskFields {
   fields?: Array<{ name?: string; value?: unknown }>;
 }
 
-/** A field value as BigPicture sends it, such as `{ dataTypeId, value }` or `{ dataTypeId, number }`, reduced to the value. */
+/**
+ * A field value as BigPicture sends it, such as `{ dataTypeId, value }`, `{ dataTypeId, number }` or
+ * `{ summary }`, reduced to the value when it holds only one.
+ */
 export function plainValue(value: unknown): unknown {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
   const { dataTypeId: _type, ...rest } = value as Record<string, unknown>;
   const keys = Object.keys(rest);
-  if (keys.length === 1 && (keys[0] === 'value' || keys[0] === 'number')) return rest[keys[0]];
-  return rest;
+  return keys.length === 1 ? rest[keys[0]] : rest;
 }
 
 async function boxTasks(boxId: string): Promise<BoxTask[]> {
