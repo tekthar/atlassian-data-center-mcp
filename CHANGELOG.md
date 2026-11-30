@@ -111,6 +111,12 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Agents can ask for the tools they're missing ([#130](https://github.com/tekthar/atlassian-data-center-mcp/issues/130)).
+  `jira_reportToolGap` drafts a GitHub issue for a task no tool can do, as a link to the app support or feature
+  request form filled in with the task and the Jira and app versions; `jira_findAppGaps` lists the installed apps and
+  links a request for each one without tools. Nothing is sent: the user reviews the issue and submits it. The tool
+  search points to `jira_reportToolGap`, and the Jira address, emails and the token are masked in what the agent
+  writes. Each app now names its Marketplace plugin keys.
 * **jira:** Assets objects can be created and updated, by attribute name, with `assets_createObject` and
   `assets_updateObject`: people by username, statuses by name, referenced objects by key, and `null` to clear an
   attribute ([#120](https://github.com/tekthar/atlassian-data-center-mcp/issues/120)).

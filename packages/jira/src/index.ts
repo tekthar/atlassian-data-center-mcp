@@ -7,6 +7,7 @@ import { JIRA_TOOL_CATALOG } from './tool-catalog.js';
 import { applyJiraPermissionFilter, reportToolsHiddenByPermission } from './permissions.js';
 import { registerJiraModuleTools } from './tools/index.js';
 import { detectJiraApps, registerJiraAppTools } from './apps/index.js';
+import { GAPS_TOOL } from './apps/gaps.js';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -329,7 +330,7 @@ tools.registerTool(
 const toolContext = { instanceType: jiraInstanceType, getPageSize: getDefaultPageSize };
 registerJiraModuleTools(tools, toolContext);
 registerJiraAppTools(tools, toolContext, jiraApps);
-tools.registerGatewayTools({ prefix: 'jira', product: 'Jira' });
+tools.registerGatewayTools({ prefix: 'jira', product: 'Jira', gapTool: GAPS_TOOL });
 reportToolsHiddenByPermission(tools.hiddenByPermission());
 
 await connectServer(server);

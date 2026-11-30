@@ -17,6 +17,8 @@ export interface ProductApp<Context> {
   /** Name used in the apps setting. */
   id: string;
   name: string;
+  /** Plugin keys the app installs, its own first, so the gap tools know it is installed. */
+  pluginKeys: readonly string[];
   catalog: ToolCatalog;
   /** One cheap request that succeeds only when the app is installed and enabled. */
   probe: (timeoutMs: number) => Promise<unknown>;

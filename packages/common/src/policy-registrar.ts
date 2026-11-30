@@ -37,7 +37,7 @@ export interface ServerToolRegistrar extends PolicyRegistrar {
    * Call once after every tool is registered. Registers the gateway tools if any tool went to the
    * gateway, and the code tool if the policy allows it. Returns the names registered.
    */
-  registerGatewayTools(options: { prefix: string; product: string }): string[];
+  registerGatewayTools(options: { prefix: string; product: string; gapTool?: string }): string[];
 }
 
 export function createPolicyRegistrar(server: McpServer, catalog: ToolCatalog, policy: ToolPolicy): ServerToolRegistrar {
@@ -84,7 +84,8 @@ export function createPolicyRegistrar(server: McpServer, catalog: ToolCatalog, p
     codeTools: () => codeCallable.operations().map((operation) => operation.name),
     registerGatewayTools(options) {
       const codeTool = codeCallable.operations().length > 0 ? codeToolName(options.prefix) : undefined;
-      const names = registerGatewayTools(server, gateway, { ...options, toolsets: catalog.toolsets, codeTool });
+      const gapToolListed = options.gapTool !== undefined && registered.includes(options.gapTool);
+      const names = registerGatewayTools(server, gateway, { ...options, toolsets: catalog.toolsets, codeTool, gapToolListed });
       return codeTool ? [...names, registerCodeTool(server, codeCallable, options)] : names;
     },
   };

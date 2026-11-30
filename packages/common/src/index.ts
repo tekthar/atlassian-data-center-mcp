@@ -14,12 +14,14 @@ export * from './config/index.js';
 export * from './drawio-file.js';
 export { htmlToPlainText } from './html-text.js';
 export * from './xml-tags.js';
+export * from './gap-report.js';
 export * from './gateway-tools.js';
 export * from './path-encoding.js';
 export * from './redact.js';
 export * from './policy-registrar.js';
 export * from './recording-registrar.js';
 export * from './tool-gateway.js';
+export * from './tool-gaps.js';
 export * from './tool-policy.js';
 export * from './tool-response.js'
 export { runSetup, runSetupCli } from './setup-cli.js';

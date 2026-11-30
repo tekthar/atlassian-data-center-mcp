@@ -36,6 +36,11 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
   [open an issue](https://github.com/tekthar/atlassian-data-center-mcp/issues) if something doesn't work with your
   version, and say which version you have.
 
+To find the installed apps that have no tools yet, a Jira administrator can ask an agent to run `jira_findAppGaps`: each
+one comes with a link to an app support request, filled in with the app and Jira versions. When an agent meets a task
+that a supported app's tools can't do, `jira_reportToolGap` drafts the request. Nothing is sent until you submit it;
+see [Asking for missing tools](../packages/jira/README.md#asking-for-missing-tools).
+
 This page records exactly which version each app's tools were built from and how they were checked, so you can compare
 with the version on your instance. Your Jira administrator can see app versions under **Administration** > **Manage
 apps**.
