@@ -2,8 +2,9 @@ import { asArray, asRecord } from '../../tools/context.js';
 
 /*
  * Rich Filters writes its filter beans through @JsonAnyGetter maps, and each label, colour, name or JQL in them as a
- * ValidatedPropertyBean: `input` as entered, `value` as Rich Filters resolved it, and `error` when it no longer
- * validates, such as JQL naming a field that was deleted. These read either a bean or a plain value.
+ * ValidatedPropertyBean: `input` as entered, `value` as Rich Filters resolved it, and `error` when it found it invalid.
+ * It checks JQL when it is saved and keeps the result, so JQL naming a field deleted since still comes without an
+ * error (#132). These read either a bean or a plain value.
  */
 
 export const defined = <T extends Record<string, unknown>>(value: T) =>

@@ -1763,7 +1763,7 @@ Rich Filters for Jira Dashboards by Qotilabs, Marketplace key `com.qotilabs.jira
 | REST API used | `/rest/qoti-rich-filters/1.0`, the one the app's own pages and gadgets call; Qotilabs doesn't publish it |
 | Tools | 4, all read-only, in the toolset `richfilters_dashboards` |
 | Detection | `GET /rest/qoti-rich-filters/1.0/rich-filters/license-status` at startup, which answered `200 {"valid": true}` to a personal access token in #89 and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
-| Run against | Rich Filters **4.1.0-jira11** on Jira Software Data Center **11.3.13**, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#rich-filters-live-run) |
+| Run against | Rich Filters **4.1.0-jira11** on Jira Software Data Center **11.3.13**, on 2026-11-30 and again on 2026-12-01 with every kind of filter configured, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#rich-filters-live-run) |
 | Status | Stable, read-only: all 4 tools run against a live instance |
 
 **How the tools were built.** The REST module isn't in `atlassian-plugin.xml` but in `dynamic/modules/rest-jira11.xml`,
@@ -1788,8 +1788,10 @@ The answers:
   - `richViews`, `richQueues`, `customValues`, `customRatios` and `timeSeries`.
 
   The filter beans are written through `@JsonAnyGetter` maps. Each label, name and JQL is a `ValidatedPropertyBean`:
-  `input`, the resolved `value`, and an `error` when it no longer validates. The tools give the JQL and its error,
-  and the views by name. Custom values and time series are counted, not described. Users are given by display name.
+  `input`, the resolved `value`, and an `error` when Rich Filters found it invalid. The tools give the JQL and its
+  error, and the views by name. Rich Filters checks JQL when it is saved, refuses invalid JQL then, and keeps the
+  result: a clause whose field was deleted later still comes with its `value` and no `error` ([#132](https://github.com/tekthar/atlassian-data-center-mcp/issues/132)).
+  `richfilters_getRichFilter` tells the agent to check such a clause with `richfilters_validateJqlClause`. Custom values and time series are counted, not described. Users are given by display name.
 - **Reading one changes nothing** unless `updateUsedDate=true` is sent. `getRichFilter` then calls
   `RichFiltersManager.updateRichFilterLastUsage`. The tools never send it.
 - **Dashboards** come as `FindDashboardsResultBean`: `dashboards`, each with `id`, `name` and `owner`, and `timedOut`
@@ -1803,23 +1805,38 @@ gadget shows from a gadget's preferences.
 **How they were checked.** Unit tests cover:
 - each tool's request;
 - the search page with a hidden saved filter;
-- a rich filter with its saved, static, dynamic and smart filters and a clause whose JQL no longer validates;
+- a rich filter with its saved, static, dynamic and smart filters and a clause Rich Filters marks invalid;
 - that reading one sends no `updateUsedDate`;
 - dashboards with a cut-short search;
 - a valid and an invalid JQL clause;
 - the 404 message;
 - the page-size limit.
 
-<a id="rich-filters-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against Rich
-Filters 4.1.0-jira11, and every tool was called the way an MCP client calls it, on a rich filter made from a saved
-filter through the app's own page. Its dynamic, static and smart filters were not configured on the test instance.
+<a id="rich-filters-live-run"></a>**Live run (2026-11-30 and 2026-12-01).** The bundled server was started over
+stdio against Rich Filters 4.1.0-jira11, and every tool was called the way an MCP client calls it, on a rich filter
+made from a saved filter through the app's own page.
 
-- The rich filter was found with and without a name, and read with its saved filter's JQL and owner; its dashboards
-  were listed, none yet. An unknown id gave the 404 message.
-- A JQL clause was checked as valid, and a broken one answered with Jira's own error.
-- An ordinary user found no rich filters, as the test filter is private, and the private filter gave the 404 message.
+- **Empty.** On 2026-11-30 the rich filter had no filters of its own yet:
+  - it was found with and without a name, and read with its saved filter's JQL and owner;
+  - its dashboards were listed, none yet, and an unknown id gave the 404 message;
+  - a JQL clause was checked as valid, and a broken one answered with Jira's own error;
+  - an ordinary user found no rich filters, as the saved filter was private, and the rich filter gave the 404 message.
+- **Configured.** On 2026-12-01 the rich filter was filled in through the REST routes the app's own page calls:
+  - two static filters, Open and Done;
+  - a Priority and a Created dynamic filter;
+  - an "Age" smart filter with three clauses;
+  - two views, one with columns, and a queue;
+  - two Smart Counters gadgets on a new dashboard.
 
-No bug came out of the run.
+  `richfilters_getRichFilter` gave each with its JQL, and `richfilters_getRichFilterDashboards` found the dashboard
+  with its owner.
+- **A deleted field.** One clause used a custom field that was then deleted. Rich Filters still lists that clause as
+  valid, while `richfilters_validateJqlClause` reports the missing field ([#132](https://github.com/tekthar/atlassian-data-center-mcp/issues/132)).
+- **Ordinary user.** Once the saved filter was shared with signed-in users, an ordinary user found the rich filter and
+  read all of it. Rich Filters refused them its dashboards with a 403, which the tool explains.
+
+No bug in the tools came out of either run. The docs had said Rich Filters flags JQL that no longer validates, which
+[#132](https://github.com/tekthar/atlassian-data-center-mcp/issues/132) corrected.
 
 ## Gantt Charts for Structure
 
