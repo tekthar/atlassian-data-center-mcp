@@ -71,6 +71,9 @@ import { registerTimesheetTrackingReadTools } from './timesheettracking/read-too
 import { TIME_TO_SLA_CATALOG } from './timetosla/catalog.js';
 import { startTimeToSlaRequest } from './timetosla/client.js';
 import { registerTimeToSlaReadTools } from './timetosla/read-tools.js';
+import { WBS_GANTT_CATALOG } from './wbsgantt/catalog.js';
+import { startWbsGanttRequest } from './wbsgantt/client.js';
+import { registerWbsGanttReadTools } from './wbsgantt/read-tools.js';
 import { XRAY_CATALOG } from './xray/catalog.js';
 import { startXrayRequest } from './xray/client.js';
 import { registerXrayReadTools } from './xray/read-tools.js';
@@ -292,6 +295,14 @@ export const JIRA_APPS: JiraApp[] = [
     // Validates an empty JQL, which answers "true" to any signed-in user and does nothing else, licensed or not.
     probe: (timeoutMs) => withTimeout(startJetiRequest({ method: 'GET', url: '/validate/jql' }), timeoutMs),
     register: registerJetiReadTools,
+  },
+  {
+    id: 'wbsgantt',
+    name: 'WBS Gantt-Chart for Jira',
+    catalog: WBS_GANTT_CATALOG,
+    // Jira's statuses as WBS Gantt-Chart lists them: any signed-in user may read them, and it changes nothing.
+    probe: (timeoutMs) => withTimeout(startWbsGanttRequest({ method: 'GET', url: '/status' }), timeoutMs),
+    register: registerWbsGanttReadTools,
   },
 ];
 

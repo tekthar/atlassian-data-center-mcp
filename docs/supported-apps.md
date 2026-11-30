@@ -29,6 +29,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Rich Filters for Jira Dashboards](#rich-filters-for-jira-dashboards), dashboard gadgets | Jira | 4 | Beta, read-only |
 | [Gantt Charts for Structure](#gantt-charts-for-structure), schedules, baselines and critical path | Jira | 5 | Beta, read-only |
 | [Email This Issue](#email-this-issue), customer email on issues | Jira | 10 | Beta, read-only |
+| [WBS Gantt-Chart for Jira](#wbs-gantt-chart-for-jira), work breakdown and schedules | Jira | 9 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -1765,6 +1766,80 @@ Detection is tested with every Jira app installed, with only some of them, and w
 mail log and mail handlers, which are for administrators; and email bodies by audit log id
 (`GET /auditlog/body/{emailId}`), since the email log doesn't give the ids.
 
+## WBS Gantt-Chart for Jira
+
+WBS Gantt-Chart for Jira by Ricksoft, Marketplace key `jp.ricksoft.plugins.wbsgantt-for-jira`. Teams plan projects
+with it as a work breakdown structure on a Gantt chart: issues, epics and versions in a tree, with dates, progress,
+baselines and dependencies, scheduled on a working calendar. Added on 2026-11-30; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | WBS Gantt-Chart for Jira **9.20.4.1220** for Data Center (Marketplace build 20261117000010, released 2026-11-17), for Jira 11.0 to 11.3 |
+| REST API used | `/rest/wbsgantt/1.0`, the API its chart page uses; Ricksoft doesn't document it |
+| Tools | 4, all read-only, in the toolset `wbsgantt_schedules` |
+| Detection | `GET /rest/wbsgantt/1.0/status` at startup, which lists Jira's statuses to any signed-in user and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live WBS Gantt-Chart instance |
+
+**How the tools were built.** The download is an OBR bundle whose plugin, `wbsgantt-for-jira-9.20.4.1220.jar`,
+declares one REST module, `/rest/wbsgantt/1.0`. `javap` on its 37 Jakarta resource classes gave 70 routes, 33 of them
+reads. None carries a resource filter, and the plugin's two servlet filters only watch Jira's create-issue pages, so a
+personal access token is accepted as a browser session is. No vendor documentation for these routes was found, so they
+come from `javap` alone. The tools use these:
+
+| Tool | Request |
+|---|---|
+| `wbsgantt_getSchedule` | `GET /task?filter&node=root&cp`, then `GET /task?filter&node={id}` for rows sent without their children |
+| `wbsgantt_getDependencies` | the same, read for one issue |
+| `wbsgantt_getCalendar` | `GET /calendar?calendarProject` |
+| `wbsgantt_getLinkSettings` | `GET /relationConfig?ganttFilter`, then Jira's `GET /rest/api/2/issueLinkType` for the names |
+
+A chart is named by WBS Gantt's filter parameter (`FilterFactory.createFilter`): `PROJ_<project key>`, a saved
+filter's id, `BOARD_<id>` for a WBS Gantt board, or `-1` for your own issues.
+
+The answers:
+- **A chart** is a `GanttTaskList`, `{ tasks, message }`, read by `TaskService.getTaskList` from the request's
+  `filter`, `node` and `cp`. Each `GanttTask` has its `id`, `key`, `name` and `type` (10 project, 20 version, 30 issue,
+  31 ticket template, 32 epic, 40 sub-task); `startDate`, `endDate`, `baselineStartDate` and `baselineEndDate`;
+  `percentDone`, `resolved` and `milestone`; `status`, `priority` and `responsible` with their names; `schedulingMode`;
+  `alert`, WBS Gantt's warning for a task that is late or hasn't started on time; `amountOfTickets` and
+  `amountOfResolvedTickets` on summary rows; `predecessors`; and its children in `tasks`, with `leaf` when it has none.
+  The tools give the tree as rows with their level and parent, and fetch the children of a row sent without them
+  (`node={id}`), as the chart page does when a row is expanded, up to 40 extra requests.
+- **Dependencies** are `DependencyElement`s, `{ from, to, type, lag }`. `from` and `to` are row ids, which the tools
+  turn into issue keys. `type` is `DependencyType`'s value: 0 start-to-start, 1 start-to-finish, 2 finish-to-start,
+  3 finish-to-finish. A dependency is a Jira issue link of the type the chart maps to that kind, with its lag in WBS
+  Gantt's own `DependencyEntity` table.
+- **A calendar** is a `CalendarRootElement`: the weekend by day number (Sunday 0 to Saturday 6) unless weekends are
+  worked, and `days`, each a weekday with its working hours or a date that is or isn't worked. Calendars are stored by
+  project key, and `.` is the default one a project without its own falls back to.
+- **Link settings** are a `RelationConfigSet` in a `ResponseElement`: the Jira link type, and whether it is read in
+  reverse, for the hierarchy and each dependency kind. A board chart has its own; every other chart uses the system
+  settings (`SYSTEM`).
+
+**Reading only reads, apart from two set-ups WBS Gantt-Chart does itself.** `javap -c` on the handlers the tools call
+finds lookups only, with two exceptions the app's own pages trigger the same way. If WBS Gantt-Chart has no settings
+yet for a chart's configuration (`BOARD_<id>` or `SYSTEM`), `DefaultWBSGanttConfigManager.getGeneralConfig` saves its
+defaults. The calendar service, the first time it is used after the app starts, creates the default calendar if there
+is none. The tools don't call `GET /config` or the exports, which can save a board's default columns
+(`BoardManagerImpl.getBoardsByFilter`), and nothing that changes tasks, dependencies, boards or settings.
+
+**How they were checked.** Unit tests check:
+- each tool's request, and the filter for a project, a saved filter, a board and your own issues;
+- the refusal when no chart or more than one is named;
+- the tree as rows with level and parent, with the children of an unexpanded row fetched and the request budget kept;
+- kinds, dates, baselines, progress, status, assignee, alert and summary counts;
+- predecessors named by key with their kind and lag, and one issue's predecessors and successors;
+- the alert, milestone and unresolved filters, the row limit, and WBS Gantt's message;
+- a project's calendar and the default one;
+- link settings with the link type names, and WBS Gantt's reason when it can't read them;
+- an issue that isn't in the chart, and the 404 message.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** changing dates, progress, dependencies or the task order; setting baselines; listing WBS Gantt
+boards, which no REST route does (a board's id is in its address); ticket templates; resources; and the Microsoft
+Project and Excel exports.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -2104,6 +2179,19 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: an issue's emails sent and received, how many there are, and the templates and sender addresses
        that apply to it
      - [ ] Write: send an email from an issue, which reaches people outside Jira, so only as an opt-in
+   - **WBS Gantt-Chart for Jira** (`jp.ricksoft.plugins.wbsgantt-for-jira`), by Ricksoft, chosen on 2026-11-30. After
+     Email This Issue, the most installed Data Center apps for Jira not yet supported were BigGantt (5,431) and WBS
+     Gantt-Chart for Jira (5,372). BigGantt is SoftwarePlant's, behind the same JWT filter that refuses a personal
+     access token on BigPicture ([#114](https://github.com/tekthar/atlassian-data-center-mcp/issues/114)) and BigTemplate
+     (#88), so it waits for the token exchange that fixes BigPicture. WBS Gantt-Chart builds a schedule over Jira's
+     issues from data it keeps itself: the task order, dependency kinds and lags, working calendars and holidays, and
+     which fields and links make up the plan, so a plan's dates, alerts and dependencies can't be read from Jira's own
+     data alone. Agents are asked when a project will finish and what is late or blocking it. Its REST API has no
+     filter that refuses a personal access token.
+     - [x] Read: a chart's work breakdown with dates, baselines, progress, alerts and dependencies, one issue's
+       dependencies, the working calendar, and the link types the chart uses
+     - [ ] Read: WBS Gantt boards, which no REST route lists
+     - [ ] Write: change dates and progress, and add and remove dependencies
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
