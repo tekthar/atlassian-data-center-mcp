@@ -147,7 +147,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | ScriptRunner, scripting and automation | 9 and 10 | Stable on 10, beta on 9 |
 | draw.io, diagrams | 11 | Beta, read-only |
 | Zephyr, test management | 12 | Stable |
-| BigPicture, portfolio and project management | 8 | Beta |
+| BigPicture, portfolio and project management | 8 | Stable |
 | Tempo Timesheets, time tracking | 20 | Beta |
 | JMWE, workflow extensions | 10 | Stable |
 | Structure, hierarchies and portfolio planning | 9 | Beta |

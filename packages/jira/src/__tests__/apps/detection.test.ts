@@ -25,7 +25,7 @@ const XRAY_PROBE = '/raven/1.0/api/settings/teststatuses';
 const SCRIPTRUNNER_PROBE = '/scriptrunner-jira/latest/jqlfunctions/docs';
 const DRAWIO_PROBE = '/drawio/1.0/library/list';
 const ZEPHYR_PROBE = '/atm/1.0/healthcheck';
-const BIGPICTURE_PROBE = '/softwareplant-bigpicture/1.0/public/ppm/box/box-types';
+const BIGPICTURE_PROBE = '/softwareplant-bigpicture/1.0/system/auth';
 const TEMPO_PROBE = '/tempo-timesheets/4/period/current';
 const JMWE_PROBE = '/jmwe/1/status/picker';
 const STRUCTURE_PROBE = '/structure/2.0/structure';
@@ -64,7 +64,7 @@ describe('detectJiraApps', () => {
   beforeEach(() => jest.resetAllMocks());
 
   it('asks each app for something cheap when JIRA_APPS is unset, and offers the apps that answer', async () => {
-    answerProbes({ [XRAY_PROBE]: () => [{ name: 'PASS' }], [SCRIPTRUNNER_PROBE]: () => ({}), [DRAWIO_PROBE]: () => [], [ZEPHYR_PROBE]: () => undefined, [BIGPICTURE_PROBE]: () => [], [TEMPO_PROBE]: () => ({}), [JMWE_PROBE]: () => [], [STRUCTURE_PROBE]: () => ({ structures: [], haveMore: false }), [TIMESHEET_TRACKING_PROBE]: () => ({ hoursPerDay: '8' }), [ZEPHYR_ESSENTIAL_PROBE]: () => [], [TEMPO_PLANNER_PROBE]: () => [], [GIT_INTEGRATION_PROBE]: () => ({ items: [], total: 0 }), [INBOX_PROBE]: () => ({ count: 0 }), [ASSETS_PROBE]: () => ({ objectschemas: [] }), [REFINED_PROBE]: () => [], [TIME_TO_SLA_PROBE]: () => ({ success: false, message: 'Issue not exists: TTS-0' }), [ROADMAPS_PROBE]: () => undefined, [STAGIL_PROBE]: () => [], [RICH_FILTERS_PROBE]: () => ({ valid: true }), [GANTT_PROBE]: () => [], [JETI_PROBE]: () => 'true', [WBS_GANTT_PROBE]: () => [{ value: '1', label: 'Open' }] });
+    answerProbes({ [XRAY_PROBE]: () => [{ name: 'PASS' }], [SCRIPTRUNNER_PROBE]: () => ({}), [DRAWIO_PROBE]: () => [], [ZEPHYR_PROBE]: () => undefined, [BIGPICTURE_PROBE]: () => ({ authentication: 'bp-token' }), [TEMPO_PROBE]: () => ({}), [JMWE_PROBE]: () => [], [STRUCTURE_PROBE]: () => ({ structures: [], haveMore: false }), [TIMESHEET_TRACKING_PROBE]: () => ({ hoursPerDay: '8' }), [ZEPHYR_ESSENTIAL_PROBE]: () => [], [TEMPO_PLANNER_PROBE]: () => [], [GIT_INTEGRATION_PROBE]: () => ({ items: [], total: 0 }), [INBOX_PROBE]: () => ({ count: 0 }), [ASSETS_PROBE]: () => ({ objectschemas: [] }), [REFINED_PROBE]: () => [], [TIME_TO_SLA_PROBE]: () => ({ success: false, message: 'Issue not exists: TTS-0' }), [ROADMAPS_PROBE]: () => undefined, [STAGIL_PROBE]: () => [], [RICH_FILTERS_PROBE]: () => ({ valid: true }), [GANTT_PROBE]: () => [], [JETI_PROBE]: () => 'true', [WBS_GANTT_PROBE]: () => [{ value: '1', label: 'Open' }] });
 
     expect(await detect({})).toEqual({ ids: ['xray', 'scriptrunner', 'drawio', 'zephyr', 'bigpicture', 'tempo', 'jmwe', 'structure', 'timesheettracking', 'zephyressential', 'tempoplanner', 'gitintegration', 'inbox', 'assets', 'refined', 'timetosla', 'roadmaps', 'stagil', 'richfilters', 'gantt', 'jeti', 'wbsgantt'], warnings: [] });
     expect(probedUrls()).toEqual([XRAY_PROBE, SCRIPTRUNNER_PROBE, DRAWIO_PROBE, ZEPHYR_PROBE, BIGPICTURE_PROBE, TEMPO_PROBE, JMWE_PROBE, STRUCTURE_PROBE, TIMESHEET_TRACKING_PROBE, ZEPHYR_ESSENTIAL_PROBE, TEMPO_PLANNER_PROBE, GIT_INTEGRATION_PROBE, INBOX_PROBE, ASSETS_PROBE, REFINED_PROBE, TIME_TO_SLA_PROBE, ROADMAPS_PROBE, STAGIL_PROBE, RICH_FILTERS_PROBE, GANTT_PROBE, JETI_PROBE, WBS_GANTT_PROBE].sort());

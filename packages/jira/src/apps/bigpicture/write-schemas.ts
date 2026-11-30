@@ -19,7 +19,7 @@ export const bigPictureWriteSchemas = {
   },
   addBox: {
     parentBoxId: boxId.describe('The box to add it under, from bigpicture_getBoxHierarchy'),
-    boxTypeId: z.string().min(1).describe('The box type, e.g. "PROJECT", from bigpicture_getBoxTypesAndStatuses'),
+    boxTypeId: z.string().min(1).describe('The box type\'s boxTypeId from bigpicture_getBoxTypesAndStatuses, e.g. "6"'),
     name: z.string().min(1).max(255).describe('The new box\'s name'),
     startDate: date('First day of the box'),
     endDate: date('Last day of the box, on or after the start'),

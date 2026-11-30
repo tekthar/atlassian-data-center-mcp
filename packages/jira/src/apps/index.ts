@@ -13,7 +13,7 @@ import { ASSETS_CATALOG } from './assets/catalog.js';
 import { startAssetsRequest } from './assets/client.js';
 import { registerAssetsReadTools } from './assets/read-tools.js';
 import { BIGPICTURE_CATALOG } from './bigpicture/catalog.js';
-import { startBigPictureRequest } from './bigpicture/client.js';
+import { startBigPictureAuth } from './bigpicture/client.js';
 import { registerBigPictureReadTools } from './bigpicture/read-tools.js';
 import { registerBigPictureWriteTools } from './bigpicture/write-tools.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
@@ -137,7 +137,8 @@ export const JIRA_APPS: JiraApp[] = [
     id: 'bigpicture',
     name: 'BigPicture',
     catalog: BIGPICTURE_CATALOG,
-    probe: (timeoutMs) => withTimeout(startBigPictureRequest({ method: 'GET', url: '/ppm/box/box-types' }), timeoutMs),
+    // BigPicture's API needs its own token, from this route, which any signed-in user may call.
+    probe: (timeoutMs) => withTimeout(startBigPictureAuth(), timeoutMs),
     register: (tools, context) => {
       registerBigPictureReadTools(tools, context);
       registerBigPictureWriteTools(tools, context);

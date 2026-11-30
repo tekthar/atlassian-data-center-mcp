@@ -1,5 +1,6 @@
 import { stripNoise } from '../../tools/context.js';
 import { callBigPicture } from './client.js';
+import { bigPictureTaskKey, notPlannedError } from './task-key.js';
 
 type Body = Record<string, unknown>;
 export type FieldValue = string | number | boolean | Record<string, unknown>;
@@ -46,10 +47,15 @@ export function fieldValueJson(dataType: string, value: FieldValue): { json: str
 }
 
 export async function updateIssueField(issueKey: string, fieldName: string, dataType: string, valueJson: string) {
-  await callBigPicture({
-    method: 'PUT', url: '/ppm/task/core/task/{issueKey}/field', path: { issueKey },
-    body: { fieldName, fieldValue: valueJson, dataTypeId: dataType },
-  }, `Issue ${issueKey}`);
+  const taskKey = await bigPictureTaskKey(issueKey);
+  try {
+    await callBigPicture({
+      method: 'PUT', url: '/ppm/task/core/task/{taskKey}/field', path: { taskKey },
+      body: { fieldName, fieldValue: valueJson, dataTypeId: dataType },
+    }, `Issue ${issueKey}`);
+  } catch (error) {
+    throw notPlannedError(error, issueKey);
+  }
   return { updated: true, issueKey, fieldName };
 }
 
