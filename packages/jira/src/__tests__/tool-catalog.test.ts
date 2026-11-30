@@ -47,6 +47,7 @@ const UNGATED_WRITE_TOOLS = [
   'zephyressential_recordResult', 'zephyressential_recordStepResult', 'zephyressential_createCycle', 'zephyressential_addTestsToCycle',
   'tempoplanner_updatePlan', 'tempoplanner_deletePlan', 'tempoplanner_requestPlanApproval', 'tempoplanner_approveOrRejectPlan',
   'inbox_openInbox', 'inbox_markRead', 'inbox_setReminder', 'inbox_deleteReminder',
+  'assets_createObject', 'assets_updateObject',
 ];
 
 const SOURCE_DIR = path.join(__dirname, '..');
