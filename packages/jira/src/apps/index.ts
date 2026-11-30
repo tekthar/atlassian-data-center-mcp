@@ -29,6 +29,9 @@ import { INBOX_CATALOG } from './inbox/catalog.js';
 import { startInboxRequest } from './inbox/client.js';
 import { registerInboxReadTools } from './inbox/read-tools.js';
 import { registerInboxWriteTools } from './inbox/write-tools.js';
+import { JETI_CATALOG } from './jeti/catalog.js';
+import { startJetiRequest } from './jeti/client.js';
+import { registerJetiReadTools } from './jeti/read-tools.js';
 import { JMWE_CATALOG } from './jmwe/catalog.js';
 import { startJmweRequest } from './jmwe/client.js';
 import { registerJmweOptInTools } from './jmwe/opt-in-tools.js';
@@ -281,6 +284,14 @@ export const JIRA_APPS: JiraApp[] = [
     // Charts by a name no chart is expected to have: Gantt answers [] to any signed-in user while it is licensed, and 403 when not.
     probe: (timeoutMs) => withTimeout(startGanttRequest({ method: 'GET', url: '/gantt/', query: { name: 'mcp-detection' } }), timeoutMs),
     register: registerGanttReadTools,
+  },
+  {
+    id: 'jeti',
+    name: 'Email This Issue',
+    catalog: JETI_CATALOG,
+    // Validates an empty JQL, which answers "true" to any signed-in user and does nothing else, licensed or not.
+    probe: (timeoutMs) => withTimeout(startJetiRequest({ method: 'GET', url: '/validate/jql' }), timeoutMs),
+    register: registerJetiReadTools,
   },
 ];
 

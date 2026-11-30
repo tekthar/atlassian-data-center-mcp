@@ -43,6 +43,12 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Email This Issue by Meta-Inf, the next popular Data Center app, read-only for now:
+  * `jeti_getIssueEmails` reads the emails sent from and received on an issue: kind, how it was sent, date, from, to, cc, subject, text and attachments, optionally by kind, way of sending or dates;
+  * `jeti_countIssueEmails` counts them;
+  * `jeti_getEmailTemplates` and `jeti_getFromAddresses` list the templates and sender addresses that apply to the issue.
+
+  See [Supported apps](docs/supported-apps.md#email-this-issue).
 * **jira:** Gantt Charts for Structure by Tempo, the next popular Data Center app, read-only for now:
   * `gantt_getCharts` lists Gantt charts, one per structure;
   * `gantt_getSchedule` reads a chart's schedule: each row's start and finish, milestone date, duration, progress, total slack, whether it is on the critical path, and any scheduling error, optionally only the critical rows, errors or milestones;

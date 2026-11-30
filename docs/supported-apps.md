@@ -28,6 +28,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [STAGIL Tables and Checklists](#stagil-tables-and-checklists), tables and checklists on issues | Jira | 4 | Beta |
 | [Rich Filters for Jira Dashboards](#rich-filters-for-jira-dashboards), dashboard gadgets | Jira | 4 | Beta, read-only |
 | [Gantt Charts for Structure](#gantt-charts-for-structure), schedules, baselines and critical path | Jira | 5 | Beta, read-only |
+| [Email This Issue](#email-this-issue), customer email on issues | Jira | 10 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -1625,6 +1626,76 @@ Detection is tested with every Jira app installed, with only some of them, and w
 - resources' capacity;
 - changing anything: creating baselines, changing charts, and running resource leveling.
 
+## Email This Issue
+
+Email This Issue by Meta-Inf, Marketplace key `com.metainf.jira.plugin.emailissue`. Teams use it to email customers
+and partners from Jira issues and to turn the replies into comments or issues, so the conversation with someone
+outside Jira lives in its email log. Added on 2026-11-30; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Email This Issue **10.8.1-GA** for Jira 11.3 (Marketplace build 1006391, released 2026-09-03) and **10.0.7-GA** for Jira 9.4 to 10.7 (build 1006431, released 2026-09-16), the two current lines |
+| REST API used | `/rest/jeti/1.0`, whose email routes Meta-Inf documents with OpenAPI annotations in the app, for personal access tokens |
+| Tools | 4, all read-only, in the toolset `jeti_emails` |
+| Detection | `GET /rest/jeti/1.0/validate/jql` at startup without a query, which answers `true` to any signed-in user and does nothing else; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Email This Issue instance |
+
+**How the tools were built.** The plugin declares one REST module, `/rest/jeti/1.0`, over
+`com.metainf.jira.plugin.emailissue.rest`. `javap` on its resources gave 138 routes in 35 classes, most of them for the
+administration pages: mail connections, mail handlers, templates, webhooks and OAuth. The OpenAPI annotations on
+`EmailResource` document six routes for API clients; the tools use the four that read. In 10.8.1-GA the resources
+move from `javax.ws.rs` to `jakarta.ws.rs`; the routes, parameters and beans the tools use are otherwise the same in both
+lines, and only `processFile`, which the tools don't call, gained a parameter.
+
+| Tool | Request |
+|---|---|
+| `jeti_getIssueEmails` | `GET /email/query?issueKey&type&source&from&to&limit` |
+| `jeti_countIssueEmails` | `GET /email/stat?issueKey` |
+| `jeti_getEmailTemplates` | `GET /email/template?issueIdOrKey` |
+| `jeti_getFromAddresses` | `GET /email/from?issueIdOrKey` |
+
+The answers:
+- **An issue's emails** are Email This Issue's audit log, as `EmailLog` beans. Each has:
+  - `subject`, `body`, `to`, `cc`, `bcc`, `from` and `attachments`;
+  - `format`, which is `html` or text;
+  - `actorUserKey`, the sender's Jira user key;
+  - `type`: OUTGOING, INCOMING_ISSUE, INCOMING_COMMENT, INCOMING_AUDIT_LOG_USER or INCOMING_AUDIT_LOG_ADMIN;
+  - `source`, how an outgoing email was sent: OPERATION, BULK, EVENT, WORKFLOW, AUTOREPLY, TEST, API or PREVIEW;
+  - `date`, the send time's `java.util.Date.toString()`.
+
+  The tool gives an HTML body as plain text, cut to 1,000 characters unless asked for more, and the date as the app
+  writes it. `from` and `to` filter by day as `dd/MM/yyyy`, and the app counts the `to` day in full. It caps a query at
+  1,000 emails and names no order, so the tool returns at most 100 and says when it reached its limit.
+- **The count** is the number of audit log entries of any kind on the issue.
+- **Templates** are `TemplateListItemDto`s: `id`, `name`, `description`, `subject`, `labels`, `theme` and the
+  template bodies. The primary template for the issue's context comes first. The tool leaves out the bodies, which
+  are Velocity templates.
+- **Sender addresses** are a `FromAddressModel`: each address with whether it is preselected and where it is set
+  (Jira's outgoing mail server, an Email This Issue outgoing connection, or the manual email defaults), and whether
+  an outgoing connection is available.
+
+**Permissions.** `javap -c` shows:
+- Reading an issue's emails needs `isAllowedToSendIssueInEmail` in the REST resource and then
+  `isAllowedToViewAuditLogInIssue` in `EmailServiceImpl`. The OpenAPI text mentions only the second.
+- The count needs the audit log permission or the app's administration.
+- Templates and sender addresses need the send permission.
+- An issue that doesn't exist fails the same check, so it answers 403, not 404.
+- Every email route answers 401 while the app's license isn't valid.
+
+**Reading only reads.** The handlers call `EmailService.queryEmailLog`, `queryStatistics`, `getTemplates` and
+`getFromAddresses`, which search and load. The tools don't call `POST /email`, which sends, `POST /email/preview`, or
+`POST /email/process/{mailAccountId}`, which runs mail handlers.
+
+**How they were checked.** Unit tests check each tool's request and query, an HTML email read as plain text, the issue
+key in capitals, dates turned into the app's format, the kind and source filters, text cut short or left out, the
+limit, a range whose start is after its end, malformed dates and kinds refused before calling, the 403 and 401
+messages, templates with the primary one marked and without bodies, and sender addresses with where each is set.
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** sending email from an issue and previewing it, which reach people outside Jira; the incoming
+mail log and mail handlers, which are for administrators; and email bodies by audit log id
+(`GET /auditlog/body/{emailId}`), since the email log doesn't give the ids.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -1955,6 +2026,15 @@ Apps are added in this order, each step in its own release-ready change.
        the schedule moved against one, and resource leveling runs
      - [ ] Read: dependencies between rows, with their type and lag
      - [ ] Write: create baselines, and run resource leveling
+   - **Email This Issue** (`com.metainf.jira.plugin.emailissue`), by Meta-Inf, chosen on 2026-11-30. After Gantt
+     Charts for Structure, the most installed Data Center app for Jira not yet supported or passed over was Email This
+     Issue (5,595), ahead of BigGantt (5,431), WBS Gantt-Chart for Jira (5,372), Microsoft 365 for Jira (5,319),
+     Extension for Jira Service Management (5,294) and Worklogs (5,254). Teams email customers and partners from
+     issues with it and turn replies into comments, so whether someone was emailed and what they answered is in its
+     email log, not in Jira's own data. Meta-Inf documents the email routes for personal access tokens.
+     - [x] Read: an issue's emails sent and received, how many there are, and the templates and sender addresses
+       that apply to it
+     - [ ] Write: send an email from an issue, which reaches people outside Jira, so only as an opt-in
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
