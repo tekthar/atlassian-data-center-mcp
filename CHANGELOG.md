@@ -43,8 +43,17 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   username in `triggeredBy`, where JMWE matched only user keys; and an unknown shared script is reported as not found
   ([#105](https://github.com/tekthar/atlassian-data-center-mcp/issues/105)).
 
+* **jira:** `zephyr_createTestPlan` refused Zephyr 12's test cycle keys, such as `QA-C1`, expecting the older `QA-R1`.
+  Both are accepted now, and the examples use `QA-C`
+  ([#108](https://github.com/tekthar/atlassian-data-center-mcp/issues/108)).
+* **jira:** a Zephyr result recorded without `executedBy` had no executor, and a username there was refused. The tools
+  now send the token's own user when it is left out, and look up the user key for a username
+  ([#109](https://github.com/tekthar/atlassian-data-center-mcp/issues/109)).
+
 ### Documentation
 
+* Zephyr is **Stable**: its 15 tools were run against Zephyr 12.12.1-jira11 on Jira 11.3.13, as an administrator and
+  as an ordinary user. See [Supported apps](docs/supported-apps.md#zephyr).
 * JMWE is **Stable**: its 8 tools were run against JMWE 10.1.3 on Jira 11.3.13, as an administrator and as an
   ordinary user. See [Supported apps](docs/supported-apps.md#jmwe).
 * Jira Service Management is **Stable**: its 6 tools were run against Jira Service Management 11.3.13 on Jira
