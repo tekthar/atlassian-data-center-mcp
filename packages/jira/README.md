@@ -159,7 +159,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Refined for Jira Service Management, portal sites and categories | 4 | Beta, read-only |
 | Time to SLA, SLAs and business calendars | 12 | Stable, read-only |
 | Advanced Roadmaps, teams and plans (bundled with Jira Software) | 11.3 | Stable, read-only |
-| STAGIL Tables and Checklists, tables and checklists on issues | 4 | Beta |
+| STAGIL Tables and Checklists, tables and checklists on issues | 4 | Stable |
 | Rich Filters for Jira Dashboards, dashboard gadgets | 4 | Beta, read-only |
 | Gantt Charts for Structure, schedules, baselines and critical path | 5 | Beta, read-only |
 | Email This Issue, customer email on issues | 10 | Beta, read-only |

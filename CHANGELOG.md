@@ -7,6 +7,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Bug fixes
 
+* **jira:** STAGIL select cells couldn't be set: STAGIL 4.0.13 takes option names only as a list. They are sent as a
+  list, matched to the column's options in any case, and an unknown option is refused with the options there are; a
+  table whose checklist is switched off is explained
+  ([#126](https://github.com/tekthar/atlassian-data-center-mcp/issues/126)).
 * **jira:** Advanced Roadmaps fixes from a live run ([#124](https://github.com/tekthar/atlassian-data-center-mcp/issues/124)):
   `roadmaps_getPlans` failed while there were no plans and on a page past the last, which the app answers with a 500;
   errors carried the app's 75 KB stack traces; `roadmaps_getPerson` found no one by username; and a plan's sources
@@ -78,6 +82,8 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Documentation
 
+* STAGIL Tables and Checklists is **Stable**: its 8 tools were run against STAGIL 4.0.13 on Jira 11.3.13. See
+  [Supported apps](docs/supported-apps.md#stagil-tables-and-checklists).
 * Advanced Roadmaps is **Stable**: its 6 tools were run against the Advanced Roadmaps bundled with Jira Software
   11.3.13. See [Supported apps](docs/supported-apps.md#advanced-roadmaps).
 * Time to SLA is **Stable**: its 5 tools were run against Time to SLA 12.1.1 on Jira 11.3.13. See

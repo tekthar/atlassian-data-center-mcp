@@ -215,10 +215,37 @@ describe('STAGIL Tables and Checklists tools', () => {
 
       const [sent] = sentTo(ROWS_URL);
       expect(sent).toMatchObject({ method: 'POST', path: { customFieldId: 10200, issueIdOrKey: 'OPS-7' }, query: { notifyUsers: 'false' } });
-      expect(sent.body).toEqual({ 'field-41': 'Smoke test', 'field-44-name': 'Production' });
+      expect(sent.body).toEqual({ 'field-41': 'Smoke test', 'field-44-name': ['Production'] });
       expect(result.data.row).toEqual({
         id: 502, position: 2, values: { Step: 'Smoke test', Done: null, Owner: null, Environment: ['Production'], Hours: null, Cost: null },
       });
+    });
+
+    it("sends a select's option as a list, matched to the column's options in any case, since STAGIL 4.0.13 refuses one name alone", async () => {
+      routeRequests(tableRoutes([], { [`POST ${ROWS_URL}`]: { rowId: 503, data: { id: 503 } } }));
+
+      await setup().callJson('stagil_addTableRow', { issueKey: 'OPS-7', field: 'Deployment checklist', values: { Environment: 'production' } });
+
+      expect(sentTo(ROWS_URL)[0].body).toEqual({ 'field-44-name': ['Production'] });
+    });
+
+    it("refuses an option the select column doesn't have, naming the ones it has, before calling STAGIL", async () => {
+      routeRequests(tableRoutes([]));
+
+      const result = await setup().callJson('stagil_addTableRow', { issueKey: 'OPS-7', field: 'Deployment checklist', values: { Environment: 'Mars' } });
+
+      expect(result.error).toMatch(/^"Mars" is not an option of "Environment"\. Its options: /);
+      expect(sentTo(ROWS_URL)).toHaveLength(0);
+    });
+
+    it("says a table has no checklist when STAGIL can't find one to tick", async () => {
+      routeRequests(tableRoutes([ROW], {
+        [`PUT ${ROWS_URL}/row/{rowId}/checklist/{checked}`]: Object.assign(new Error('Not Found'), { status: 404, body: { errorMessages: { error: 'Can not find the checklist.' } } }),
+      }));
+
+      const result = await setup().callJson('stagil_checkTableRow', { issueKey: 'OPS-7', field: 'Deployment checklist', rowId: 501, checked: true });
+
+      expect(result.error).toContain('this table has no checklist');
     });
 
     it('changes the given cells and sends the others back as they were, since STAGIL empties a cell left out', async () => {

@@ -124,7 +124,7 @@ Every app's version and status:
 | Refined for Jira Service Management, portal sites and categories | Jira | 4 | Beta, read-only |
 | Time to SLA, SLAs and business calendars | Jira | 12 | Stable, read-only |
 | Advanced Roadmaps, teams and plans (bundled with Jira Software) | Jira | 11.3 | Stable, read-only |
-| STAGIL Tables and Checklists, tables and checklists on issues | Jira | 4 | Beta |
+| STAGIL Tables and Checklists, tables and checklists on issues | Jira | 4 | Stable |
 | Rich Filters for Jira Dashboards, dashboard gadgets | Jira | 4 | Beta, read-only |
 | Gantt Charts for Structure, schedules, baselines and critical path | Jira | 5 | Beta, read-only |
 | Email This Issue, customer email on issues | Jira | 10 | Beta, read-only |
