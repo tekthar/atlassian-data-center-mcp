@@ -20,10 +20,10 @@ export const zephyrToolSchemas = {
     issueKey: z.string().regex(/^[A-Za-z][A-Za-z0-9_]*-\d+$/, 'Expected a Jira issue key such as QA-12').describe('Key of the Jira issue, e.g. \'QA-12\''),
     fields,
   },
-  getTestCycle: { testCycleKey: key('test cycle', 'QA-R4'), fields },
+  getTestCycle: { testCycleKey: key('test cycle', 'QA-C4'), fields },
   searchTestCycles: search('test cycles', '\'projectKey = "QA" AND folder = "/Sprint 12"\''),
   getTestCycleResults: {
-    testCycleKey: key('test cycle', 'QA-R4'),
+    testCycleKey: key('test cycle', 'QA-C4'),
     startAt: z.number().int().min(0).optional().describe('Index of the first result (default 0)'),
     maxResults: z.number().int().min(1).max(200).optional().describe('Results per page (default: the server page size)'),
     onlyLastExecutions: z.boolean().optional().describe('Only each test case\'s latest result (default false)'),

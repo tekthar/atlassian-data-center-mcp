@@ -6,12 +6,12 @@ import { jmweToolSchemas as schemas } from './schemas.js';
 
 function registerWorkflowTools(tools: PolicyRegistrar, context: JiraToolContext): void {
   tools.registerTool('jmwe_getWorkflowExtensions', {
-    description: `List the workflows in the ${context.instanceType} that use JMWE, or get one workflow's JMWE post-functions, conditions and validators by transition.`,
+    description: `List the workflows in the ${context.instanceType} that have JMWE post-functions, conditions or validators, with the projects that use them, or get one workflow's JMWE extensions by transition, with their settings.`,
     inputSchema: z.object(schemas.getWorkflowExtensions),
   }, async ({ workflowName }) => respond(() => jmwe.getWorkflowExtensions(workflowName), 'Error fetching JMWE workflow extensions'));
 
   tools.registerTool('jmwe_getSharedItems', {
-    description: `List JMWE's shared actions, conditions, validators or scripts in the ${context.instanceType}, or get one with its configuration and script.`,
+    description: `List JMWE's shared actions, conditions, validators or scripts in the ${context.instanceType}, or get one with its post-functions, conditions or validators and their settings.`,
     inputSchema: z.object(schemas.getSharedItems),
   }, async ({ kind, id, includeContent }) =>
     respond(() => jmwe.getSharedItems(kind, id, includeContent ?? false), 'Error fetching JMWE shared items'));
@@ -36,12 +36,12 @@ function registerActionTools(tools: PolicyRegistrar, context: JiraToolContext): 
 
 function registerLogTools(tools: PolicyRegistrar, context: JiraToolContext): void {
   tools.registerTool('jmwe_getLogs', {
-    description: `Search JMWE's execution logs in the ${context.instanceType}: errors and warnings by default, by issue, extension or user, a page at a time. Use it to find out why a JMWE post-function or action did or didn't run.`,
+    description: `Search JMWE's execution logs in the ${context.instanceType}: errors and warnings by default, by issue, extension or user, a page at a time. Use it to find out why a JMWE post-function or action did or didn't run. A failure's error is in its message; its stack traces are left out here and given by jmwe_getLogDetails.`,
     inputSchema: z.object(schemas.getLogs),
   }, async (search) => respond(() => jmwe.getLogs(search), 'Error fetching JMWE logs'));
 
   tools.registerTool('jmwe_getLogDetails', {
-    description: `Get every log entry of one JMWE execution in the ${context.instanceType}, by the correlationId jmwe_getLogs gives.`,
+    description: `Get every log entry of one JMWE execution in the ${context.instanceType}, with its stack traces, by the correlationId jmwe_getLogs gives.`,
     inputSchema: z.object(schemas.getLogDetails),
   }, async ({ correlationId }) => respond(() => jmwe.getLogDetails(correlationId), 'Error fetching JMWE log details'));
 }

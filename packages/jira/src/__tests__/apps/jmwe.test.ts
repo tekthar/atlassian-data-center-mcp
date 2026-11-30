@@ -45,15 +45,53 @@ describe('JMWE tools', () => {
     expect(Object.values(JMWE_CATALOG.toolsets).every((toolset) => !toolset.default)).toBe(true);
   });
 
-  it('lists the workflows that use JMWE, or one workflow\'s extensions by name', async () => {
-    routeRequests({ [`${BASE}/workflows`]: [], [`${BASE}/workflows/workflow`]: {} });
-    const tools = setup();
+  const EXPORT = {
+    workflowExtensions: [
+      { extensionType: 'POST_FUNCTION', extensionName: 'Comment Issue Post Function', transitionId: 2, transitionName: 'Close Issue',
+        workflowName: 'mcp-live workflow', projects: ['MCPSD'], disabled: false,
+        configuration: '<function type="class">\r\n  <arg name="value">Closed &amp; &lt;done&gt;</arg>\r\n  <arg name="runAsUser"></arg>\r\n</function>\r\n' },
+      { extensionType: 'CONDITION', extensionName: 'Build-your-own Condition', transitionId: 2, transitionName: 'Close Issue',
+        workflowName: 'mcp-live workflow', projects: ['MCPSD'], disabled: true,
+        configuration: '<condition type="class"><arg name="groovyExpression"><![CDATA[!!issue.summary]]></arg></condition>' },
+      { extensionType: 'POST_FUNCTION', extensionName: 'Set field value', transitionId: 5, transitionName: 'Resolve',
+        workflowName: 'Other', projects: [], disabled: false, configuration: '' },
+    ],
+    scheduledActions: [],
+  };
 
-    await tools.callJson('jmwe_getWorkflowExtensions', {});
-    await tools.callJson('jmwe_getWorkflowExtensions', { workflowName: 'Software Simplified Workflow' });
+  it('lists only the workflows with JMWE extensions, from the configuration export', async () => {
+    routeRequests({ [`${BASE}/configurations/export`]: EXPORT });
 
-    expect(sent(0).url).toBe(`${BASE}/workflows`);
-    expect(sent(1).query).toEqual({ workflowName: 'Software Simplified Workflow' });
+    const result = await setup().callJson('jmwe_getWorkflowExtensions', {});
+
+    expect(sent()).toMatchObject({ method: 'GET', url: `${BASE}/configurations/export` });
+    expect(result.data).toEqual([
+      { workflowName: 'mcp-live workflow', projects: ['MCPSD'], extensions: { POST_FUNCTION: 1, CONDITION: 1 } },
+      { workflowName: 'Other', projects: [], extensions: { POST_FUNCTION: 1 } },
+    ]);
+  });
+
+  it('gives one workflow\'s extensions by transition, with their settings as args', async () => {
+    routeRequests({ [`${BASE}/configurations/export`]: EXPORT });
+
+    const result = await setup().callJson('jmwe_getWorkflowExtensions', { workflowName: 'mcp-live workflow' });
+
+    expect(result.data).toEqual({
+      workflowName: 'mcp-live workflow', projects: ['MCPSD'], transitions: [{
+        transitionId: 2, transitionName: 'Close Issue', extensions: [
+          { extensionType: 'POST_FUNCTION', extensionName: 'Comment Issue Post Function', disabled: false, args: { value: 'Closed & <done>' } },
+          { extensionType: 'CONDITION', extensionName: 'Build-your-own Condition', disabled: true, args: { groovyExpression: '!!issue.summary' } },
+        ],
+      }],
+    });
+  });
+
+  it('says so when no workflow of that name has JMWE extensions', async () => {
+    routeRequests({ [`${BASE}/configurations/export`]: EXPORT });
+
+    const result = await setup().callJson('jmwe_getWorkflowExtensions', { workflowName: 'jira' });
+
+    expect(result.error).toContain('No workflow named "jira" has JMWE extensions');
   });
 
   it('lists shared items without their content unless asked, gets one by id, and lists scripts whole', async () => {
@@ -67,6 +105,31 @@ describe('JMWE tools', () => {
     expect(sent(0).query).toEqual({ skipContent: true });
     expect(sent(1).path).toEqual({ id: 'a1b2' });
     expect(sent(2).query).toBeUndefined();
+  });
+
+  it('leaves out the lists JMWE empties when content is skipped, and shapes them when it isn\'t', async () => {
+    const action = {
+      id: 'a1', name: 'Shared comment', postFunctions: [{ id: 'p1', displayName: 'Comment issue', html: '<script></script>',
+        configuration: '<function type="class"><arg name="value">hi</arg><arg name="enabled">true</arg><arg name="runAsUser"></arg></function>' }],
+    };
+    routeRequests({ [`${BASE}/shared-actions`]: [{ ...action, postFunctions: [] }], [`${BASE}/shared-actions/{id}`]: action });
+    const tools = setup();
+
+    const listed = await tools.callJson('jmwe_getSharedItems', { kind: 'actions' });
+    const one = await tools.callJson('jmwe_getSharedItems', { kind: 'actions', id: 'a1' });
+
+    expect(listed.data).toEqual([{ id: 'a1', name: 'Shared comment' }]);
+    expect(one.data).toEqual({
+      id: 'a1', name: 'Shared comment', postFunctions: [{ id: 'p1', displayName: 'Comment issue', args: { value: 'hi', enabled: 'true' } }],
+    });
+  });
+
+  it('says an unknown shared script was not found, though JMWE answers 400', async () => {
+    routeRequests({ [`${BASE}/shared-scripts/{id}`]: Object.assign(new Error('Bad Request'), { status: 400, body: { errors: { key: 'Not found' } } }) });
+
+    const result = await setup().callJson('jmwe_getSharedItems', { kind: 'scripts', id: 'nope' });
+
+    expect(result.error).toContain('Shared script nope was not found');
   });
 
   it('reads event-based and scheduled actions by their list and get routes, never the run route', async () => {
@@ -87,14 +150,34 @@ describe('JMWE tools', () => {
   });
 
   it('searches logs by issue, leaving JMWE\'s defaults to what isn\'t given, and reads one execution\'s logs', async () => {
-    routeRequests({ [`${BASE}/logs`]: { logs: [] }, [`${BASE}/logs/{correlationId}`]: [] });
+    const failure = { id: 2, outcome: 'FAILURE', message: 'boom', stacktrace: 'java', groovyStacktrace: 'java', userAvatar: 'https://example' };
+    routeRequests({ [`${BASE}/logs`]: [failure], [`${BASE}/logs/{correlationId}`]: [failure] });
     const tools = setup();
 
-    await tools.callJson('jmwe_getLogs', { issueKey: 'PROJ-12', successes: true });
-    await tools.callJson('jmwe_getLogDetails', { correlationId: 'abc-123' });
+    const listed = await tools.callJson('jmwe_getLogs', { issueKey: 'PROJ-12', successes: true });
+    const detail = await tools.callJson('jmwe_getLogDetails', { correlationId: 'abc-123' });
 
-    expect(sent(0).query).toEqual({ issueKey: 'PROJ-12', successes: true });
+    expect(sent(0).query).toEqual({ issueKey: 'PROJ-12', successes: true, triggeredBy: undefined });
     expect(sent(1).path).toEqual({ correlationId: 'abc-123' });
+    expect(listed.data).toEqual([{ id: 2, outcome: 'FAILURE', message: 'boom' }]);
+    expect(detail.data).toEqual([{ id: 2, outcome: 'FAILURE', message: 'boom', stacktrace: 'java', groovyStacktrace: 'java' }]);
+  });
+
+  it('turns a username into the user key JMWE matches triggeredBy against', async () => {
+    routeRequests({ '/api/2/user': { name: 'admin', key: 'JIRAUSER10000' }, [`${BASE}/logs`]: [] });
+
+    await setup().callJson('jmwe_getLogs', { triggeredBy: 'admin' });
+
+    expect(sent(0).query).toMatchObject({ username: 'admin' });
+    expect(sent(1).query).toMatchObject({ triggeredBy: 'JIRAUSER10000' });
+  });
+
+  it('passes a user key through when Jira knows no such username', async () => {
+    routeRequests({ '/api/2/user': Object.assign(new Error('Not Found'), { status: 404 }), [`${BASE}/logs`]: [] });
+
+    await setup().callJson('jmwe_getLogs', { triggeredBy: 'JIRAUSER10000' });
+
+    expect(sent(1).query).toMatchObject({ triggeredBy: 'JIRAUSER10000' });
   });
 
   it('explains a refusal in terms of who JMWE lets in', async () => {
@@ -127,12 +210,24 @@ describe('JMWE tools that run something', () => {
     }
   });
 
-  it('starts a scheduled action on its run route and points to the status tool', async () => {
-    routeRequests({ [`${BASE}/scheduled-actions/{actionId}/run`]: undefined });
+  it('reads the action, then starts it on its run route and points to the status tool', async () => {
+    routeRequests({
+      [`${BASE}/scheduled-actions/{actionId}`]: { id: 'nightly-cleanup', name: 'Nightly cleanup' },
+      [`${BASE}/scheduled-actions/{actionId}/run`]: undefined,
+    });
 
     const result = await setupOptIns({ JIRA_JMWE_SCHEDULED_ACTION_RUN_ENABLED: 'yes' }).callJson('jmwe_runScheduledAction', { actionId: 'nightly-cleanup' });
 
-    expect(sent()).toMatchObject({ method: 'GET', url: `${BASE}/scheduled-actions/{actionId}/run`, path: { actionId: 'nightly-cleanup' } });
-    expect(result.data).toEqual({ started: true, actionId: 'nightly-cleanup', followWith: 'jmwe_getScheduledActionStatus' });
+    expect(sent(1)).toMatchObject({ method: 'GET', url: `${BASE}/scheduled-actions/{actionId}/run`, path: { actionId: 'nightly-cleanup' } });
+    expect(result.data).toEqual({ started: true, actionId: 'nightly-cleanup', name: 'Nightly cleanup', followWith: 'jmwe_getScheduledActionStatus' });
+  });
+
+  it('refuses an unknown action instead of calling the run route, which answers 200 for any id', async () => {
+    routeRequests({ [`${BASE}/scheduled-actions/{actionId}`]: Object.assign(new Error('Not Found'), { status: 404 }) });
+
+    const result = await setupOptIns({ JIRA_JMWE_SCHEDULED_ACTION_RUN_ENABLED: 'true' }).callJson('jmwe_runScheduledAction', { actionId: 'no-such-action' });
+
+    expect(result.error).toContain('Scheduled action no-such-action was not found');
+    expect(mockedRequest).toHaveBeenCalledTimes(1);
   });
 });

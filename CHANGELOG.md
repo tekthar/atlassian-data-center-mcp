@@ -32,8 +32,30 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **jira:** an unknown scripted field, scheduled job, REST endpoint or fragment id is reported as not found, instead
   of a success with no data ([#73](https://github.com/tekthar/atlassian-data-center-mcp/issues/73)).
 
+* **jira:** `jmwe_getWorkflowExtensions` listed every workflow and showed no JMWE extensions on any. It now reads JMWE's
+  configuration export, lists only the workflows that have JMWE extensions, and gives one workflow's extensions by
+  transition with their settings ([#103](https://github.com/tekthar/atlassian-data-center-mcp/issues/103)).
+* **jira:** the JMWE tools no longer pass on the admin pages' markup, XML and stack traces. Extensions come without
+  their `html`, with their settings as `args` instead of XML; lists that skip content leave out the emptied lists;
+  `jmwe_getLogs` leaves out stack traces, which `jmwe_getLogDetails` keeps
+  ([#104](https://github.com/tekthar/atlassian-data-center-mcp/issues/104)).
+* **jira:** `jmwe_runScheduledAction` refuses an unknown action, where it reported it started; `jmwe_getLogs` takes a
+  username in `triggeredBy`, where JMWE matched only user keys; and an unknown shared script is reported as not found
+  ([#105](https://github.com/tekthar/atlassian-data-center-mcp/issues/105)).
+
+* **jira:** `zephyr_createTestPlan` refused Zephyr 12's test cycle keys, such as `QA-C1`, expecting the older `QA-R1`.
+  Both are accepted now, and the examples use `QA-C`
+  ([#108](https://github.com/tekthar/atlassian-data-center-mcp/issues/108)).
+* **jira:** a Zephyr result recorded without `executedBy` had no executor, and a username there was refused. The tools
+  now send the token's own user when it is left out, and look up the user key for a username
+  ([#109](https://github.com/tekthar/atlassian-data-center-mcp/issues/109)).
+
 ### Documentation
 
+* Zephyr is **Stable**: its 15 tools were run against Zephyr 12.12.1-jira11 on Jira 11.3.13, as an administrator and
+  as an ordinary user. See [Supported apps](docs/supported-apps.md#zephyr).
+* JMWE is **Stable**: its 8 tools were run against JMWE 10.1.3 on Jira 11.3.13, as an administrator and as an
+  ordinary user. See [Supported apps](docs/supported-apps.md#jmwe).
 * Jira Service Management is **Stable**: its 6 tools were run against Jira Service Management 11.3.13 on Jira
   11.3.13. Apps whose tools have been run against a live instance are now marked Stable instead of Tested. See
   [Supported apps](docs/supported-apps.md#jira-service-management).

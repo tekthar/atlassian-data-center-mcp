@@ -146,10 +146,10 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Xray, test management | 8 | Beta |
 | ScriptRunner, scripting and automation | 9 and 10 | Stable on 10, beta on 9 |
 | draw.io, diagrams | 11 | Beta, read-only |
-| Zephyr, test management | 12 | Beta |
+| Zephyr, test management | 12 | Stable |
 | BigPicture, portfolio and project management | 8 | Beta |
 | Tempo Timesheets, time tracking | 20 | Beta |
-| JMWE, workflow extensions | 10 | Beta |
+| JMWE, workflow extensions | 10 | Stable |
 | Structure, hierarchies and portfolio planning | 9 | Beta |
 | Timesheet Tracking, planned work and timers | 9 | Beta, read-only |
 | Tempo Capacity Planner, resource planning | 20 | Beta |
@@ -223,7 +223,7 @@ Creating and editing diagrams isn't offered yet: draw.io saves need a preview im
 Zephyr's own project permissions decide who may record results and create tests.
 
 Searches take TQL, Zephyr's query language, such as `projectKey = "QA" AND folder = "/Regression"`. Zephyr's API calls a
-test cycle a test run, so cycle keys look like `QA-R4`.
+test cycle a test run. Zephyr 12 keys cycles like `QA-C4`, older versions like `QA-R4`.
 
 **BigPicture** tools:
 
@@ -258,7 +258,8 @@ permissions decide who may submit and review timesheets.
 | `jmwe_actions`: event-based and scheduled actions | `jmwe_getEventBasedActions`, `jmwe_getScheduledActions`, `jmwe_getScheduledActionStatus`, `jmwe_runScheduledAction` (destructive, opt-in) |
 | `jmwe_logs`: execution logs | `jmwe_getLogs`, `jmwe_getLogDetails` |
 
-JMWE decides who may read these; most of its configuration is for Jira administrators. `jmwe_runScheduledAction` is off
+JMWE lets only Jira administrators read its workflow extensions, shared items and actions, and decides itself who
+may read its logs. `jmwe_runScheduledAction` is off
 unless `JIRA_JMWE_SCHEDULED_ACTION_RUN_ENABLED` is `true`, like ScriptRunner's tools that run code.
 
 **Structure** tools:

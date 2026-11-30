@@ -5,13 +5,13 @@ const actionId = (list: string) => z.string().regex(/^[\w.-]+$/, `Expected an ac
 
 export const jmweToolSchemas = {
   getWorkflowExtensions: {
-    workflowName: z.string().min(1).optional().describe('One workflow by name, with the JMWE extensions on each of its transitions; leave out for every workflow that uses JMWE'),
+    workflowName: z.string().min(1).optional().describe('One workflow by name, for the JMWE extensions on each of its transitions and their settings; leave out to list the workflows that have JMWE extensions'),
   },
   getSharedItems: {
     kind: z.enum(['actions', 'conditions', 'validators', 'scripts']).describe('Which shared items: actions, conditions, validators or scripts'),
     id: z.string().regex(/^[\w .-]+$/, 'Expected an id, or a script name').optional()
       .describe('One item by id (a number for conditions and validators), or a script by name; leave out for all'),
-    includeContent: z.boolean().optional().describe('In the list, include each item\'s configuration and scripts (default false)'),
+    includeContent: z.boolean().optional().describe('In the list, include each item\'s post-functions, conditions or validators and their settings (default false; scripts are always listed whole)'),
   },
   getEventBasedActions: { actionId: actionId('jmwe_getEventBasedActions') },
   getScheduledActions: { actionId: actionId('jmwe_getScheduledActions') },
@@ -19,7 +19,7 @@ export const jmweToolSchemas = {
   getLogs: {
     issueKey: z.string().regex(/^[A-Za-z][A-Za-z0-9_]*-\d+$/, 'Expected a Jira issue key such as PROJ-12').optional().describe('Only logs for this issue'),
     extensionName: z.string().min(1).optional().describe('Only logs of this workflow extension or action, by name'),
-    triggeredBy: z.string().min(1).optional().describe('Only logs triggered by this user'),
+    triggeredBy: z.string().min(1).optional().describe('Only logs triggered by this user, by username or user key'),
     errors: z.boolean().optional().describe('Include errors (default true)'),
     warnings: z.boolean().optional().describe('Include warnings (default true)'),
     successes: z.boolean().optional().describe('Include successful runs (default false)'),
