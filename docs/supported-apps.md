@@ -11,7 +11,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [draw.io](#drawio-for-confluence), diagrams | Confluence | 16 | Beta, read-only |
 | [draw.io](#drawio-for-jira), diagrams | Jira | 11 | Beta, read-only |
 | [Gliffy](#gliffy), diagrams | Confluence | 13 | Beta, read-only |
-| [Zephyr](#zephyr), test management | Jira | 12 | Beta |
+| [Zephyr](#zephyr), test management | Jira | 12 | Stable |
 | [BigPicture](#bigpicture), portfolio and project management | Jira | 8 | Beta |
 | [Tempo Timesheets](#tempo-timesheets), time tracking | Jira | 20 | Beta |
 | [JMWE](#jmwe), workflow extensions | Jira | 10 | Stable |
@@ -363,18 +363,20 @@ Test management by SmartBear, formerly Zephyr Scale and Test Management for Jira
 |---|---|
 | Built from | Zephyr **12.12.1-jira11** for Data Center (Marketplace build 800702964, released 2026-11-03) |
 | Jira | 11.0 to 11.3, as this build's Marketplace listing gives. SmartBear publishes a separate build for each Jira line; the public API below is the same in all of them |
+| Run against | Zephyr **12.12.1-jira11** on Jira Software Data Center **11.3.13**, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#zephyr-live-run) |
 | REST API used | `/rest/atm/1.0`, Zephyr's public API |
 | Tools | 15 in the toolsets `zephyr_test_cases`, `zephyr_test_cycles` and `zephyr_test_plans`: 10 that read, and 5 that record results or create a test case, cycle or plan |
 | Detection | `GET /rest/atm/1.0/healthcheck` at startup, unless `JIRA_APPS` names the apps to offer |
-| Status | Beta: not yet run against a live Zephyr instance |
+| Status | Stable: all 15 tools run against a live instance |
 
 **How the tools were built.** The app declares four REST modules. Only `atm` is public, the API SmartBear documents as
 Zephyr Scale Server API v1; `tests` and `kanoahtests` serve Zephyr's own pages, and `tm4j/admin` serves its
 administration. `javap` on the public API's Jakarta REST resources gave its 59 routes, which match SmartBear's
 published v1 reference. Search routes default to 200 results, so the tools page with the server's page size instead.
 
-**Names.** This API calls a test cycle a "test run", with keys such as `QA-R4`. The tools use the names Zephyr's pages
-show, so `zephyr_getTestCycle` calls `GET /rest/atm/1.0/testrun/{testRunKey}`. Test cases have keys such as `QA-T12`,
+**Names.** This API calls a test cycle a "test run". Zephyr 12 keys test cycles like `QA-C4`, and older versions like
+`QA-R4`; the tools take both. They use the names Zephyr's pages show, so `zephyr_getTestCycle` calls
+`GET /rest/atm/1.0/testrun/{testRunKey}`. Test cases have keys such as `QA-T12`,
 and test plans keys such as `QA-P2`. Searches take TQL, Zephyr's query language, for example
 `projectKey = "QA" AND folder = "/Regression"`.
 
@@ -390,17 +392,21 @@ The tools take friendlier names and map them:
 
 | Tool | Request |
 |---|---|
-| `zephyr_recordTestResult` | `POST /testrun/{testRunKey}/testcase/{testCaseKey}/testresult` adds an execution. With `replaceLatest`, `PUT` on the same route updates the latest one. `stepResults` become `scriptResults` |
+| `zephyr_recordTestResult` | `POST /testrun/{testRunKey}/testcase/{testCaseKey}/testresult` adds an execution. With `replaceLatest`, `PUT` on the same route updates the latest one. `stepResults` become `scriptResults`, and `executedBy` is sent as a user key, the token's own user's when it is left out |
 | `zephyr_recordTestResults` | `POST /testrun/{testRunKey}/testresults` with a list of results, each naming its `testCaseKey`, adds an execution for each, up to 200 in one call |
 | `zephyr_createTestCase` | `POST /testcase`. `steps` become a `STEP_BY_STEP` script and `plainText` a `PLAIN_TEXT` one; the tool refuses both together |
 | `zephyr_createTestCycle` | `POST /testrun`. `testCaseKeys` become `items` |
 | `zephyr_createTestPlan` | `POST /testplan`. `testCycleKeys` become `testRunKeys` |
 
-Fields left out aren't sent, so Zephyr's project defaults apply. Zephyr decides who may write, with its own project
+Fields left out aren't sent, so Zephyr's project defaults apply, apart from `executedBy`: Zephyr records no one when
+it is left out, and takes only a user key, so the tools send the token's own user's key, or look up a username. Zephyr
+marks every result sent through this API as automated. Zephyr decides who may write, with its own project
 permissions. Jira's permission list doesn't report those, so the writes are ungated, as Xray's test run update is.
 
 **How they were checked.** Unit tests check each tool's URL, path and query, the paging defaults, the 404 message
-and the key checks. They also check each write's method, path and body, and the date and key checks. Detection is tested with all four Jira apps installed, with only some of them, and with
+and the key checks. They also check each write's method, path and body, the date and key checks, both cycle key
+forms, and how `executedBy` is filled in and looked up. Detection is tested with all four Jira apps installed, with only
+some of them, and with
 `JIRA_APPS`. The catalog test checks that the tools are reached through the tool search unless `TOOLSETS` names
 their toolset.
 
@@ -420,6 +426,29 @@ also take `environment` and `userKey` as query parameters, but the body carries 
 there. One gap was filled: `zephyr_recordTestResults` uses Zephyr's bulk route, so an automated run's results go in
 one call instead of one per test case. Its unit tests check the body list and that an empty list, or a result without
 its test case, is refused.
+
+<a id="zephyr-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against Zephyr
+12.12.1-jira11, and every tool was called the way an MCP client calls it, on a new Jira Software project with Zephyr
+switched on, two environments, a requirement and a defect:
+
+- **Test cases.** One was created with steps, status, priority, labels and a linked requirement, and one with a
+  plain-text script. Steps and plain text together were refused before calling Zephyr, and a missing folder or project
+  gave Zephyr's own message. They were read whole and with `fields`, found by TQL a page at a time, and found from the
+  requirement by `zephyr_getIssueTestCases`. Invalid TQL gave Zephyr's message.
+- **Test cycles and plans.** A cycle was created with its test cases, requirement and planned dates, and a second
+  inside a plan with `testPlanKey`. A plan was created with both cycles. Both were read and searched.
+- **Results.** A failure with step results, an environment, a run time and a linked defect was recorded, then
+  replaced with a pass with `replaceLatest`. Two more were recorded in one bulk call. Results were read back by test
+  case and by cycle, all of them or only the latest. An unknown status or test case gave Zephyr's message.
+- **Unknown keys.** An unknown test case, cycle or plan gave the tool's 404 message.
+- **Ordinary user.** With Zephyr's own permission system off for the project, an ordinary user with Jira access to
+  it read test cases and recorded a result.
+
+Two issues came out of the run and were fixed: Zephyr 12 keys test cycles `QA-C1`, which `zephyr_createTestPlan`
+refused ([#108](https://github.com/tekthar/atlassian-data-center-mcp/issues/108)), and a result recorded without
+`executedBy` had no executor, while a username was refused
+([#109](https://github.com/tekthar/atlassian-data-center-mcp/issues/109)). Zephyr itself answered a 500 to a test
+case created in a project where it had not been switched on yet.
 
 **Not covered yet:** updating test cases and plans, attachments, folders, custom fields, BDD scripts, importing
 automation results, and deleting. Deleting is left out on purpose. A result's `executionDate`, actual start and end

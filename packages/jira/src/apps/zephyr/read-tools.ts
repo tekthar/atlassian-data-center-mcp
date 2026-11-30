@@ -30,7 +30,7 @@ function registerTestCaseTools(tools: PolicyRegistrar, context: JiraToolContext)
 function registerTestCycleTools(tools: PolicyRegistrar, context: JiraToolContext): void {
   const pageSize = () => context.getPageSize();
   tools.registerTool('zephyr_getTestCycle', {
-    description: `Get a Zephyr test cycle from the ${context.instanceType}: its status, folder, planned dates, environment and the test cases it runs. Zephyr's API calls it a test run; keys look like QA-R4.`,
+    description: `Get a Zephyr test cycle from the ${context.instanceType}: its status, folder, planned dates, environment and the test cases it runs. Zephyr's API calls it a test run; keys look like QA-C4, or QA-R4 on older versions.`,
     inputSchema: z.object(schemas.getTestCycle),
   }, async ({ testCycleKey, fields }) => respond(() => zephyr.getTestCycle(testCycleKey, fields), 'Error fetching Zephyr test cycle'));
 

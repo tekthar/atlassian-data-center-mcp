@@ -146,7 +146,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Xray, test management | 8 | Beta |
 | ScriptRunner, scripting and automation | 9 and 10 | Stable on 10, beta on 9 |
 | draw.io, diagrams | 11 | Beta, read-only |
-| Zephyr, test management | 12 | Beta |
+| Zephyr, test management | 12 | Stable |
 | BigPicture, portfolio and project management | 8 | Beta |
 | Tempo Timesheets, time tracking | 20 | Beta |
 | JMWE, workflow extensions | 10 | Stable |
@@ -223,7 +223,7 @@ Creating and editing diagrams isn't offered yet: draw.io saves need a preview im
 Zephyr's own project permissions decide who may record results and create tests.
 
 Searches take TQL, Zephyr's query language, such as `projectKey = "QA" AND folder = "/Regression"`. Zephyr's API calls a
-test cycle a test run, so cycle keys look like `QA-R4`.
+test cycle a test run. Zephyr 12 keys cycles like `QA-C4`, older versions like `QA-R4`.
 
 **BigPicture** tools:
 
