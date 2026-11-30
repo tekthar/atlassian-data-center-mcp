@@ -1,5 +1,6 @@
-import { stripNoise } from '../../tools/context.js';
+import { asArray, asRecord, stripNoise } from '../../tools/context.js';
 import { callBigPicture } from './client.js';
+import { bigPictureTaskKey, notPlannedError } from './task-key.js';
 
 type Query = Record<string, string | string[] | number | undefined>;
 
@@ -34,13 +35,35 @@ export async function getBoxTypesAndStatuses() {
   return { types, statuses };
 }
 
-export const getIssueBoxes = (issueKey: string) =>
-  get('/ppm/boxarea/task/{issueKey}/boxes', `Issue ${issueKey}`, { issueKey });
+/** Reads a route that names a task, given the issue's key, which BigPicture takes only as its own task key. */
+async function getForIssue(url: string, issueKey: string, query?: Query) {
+  const taskKey = await bigPictureTaskKey(issueKey);
+  try {
+    return await get(url, `Issue ${issueKey}`, { taskKey }, query);
+  } catch (error) {
+    throw notPlannedError(error, issueKey);
+  }
+}
 
-export const getIssueFields = (issueKey: string, fieldNames?: string[]) =>
-  get('/ppm/task/core/task/{issueKey}/field', `Issue ${issueKey}`, { issueKey }, { fieldNames });
+export const getIssueBoxes = (issueKey: string) => getForIssue('/ppm/boxarea/task/{taskKey}/boxes', issueKey);
 
 export const getAvailableFields = () => get('/ppm/task/fields/available', 'The BigPicture fields');
+
+async function allFieldNames(): Promise<string[]> {
+  const { globalFieldDefinitions } = asRecord(await getAvailableFields());
+  return asArray(globalFieldDefinitions).map((field) => asRecord(field).fieldName).filter((name): name is string => typeof name === 'string');
+}
+
+/**
+ * An issue's BigPicture fields. BigPicture needs the names and refuses a read without them, so "all" asks for
+ * every field it lists, and leaves out the ones the issue has no value for.
+ */
+export async function getIssueFields(issueKey: string, fieldNames?: string[]) {
+  const url = '/ppm/task/core/task/{taskKey}/field';
+  if (fieldNames?.length) return getForIssue(url, issueKey, { fieldNames });
+  const answer = asRecord(await getForIssue(url, issueKey, { fieldNames: await allFieldNames() }));
+  return { ...answer, fields: asArray(answer.fields).filter((field) => 'value' in asRecord(field)) };
+}
 
 export const getBoxTeams = (boxIds: string[]) => get('/ppm/teams', 'The box teams', undefined, { boxIds });
 
