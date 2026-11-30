@@ -1,4 +1,5 @@
-import { IssuetypeService } from '../../jira-client/index.js';
+import { FilterService, IssuetypeService, ProjectService } from '../../jira-client/index.js';
+import { startAppRequest } from '../request.js';
 import { asArray, asRecord } from '../../tools/context.js';
 import { callRoadmaps, PLAN_SETUP_API, PLANS_API } from './client.js';
 import { defined, findByTitle, isoTime, listIfAny, type ListQuery } from './operations.js';
@@ -42,10 +43,23 @@ const describeNonWorkingDay = (value: unknown) => {
   return defined({ title: day.title, from: isoTime(day.start), to: isoTime(day.end) });
 };
 
-const describeSource = (value: unknown) => {
-  const source = asRecord(value);
-  return defined({ type: typeof source.type === 'string' ? source.type.toLowerCase() : undefined, id: source.value, title: source.title });
+/*
+ * The plan bean gives a source's type and id, and on Advanced Roadmaps 11.3 no title, so boards, projects and filters
+ * are named from Jira. A name that can't be read is left out.
+ */
+const SOURCE_NAMES: Record<string, (id: string) => Promise<unknown>> = {
+  board: async (id) => asRecord(await startAppRequest('/agile/1.0', { method: 'GET', url: '/board/{id}', path: { id } })).name,
+  project: async (id) => asRecord(await ProjectService.getProject(id)).key,
+  filter: async (id) => asRecord(await FilterService.getFilter(id)).name,
 };
+
+async function describeSource(value: unknown) {
+  const source = asRecord(value);
+  const type = typeof source.type === 'string' ? source.type.toLowerCase() : undefined;
+  const lookUp = type ? SOURCE_NAMES[type] : undefined;
+  const name = source.title ?? (lookUp && source.value !== undefined ? await lookUp(String(source.value)).catch(() => undefined) : undefined);
+  return defined({ type, id: source.value, name });
+}
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -53,7 +67,7 @@ const reason = (error: unknown) => (error instanceof Error ? error.message : Str
 async function planSources(planId: number) {
   try {
     const plan = asRecord(await callRoadmaps(PLAN_SETUP_API, { method: 'GET', url: '/plans/{id}', path: { id: planId } }, `Plan ${planId}`));
-    return { sources: asArray(plan.issueSources).map(describeSource) };
+    return { sources: await Promise.all(asArray(plan.issueSources).map(describeSource)) };
   } catch (error) {
     return { sourcesUnavailable: reason(error) };
   }

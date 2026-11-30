@@ -1,5 +1,5 @@
 import type { CancelablePromise } from '../../jira-client/core/CancelablePromise.js';
-import { asArray } from '../../tools/context.js';
+import { asArray, asRecord } from '../../tools/context.js';
 import { callApp, startAppRequest, type AppRequest } from '../request.js';
 
 /*
@@ -31,19 +31,52 @@ export function startRoadmapsRequest<T>(options: AppRequest): CancelablePromise<
   return startAppRequest<T>(TEAMS_API, options);
 }
 
+/**
+ * The public APIs answer an error with the whole Java exception, stack trace and causes, some 75 KB; the error is
+ * passed on with its type and message only.
+ */
+function shortened(error: unknown): unknown {
+  const body = asRecord(asRecord(error).body);
+  const exception = asRecord(body.exception);
+  if (!exception.message && !exception.type) return error;
+  (error as { body: unknown }).body = { error: body.error, message: exception.message, type: exception.type };
+  return error;
+}
+
 /** Calls Advanced Roadmaps, explaining a 404 and a refusal in terms of the subject and the permission the API needs. */
-export function callRoadmaps<T = unknown>(api: RoadmapsApi, options: AppRequest, subject: string): Promise<T> {
-  return callApp<T>(api, options, {
-    notFound: `${subject} was not found (404). Check the id, and that Advanced Roadmaps is enabled on this Jira Software instance.`,
-    forbidden: (status) => `Advanced Roadmaps refused this (${status}). ${PERMISSIONS[api]}`,
-  });
+export async function callRoadmaps<T = unknown>(api: RoadmapsApi, options: AppRequest, subject: string): Promise<T> {
+  try {
+    return await callApp<T>(api, options, {
+      notFound: `${subject} was not found (404). Check the id, and that Advanced Roadmaps is enabled on this Jira Software instance.`,
+      forbidden: (status) => `Advanced Roadmaps refused this (${status}). ${PERMISSIONS[api]}`,
+    });
+  } catch (error) {
+    throw shortened(error);
+  }
+}
+
+/**
+ * The plans list answers 500, "Error trying to find Plans", for a page past the last, the first one too when there
+ * are no plans, where the teams list answers an empty page; that 500 is read as an empty page.
+ */
+const pastTheLastPage = (error: unknown) =>
+  asRecord(error).status === 500 && /^Error trying to find/.test(String(asRecord(asRecord(error).body).message));
+
+/** One page of a list. */
+export async function listPage(api: RoadmapsApi, url: string, page: number, size: number, subject: string): Promise<unknown[]> {
+  try {
+    return asArray(await callRoadmaps(api, { method: 'GET', url, query: { page, size } }, subject));
+  } catch (error) {
+    if (pastTheLastPage(error)) return [];
+    throw error;
+  }
 }
 
 /** A whole list, a page at a time, up to MAX_SCAN_PAGES pages; `complete` is false when it stopped there. */
 export async function scanList(api: RoadmapsApi, url: string, subject: string) {
   const items: unknown[] = [];
   for (let page = 1; page <= MAX_SCAN_PAGES; page++) {
-    const found = asArray(await callRoadmaps(api, { method: 'GET', url, query: { page, size: PAGE_SIZE } }, subject));
+    const found = await listPage(api, url, page, PAGE_SIZE, subject);
     items.push(...found);
     if (found.length < PAGE_SIZE) return { items, complete: true };
   }
