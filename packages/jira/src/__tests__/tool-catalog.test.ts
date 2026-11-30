@@ -11,6 +11,7 @@ import { STAGIL_CATALOG } from '../apps/stagil/catalog.js';
 import { RICH_FILTERS_CATALOG } from '../apps/richfilters/catalog.js';
 import { GANTT_CATALOG } from '../apps/gantt/catalog.js';
 import { JETI_CATALOG } from '../apps/jeti/catalog.js';
+import { WBS_GANTT_CATALOG } from '../apps/wbsgantt/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -194,6 +195,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Rich Filters', RICH_FILTERS_CATALOG, 'richfilters_dashboards', 'richfilters_getRichFilter'],
     ['Gantt Charts for Structure', GANTT_CATALOG, 'gantt_schedules', 'gantt_getSchedule'],
     ['Email This Issue', JETI_CATALOG, 'jeti_emails', 'jeti_getIssueEmails'],
+    ['WBS Gantt-Chart for Jira', WBS_GANTT_CATALOG, 'wbsgantt_schedules', 'wbsgantt_getSchedule'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

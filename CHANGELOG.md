@@ -79,6 +79,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** WBS Gantt-Chart for Jira by Ricksoft, the next popular Data Center app, read-only for now:
+  * `wbsgantt_getSchedule` reads a project's, saved filter's or WBS Gantt board's work breakdown: each task's level, start and end, baseline, progress, status, assignee, milestone, alert and predecessors, optionally only the alerts, milestones or unresolved issues;
+  * `wbsgantt_getDependencies` gives an issue's predecessors and successors in a chart, with their dates, kind and lag;
+  * `wbsgantt_getCalendar` reads a project's working calendar or the default one: weekend, working hours and holidays;
+  * `wbsgantt_getLinkSettings` names the Jira link types the chart reads as its hierarchy and dependencies.
+
+  See [Supported apps](docs/supported-apps.md#wbs-gantt-chart-for-jira).
 * **jira:** Email This Issue by Meta-Inf, the next popular Data Center app, read-only for now:
   * `jeti_getIssueEmails` reads the emails sent from and received on an issue: kind, how it was sent, date, from, to, cc, subject, text and attachments, optionally by kind, way of sending or dates;
   * `jeti_countIssueEmails` counts them;
