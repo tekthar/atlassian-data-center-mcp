@@ -1,5 +1,6 @@
 import { MyselfService } from '../../jira-client/index.js';
 import { asArray, asRecord } from '../../tools/context.js';
+import { userKeyFor } from '../user-key.js';
 import { callRoadmaps, listByIds, scanList, TEAMS_API } from './client.js';
 import { defined, findByTitle, idOf, isoTime, listIfAny, partialNote, type ListQuery } from './operations.js';
 
@@ -72,9 +73,12 @@ export async function getTeam(teamId: number) {
   return defined({ ...describeTeam(team), currentWeeklyHours: currentWeeklyHours(resources), members, note });
 }
 
-/** The names a Jira user may be found by: the one given, or your user key and username. */
+/**
+ * The names a Jira user may be found by: the one given and its user key, or your user key and username. The people
+ * list gives a person's Jira user by user key only, so a username is looked up.
+ */
 async function namesToFind(user?: string): Promise<string[]> {
-  if (user) return [user.toLowerCase()];
+  if (user) return [...new Set([user, await userKeyFor(user)].map((name) => name.toLowerCase()))];
   const myself = asRecord(await MyselfService.getUser());
   return [myself.key, myself.name].filter((name): name is string => typeof name === 'string').map((name) => name.toLowerCase());
 }

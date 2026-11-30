@@ -7,6 +7,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Bug fixes
 
+* **jira:** Advanced Roadmaps fixes from a live run ([#124](https://github.com/tekthar/atlassian-data-center-mcp/issues/124)):
+  `roadmaps_getPlans` failed while there were no plans and on a page past the last, which the app answers with a 500;
+  errors carried the app's 75 KB stack traces; `roadmaps_getPerson` found no one by username; and a plan's sources
+  are named.
 * **jira:** `tts_getSlaDefinitions` read Time to SLA's older `/sla` routes, which describe Time to SLA 12's SLAs
   without their goals or rules; it now reads `/sla-configurations`, with each SLA's start, stop, pause and reset rules
   and goals by name. An SLA that doesn't apply to an issue no longer reads as running in `tts_getIssueSlaHistory`
@@ -74,6 +78,8 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Documentation
 
+* Advanced Roadmaps is **Stable**: its 6 tools were run against the Advanced Roadmaps bundled with Jira Software
+  11.3.13. See [Supported apps](docs/supported-apps.md#advanced-roadmaps).
 * Time to SLA is **Stable**: its 5 tools were run against Time to SLA 12.1.1 on Jira 11.3.13. See
   [Supported apps](docs/supported-apps.md#time-to-sla).
 * Assets is **Stable**: its 9 tools were run against Assets 21.3.13 on Jira Service Management 11.3.13. See

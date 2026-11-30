@@ -1,5 +1,5 @@
-import { asArray, asRecord } from '../../tools/context.js';
-import { callRoadmaps, scanList, type RoadmapsApi } from './client.js';
+import { asRecord } from '../../tools/context.js';
+import { listPage, scanList, type RoadmapsApi } from './client.js';
 
 /*
  * Beans hold each field in a partial-update wrapper that Gson writes as the plain value, and leaves out when unset.
@@ -33,7 +33,7 @@ const titleHas = (wanted: string) => (item: unknown) => String(asRecord(item).ti
 export async function findByTitle(api: RoadmapsApi, url: string, what: string, { query, page = 1, limit = 50 }: ListQuery) {
   const subject = `The ${what}`;
   if (!query) {
-    const items = asArray(await callRoadmaps(api, { method: 'GET', url, query: { page, size: limit } }, subject));
+    const items = await listPage(api, url, page, limit, subject);
     return { items, page, ...(items.length === limit ? { nextPage: page + 1 } : {}) };
   }
   const { items, complete } = await scanList(api, url, subject);

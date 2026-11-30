@@ -181,12 +181,26 @@ describe('Advanced Roadmaps tools', () => {
   });
 
   it('finds a person by Jira username in any case, and says when they are in no team', async () => {
-    routeRequests({ [`GET ${TEAMS}/person/simple`]: paged(PEOPLE) });
+    routeRequests({ [`GET ${TEAMS}/person/simple`]: paged(PEOPLE), 'GET /api/2/user': apiError(404) });
 
     const result = await setup().callJson('roadmaps_getPerson', { user: 'Carla' });
 
     expect(result.error).toContain('"Carla" is not a member of any Advanced Roadmaps team');
     expect(mockedRequest.mock.calls.some((call) => call[1].url === '/api/2/myself')).toBe(false);
+  });
+
+  it('finds a person by username when the people list names their Jira user by user key only', async () => {
+    const byKeyOnly = [{ id: 7, title: 'Anna Berg', jiraUser: { jiraUserId: 'JIRAUSER10000' } }];
+    routeRequests({
+      [`GET ${TEAMS}/person/simple`]: paged(byKeyOnly),
+      'GET /api/2/user': { name: 'anna', key: 'JIRAUSER10000' },
+      [`GET ${TEAMS}/person/{id}`]: { id: 7, title: 'Anna Berg', absences: [] },
+      [`GET ${TEAMS}/resource`]: paged([]),
+    });
+
+    const result = await setup().callJson('roadmaps_getPerson', { user: 'anna' });
+
+    expect(result.data).toMatchObject({ personId: 7 });
   });
 
   it('reads a person by id without searching, and refuses both an id and a user', async () => {
@@ -223,6 +237,31 @@ describe('Advanced Roadmaps tools', () => {
     });
   });
 
+  it('reads the plans list\'s 500 for a page past the last, or for no plans, as an empty page', async () => {
+    const pastTheEnd = Object.assign(new Error('Status 500'), { status: 500, body: {
+      error: 'unexpected-error', errorMessages: [],
+      exception: { type: 'com.atlassian.rm.common.publicapi.exception.APIErrorCode$Exception', message: 'Error trying to find Plans', stackTrace: [{ className: 'x' }], cause: { type: 'java.lang.IllegalArgumentException' } },
+    } });
+    routeRequests({ [`GET ${PLANS}/plan`]: pastTheEnd });
+    const tools = setup();
+
+    const page = await tools.callJson('roadmaps_getPlans', { page: 2 });
+    const search = await tools.callJson('roadmaps_getPlans', { query: 'roadmap' });
+
+    expect(page.data).toEqual({ plans: [], page: 2 });
+    expect(search.data).toEqual({ plans: [], matches: 0 });
+  });
+
+  it('passes on Roadmaps\' error with its message, not its whole stack trace', async () => {
+    routeRequests({ [`GET ${PLANS}/plan/{id}`]: Object.assign(new Error('Status 500'), { status: 500, body: {
+      error: 'unexpected-error', exception: { type: 'java.lang.IllegalStateException', message: 'Plan is broken', stackTrace: Array(500).fill({ className: 'x' }) },
+    } }) });
+
+    const result = await setup().callJson('roadmaps_getPlan', { planId: 1 });
+
+    expect(result.details).toEqual({ error: 'unexpected-error', message: 'Plan is broken', type: 'java.lang.IllegalStateException' });
+  });
+
   it('gets what is in a plan: its sources, team count, releases left out, and working and non-working days', async () => {
     routeRequests({
       [`GET ${PLANS}/plan/{id}`]: {
@@ -243,13 +282,31 @@ describe('Advanced Roadmaps tools', () => {
 
     expect(result.data).toEqual({
       id: 1, title: 'FY27 roadmap', estimateUnit: 'days', timeZone: 'Europe/Oslo',
-      sources: [{ type: 'board', id: '42', title: 'Checkout board' }, { type: 'project', id: '10000', title: 'Platform' }],
+      sources: [{ type: 'board', id: '42', name: 'Checkout board' }, { type: 'project', id: '10000', name: 'Platform' }],
       teamCount: 2,
       excludedReleaseIds: [10100],
       workingDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sunday'],
       nonWorkingDays: [{ title: 'Christmas', from: '2026-12-24T00:00:00.000Z', to: '2026-12-26T00:00:00.000Z' }],
       hoursPerDay: 8, defaultTeamWeeklyCapacity: 200, defaultVelocity: 30,
     });
+  });
+
+  it('names a plan\'s board, project and filter from Jira when the plan gives only their ids', async () => {
+    routeRequests({
+      [`GET ${PLANS}/plan/{id}`]: { id: 1, title: 'FY27 roadmap' },
+      [`GET ${PLAN_SETUP}/plans/{id}`]: { id: 1, issueSources: [
+        { id: 11, type: 'Board', value: '1' }, { id: 12, type: 'Project', value: '10000' }, { id: 13, type: 'Filter', value: '10100' }, { id: 14, type: 'Board', value: '9' },
+      ] },
+      'GET /agile/1.0/board/{id}': ({ path }: RequestOptions) => (path?.id === '1' ? { id: 1, name: 'QA board' } : apiError(404)),
+      'GET /api/2/project/{projectIdOrKey}': { id: '10000', key: 'QA' },
+      'GET /api/2/filter/{id}': { id: '10100', name: 'QA backlog' },
+    });
+
+    const result = await setup().callJson('roadmaps_getPlan', { planId: 1 });
+
+    expect(result.data.sources).toEqual([
+      { type: 'board', id: '1', name: 'QA board' }, { type: 'project', id: '10000', name: 'QA' }, { type: 'filter', id: '10100', name: 'QA backlog' }, { type: 'board', id: '9' },
+    ]);
   });
 
   it('still gets a plan when its sources can\'t be read, says why, and never takes its team links for team ids', async () => {
