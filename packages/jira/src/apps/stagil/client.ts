@@ -29,6 +29,10 @@ export async function callStagil<T = unknown>(options: AppRequest, subject: stri
     const { status, body } = asRecord(error);
     if (status !== 404) throw error;
     const said = stagilErrors(body);
+    // STAGIL's checklist is a column each field's configuration switches on; without it, ticking answers this 404.
+    if (/can ?not find the checklist/i.test(said ?? '')) {
+      throw new Error(`${subject}: this table has no checklist. A Jira administrator switches the Checklist column on in the field's STAGIL configuration.`);
+    }
     throw new Error(said
       ? `${subject}: STAGIL answered 404: ${said}`
       : `${subject} was not found (404). Check it, and that STAGIL Tables and Checklists is installed on this instance.`);

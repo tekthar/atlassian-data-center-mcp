@@ -41,10 +41,30 @@ export function columnNamed(columns: Column[], wanted: string): Column {
   throw new Error(`The table has no column "${wanted}". Its columns: ${columns.map((column) => `"${column.name}"`).join(', ')}.`);
 }
 
+/** STAGIL 4.0.13 takes a select's option names only as a list, and refuses one name on its own as the wrong type. */
+const asList = (value: unknown) => (Array.isArray(value) || value === null || value === undefined ? value : [value]);
+
+/**
+ * A select's option names as STAGIL stores them. STAGIL matches names exactly and answers a wrong one only with
+ * "Wrong type of data for select", so names are matched here in any case, and an unknown one is refused with the
+ * column's options.
+ */
+function optionNames(column: Column, value: unknown): unknown {
+  const names = asList(value);
+  if (!Array.isArray(names) || !column.options?.length) return names;
+  return names.map((name) => {
+    const option = column.options?.find((candidate) => candidate.toLowerCase() === String(name).trim().toLowerCase());
+    if (option === undefined) {
+      throw new Error(`"${String(name)}" is not an option of "${column.name}". Its options: ${column.options?.map((each) => `"${each}"`).join(', ')}.`);
+    }
+    return option;
+  });
+}
+
 function carriedCells(row: Record<string, unknown>, columns: Column[]): RowValues {
   const cells: RowValues = {};
   for (const column of columns.filter((each) => each.type !== FORMULA)) {
-    if (column.type === SELECT && namesKey(column) in row) cells[namesKey(column)] = row[namesKey(column)];
+    if (column.type === SELECT && namesKey(column) in row) cells[namesKey(column)] = asList(row[namesKey(column)]);
     else if (cellKey(column) in row) cells[cellKey(column)] = row[cellKey(column)];
   }
   return cells;
@@ -58,7 +78,8 @@ export function rowBody(columns: Column[], values: RowValues, current?: unknown)
     if (column.type === FORMULA) throw new Error(`"${column.name}" is a formula column, which STAGIL works out itself.`);
     delete body[cellKey(column)];
     delete body[namesKey(column)];
-    body[column.type === SELECT ? namesKey(column) : cellKey(column)] = value;
+    if (column.type === SELECT) body[namesKey(column)] = optionNames(column, value);
+    else body[cellKey(column)] = value;
   }
   return body;
 }
