@@ -28,6 +28,11 @@ function routeRequests(routes: Record<string, unknown>) {
 }
 
 const sent = (index = 0) => mockedRequest.mock.calls[index][1] as RequestOptions;
+/** The request sent to a URL, wherever it came in the sequence. */
+const sentTo = (url: string) => mockedRequest.mock.calls.map(([, options]) => options as RequestOptions).find((options) => options.url === url) as RequestOptions;
+const ME = { '/api/2/myself': { name: 'qa.bot', key: 'JIRAUSER10500' } };
+const RESULT = '/atm/1.0/testrun/{testRunKey}/testcase/{testCaseKey}/testresult';
+const RESULTS = '/atm/1.0/testrun/{testRunKey}/testresults';
 
 function setup(pageSize = 25) {
   const recorder = createRecordingRegistrar();
@@ -115,46 +120,56 @@ describe('Zephyr tools', () => {
   });
 
   it('records a test result as a new execution, mapping step results to Zephyr\'s script results', async () => {
-    routeRequests({ '/atm/1.0/testrun/{testRunKey}/testcase/{testCaseKey}/testresult': { id: 77 } });
+    routeRequests({ ...ME, [RESULT]: { id: 77 } });
 
     const result = await setup().callJson('zephyr_recordTestResult', {
-      testCycleKey: 'QA-R4', testCaseKey: 'QA-T12', status: 'Fail', comment: 'Login button missing',
+      testCycleKey: 'QA-C4', testCaseKey: 'QA-T12', status: 'Fail', comment: 'Login button missing',
       stepResults: [{ index: 0, status: 'Pass' }, { index: 1, status: 'Fail' }], issueLinks: ['QA-31'],
     });
 
-    expect(sent()).toMatchObject({ method: 'POST', path: { testRunKey: 'QA-R4', testCaseKey: 'QA-T12' } });
-    expect(sent().body).toEqual({
-      status: 'Fail', comment: 'Login button missing', issueLinks: ['QA-31'],
+    expect(sentTo(RESULT)).toMatchObject({ method: 'POST', path: { testRunKey: 'QA-C4', testCaseKey: 'QA-T12' } });
+    expect(sentTo(RESULT).body).toEqual({
+      status: 'Fail', comment: 'Login button missing', issueLinks: ['QA-31'], executedBy: 'JIRAUSER10500',
       scriptResults: [{ index: 0, status: 'Pass' }, { index: 1, status: 'Fail' }],
     });
     expect(result).toEqual({ success: true, data: { id: 77 } });
   });
 
   it('updates the latest result instead when asked', async () => {
-    routeRequests({ '/atm/1.0/testrun/{testRunKey}/testcase/{testCaseKey}/testresult': {} });
+    routeRequests({ ...ME, [RESULT]: {} });
 
     await setup().callJson('zephyr_recordTestResult', { testCycleKey: 'QA-R4', testCaseKey: 'QA-T12', status: 'Pass', replaceLatest: true });
 
-    expect(sent()).toMatchObject({ method: 'PUT', body: { status: 'Pass' } });
+    expect(sentTo(RESULT)).toMatchObject({ method: 'PUT', body: { status: 'Pass' } });
+  });
+
+  it('records who ran a result by user key, looking up a username, since Zephyr takes only keys', async () => {
+    routeRequests({ '/api/2/user': { name: 'anna', key: 'JIRAUSER10300' }, [RESULT]: {} });
+
+    await setup().callJson('zephyr_recordTestResult', { testCycleKey: 'QA-C4', testCaseKey: 'QA-T12', status: 'Pass', executedBy: 'anna' });
+
+    expect(sent(0).query).toMatchObject({ username: 'anna' });
+    expect(sentTo(RESULT).body).toMatchObject({ executedBy: 'JIRAUSER10300' });
   });
 
   it('records many results in one call, each naming its test case, with step results as script results', async () => {
-    routeRequests({ '/atm/1.0/testrun/{testRunKey}/testresults': [{ id: 81 }, { id: 82 }] });
+    routeRequests({ ...ME, [RESULTS]: [{ id: 81 }, { id: 82 }] });
 
     const result = await setup().callJson('zephyr_recordTestResults', {
-      testCycleKey: 'QA-R4',
+      testCycleKey: 'QA-C4',
       results: [
         { testCaseKey: 'QA-T12', status: 'Pass', executionTime: 1800, environment: 'Chrome' },
         { testCaseKey: 'QA-T13', status: 'Fail', stepResults: [{ index: 0, status: 'Fail', comment: 'Timeout' }], issueLinks: ['QA-31'] },
       ],
     });
 
-    expect(sent()).toMatchObject({ method: 'POST', path: { testRunKey: 'QA-R4' } });
-    expect(sent().body).toEqual([
-      { testCaseKey: 'QA-T12', status: 'Pass', executionTime: 1800, environment: 'Chrome' },
-      { testCaseKey: 'QA-T13', status: 'Fail', issueLinks: ['QA-31'], scriptResults: [{ index: 0, status: 'Fail', comment: 'Timeout' }] },
+    expect(sentTo(RESULTS)).toMatchObject({ method: 'POST', path: { testRunKey: 'QA-C4' } });
+    expect(sentTo(RESULTS).body).toEqual([
+      { testCaseKey: 'QA-T12', status: 'Pass', executionTime: 1800, environment: 'Chrome', executedBy: 'JIRAUSER10500' },
+      { testCaseKey: 'QA-T13', status: 'Fail', issueLinks: ['QA-31'], executedBy: 'JIRAUSER10500', scriptResults: [{ index: 0, status: 'Fail', comment: 'Timeout' }] },
     ]);
-    expect(result).toEqual({ success: true, data: { testCycleKey: 'QA-R4', recorded: 2, created: [{ id: 81 }, { id: 82 }] } });
+    expect(mockedRequest.mock.calls.filter(([, options]) => (options as RequestOptions).url === '/api/2/myself')).toHaveLength(1);
+    expect(result).toEqual({ success: true, data: { testCycleKey: 'QA-C4', recorded: 2, created: [{ id: 81 }, { id: 82 }] } });
   });
 
   it('refuses a bulk record with no results or a result without its test case', async () => {
@@ -185,19 +200,19 @@ describe('Zephyr tools', () => {
   });
 
   it('creates a test cycle with its test cases as the API\'s items, and a test plan with its cycles', async () => {
-    routeRequests({ '/atm/1.0/testrun': { key: 'QA-R9' }, '/atm/1.0/testplan': { key: 'QA-P3' } });
+    routeRequests({ '/atm/1.0/testrun': { key: 'QA-C9' }, '/atm/1.0/testplan': { key: 'QA-P3' } });
     const tools = setup();
 
     await tools.callJson('zephyr_createTestCycle', {
       projectKey: 'QA', name: 'Sprint 12', testCaseKeys: ['QA-T12', 'QA-T13'], plannedStartDate: '2026-11-20T09:00:00Z',
     });
-    await tools.callJson('zephyr_createTestPlan', { projectKey: 'QA', name: 'Release 3', testCycleKeys: ['QA-R9'] });
+    await tools.callJson('zephyr_createTestPlan', { projectKey: 'QA', name: 'Release 3', testCycleKeys: ['QA-C9', 'QA-R2'] });
 
     expect(sent(0).body).toEqual({
       projectKey: 'QA', name: 'Sprint 12', plannedStartDate: '2026-11-20T09:00:00Z',
       items: [{ testCaseKey: 'QA-T12' }, { testCaseKey: 'QA-T13' }],
     });
-    expect(sent(1).body).toEqual({ projectKey: 'QA', name: 'Release 3', testRunKeys: ['QA-R9'] });
+    expect(sent(1).body).toEqual({ projectKey: 'QA', name: 'Release 3', testRunKeys: ['QA-C9', 'QA-R2'] });
   });
 
   it('rejects a planned date that is not ISO 8601, and test case keys that are not test cases', async () => {

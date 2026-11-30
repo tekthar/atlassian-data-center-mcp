@@ -20,7 +20,7 @@ const resultFields = {
   comment: z.string().optional().describe('Comment on the result (HTML allowed)'),
   environment: z.string().optional().describe('Environment name, from zephyr_getEnvironments'),
   executionTime: z.number().int().min(0).optional().describe('How long it took, in milliseconds'),
-  executedBy: z.string().optional().describe('Jira user key of who ran it; leave out for you'),
+  executedBy: z.string().min(1).optional().describe('Who ran it, by username or user key; leave out for you'),
   stepResults: z.array(z.object({
     index: z.number().int().min(0).describe('0-based step index'),
     status: z.string().min(1).describe('Step status, e.g. "Pass"'),
@@ -29,7 +29,7 @@ const resultFields = {
   issueLinks: issueKeys.describe('Defects or other Jira issues to link to the result, e.g. ["QA-31"]'),
 };
 
-const testCycleKey = zephyrKey('test cycle', 'QA-R4');
+const testCycleKey = zephyrKey('test cycle', 'QA-C4');
 
 export const zephyrWriteSchemas = {
   recordTestResult: {
@@ -80,7 +80,7 @@ export const zephyrWriteSchemas = {
     status: status('Test plan', 'Draft'),
     labels: z.array(z.string()).optional(),
     issueLinks: issueKeys.describe('Jira issues the plan covers, e.g. ["QA-12"]'),
-    testCycleKeys: z.array(z.string().regex(/^[A-Za-z][A-Za-z0-9_]*-R\d+$/, 'Expected test cycle keys such as QA-R4')).optional()
-      .describe('Test cycles to add to the plan, e.g. ["QA-R4"]'),
+    testCycleKeys: z.array(z.string().regex(/^[A-Za-z][A-Za-z0-9_]*-[CR]\d+$/, 'Expected test cycle keys such as QA-C4')).optional()
+      .describe('Test cycles to add to the plan, e.g. ["QA-C4"]; older Zephyr versions key them QA-R4'),
   },
 };

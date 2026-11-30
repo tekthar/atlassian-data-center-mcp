@@ -1,4 +1,5 @@
 import { stripNoise } from '../../tools/context.js';
+import { userKeyFor, userKeyOrMine } from '../user-key.js';
 import { callZephyr } from './client.js';
 
 type Body = Record<string, unknown>;
@@ -19,22 +20,39 @@ export interface TestResultInput {
   issueLinks?: string[];
 }
 
+type Executor = (executedBy: string | undefined) => Promise<string>;
+
+/**
+ * Zephyr records no one when `executedBy` is left out, and takes only a user key, so the token's own user stands
+ * in for a missing one and a username is looked up. Each name is looked up once, however many results name it.
+ */
+function executorKeys(): Executor {
+  const keys = new Map<string, Promise<string>>();
+  return (executedBy) => {
+    const name = executedBy ?? '';
+    if (!keys.has(name)) keys.set(name, executedBy ? userKeyFor(executedBy) : userKeyOrMine(undefined));
+    return keys.get(name) as Promise<string>;
+  };
+}
+
 /** A result as Zephyr reads it, which calls step results script results. */
-const resultBody = ({ stepResults, ...rest }: TestResultInput): Body => defined({ ...rest, scriptResults: stepResults });
+const resultBody = async ({ stepResults, executedBy, ...rest }: TestResultInput, executor: Executor): Promise<Body> =>
+  defined({ ...rest, executedBy: await executor(executedBy), scriptResults: stepResults });
 
 /** Adds a result for a test case in a test cycle, or with `replaceLatest` updates its latest one. */
-export function recordTestResult(testCycleKey: string, testCaseKey: string, result: TestResultInput, replaceLatest: boolean) {
+export async function recordTestResult(testCycleKey: string, testCaseKey: string, result: TestResultInput, replaceLatest: boolean) {
   return send(replaceLatest ? 'PUT' : 'POST', '/testrun/{testRunKey}/testcase/{testCaseKey}/testresult',
-    `Test case ${testCaseKey} in test cycle ${testCycleKey}`, resultBody(result), { testRunKey: testCycleKey, testCaseKey });
+    `Test case ${testCaseKey} in test cycle ${testCycleKey}`, await resultBody(result, executorKeys()), { testRunKey: testCycleKey, testCaseKey });
 }
 
 /** Adds results for many test cases of a test cycle in one call, each naming its test case. */
 export async function recordTestResults(testCycleKey: string, results: Array<TestResultInput & { testCaseKey: string }>) {
+  const executor = executorKeys();
   const created = await callZephyr({
     method: 'POST',
     url: '/testrun/{testRunKey}/testresults',
     path: { testRunKey: testCycleKey },
-    body: results.map(resultBody),
+    body: await Promise.all(results.map((result) => resultBody(result, executor))),
   }, `Test cycle ${testCycleKey}`);
   return { testCycleKey, recorded: results.length, created: stripNoise(created) ?? null };
 }
