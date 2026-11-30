@@ -14,7 +14,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Zephyr](#zephyr), test management | Jira | 12 | Beta |
 | [BigPicture](#bigpicture), portfolio and project management | Jira | 8 | Beta |
 | [Tempo Timesheets](#tempo-timesheets), time tracking | Jira | 20 | Beta |
-| [JMWE](#jmwe), workflow extensions | Jira | 10 | Beta |
+| [JMWE](#jmwe), workflow extensions | Jira | 10 | Stable |
 | [Structure](#structure), hierarchies and portfolio planning | Jira | 9 | Beta |
 | [Timesheet Tracking](#timesheet-tracking), planned work and timers | Jira | 9 | Beta, read-only |
 | [Zephyr Essential](#zephyr-essential), test management (formerly Zephyr Squad) | Jira | 11 | Beta |
@@ -621,42 +621,82 @@ see the [roadmap](#roadmap) for why.
 |---|---|
 | Built from | JMWE **10.1.3** for Data Center (Marketplace build 900300580, released 2026-10-29) |
 | Jira | 11.0 to 11.3, as this build's Marketplace listing gives |
+| Run against | JMWE **10.1.3** on Jira Software Data Center **11.3.13**, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#jmwe-live-run) |
 | REST API used | `/rest/jmwe/1`, the API JMWE's own admin pages use. JMWE doesn't publish it as a public API |
 | Tools | 8: 7 that read, in the toolsets `jmwe_workflows`, `jmwe_actions` and `jmwe_logs`, and 1 opt-in tool that runs a scheduled action, in `jmwe_actions` |
 | Detection | `GET /rest/jmwe/1/status/picker` at startup, which reads Jira's statuses without a permission check, unless `JIRA_APPS` names the apps to offer |
-| Status | Beta: not yet run against a live JMWE instance |
+| Status | Stable: all 8 tools run against a live instance |
 
 **How the tools were built.** The plugin declares one REST module, `jmwe` version 1, with its resources found by their
 annotations. `javap` on them gave 91 routes. These tools use the list and get routes:
 
 | Tool | Request |
 |---|---|
-| `jmwe_getWorkflowExtensions` | `GET /workflows`, or `GET /workflows/workflow?workflowName` for one workflow's extensions by transition |
-| `jmwe_getSharedItems` | `GET /shared-actions`, `/shared-conditions`, `/shared-validators` or `/shared-scripts`, or one by id or name. Lists leave out each item's content unless asked (`skipContent`) |
+| `jmwe_getWorkflowExtensions` | `GET /configurations/export`, whose `workflowExtensions` give each JMWE extension's workflow, transition, type, name and settings. Without a name, the workflows that have them; with one, that workflow's extensions by transition |
+| `jmwe_getSharedItems` | `GET /shared-actions`, `/shared-conditions`, `/shared-validators` or `/shared-scripts`, or one by id or name. Lists leave out each item's post-functions, conditions or validators unless asked (`skipContent`) |
 | `jmwe_getEventBasedActions` | `GET /event-actions`, or `/event-actions/{actionId}` |
 | `jmwe_getScheduledActions` | `GET /scheduled-actions`, or `/scheduled-actions/{actionId}` |
 | `jmwe_getScheduledActionStatus` | `GET /scheduled-actions/status`: whether each is running, its last run and number of issues, its last error and its next run |
-| `jmwe_getLogs` | `GET /logs?issueKey&extensionName&triggeredBy&errors&warnings&successes&skipped&page&pageSize`. JMWE's own defaults apply to what's left out: errors and warnings, 20 to a page |
+| `jmwe_getLogs` | `GET /logs?issueKey&extensionName&triggeredBy&errors&warnings&successes&skipped&page&pageSize`. JMWE's own defaults apply to what's left out: errors and warnings, 20 to a page. `triggeredBy` is matched against the user key, so a username is looked up first |
 | `jmwe_getLogDetails` | `GET /logs/{correlationId}` |
 
 **Reading only reads.** `javap -c` on each of these handlers found no call that saves, changes or runs anything; the
 only setters fill in the objects they answer with. One route needs care: `GET /scheduled-actions/{actionId}/run` runs a
 scheduled action although it is a `GET`, so no read tool calls it, and a test checks the scheduled action read tools
 stay on their list, get and status routes. Some handlers check Jira's global permissions themselves; none of the routes has a
-resource filter.
+resource filter. `javap -c` on `ConfigurationsExportApi` and its service found no call that saves anything either.
+
+**Who may use them.** JMWE refuses its workflow, shared item, action and export routes to anyone but Jira
+administrators, and decides itself who may read logs (`LogsApi.userCannotAccessLogs`). Like every read tool, these
+aren't hidden by `PERMISSION_FILTER`; a refusal says that JMWE's configuration is for administrators.
+
+**What the answers look like.** These routes serve JMWE's admin pages, so each post-function, condition and validator
+comes with the page's markup (`html`) and its settings as an XML string (`configuration`). The tools leave out the
+markup and give the settings as `args`, the non-empty `<arg>` values, unescaped. When a list skips content, JMWE
+answers with the lists of post-functions, conditions or validators empty; the tools leave those lists out rather than
+show an item that seems to do nothing. A failed run's error is in its log's `message`; the two Java stack traces are
+left out of `jmwe_getLogs` and given by `jmwe_getLogDetails`. JMWE answers an unknown shared script name with 400, where
+the other kinds answer 404; the tool reports both as not found.
 
 **How they were checked.** Unit tests check each tool's path and query, the shared items' content switch, the logs'
-defaults, and the 403 message. Detection is tested with all seven Jira apps installed, with only some of them, and with
+defaults, and the 403 message. They also check the workflows and transitions read from the export, settings turned from
+XML into `args`, stack traces kept out of the log list, and the username lookup for `triggeredBy`. Detection is tested
+with all seven Jira apps installed, with only some of them, and with
 `JIRA_APPS`. The catalog test checks that the tools are reached through the tool search unless `TOOLSETS` names their
 toolset.
 
 **Running a scheduled action.** `jmwe_runScheduledAction` calls that run route. `javap -c` shows it queues a manual run
 (`ScheduledActionJobManager.createActionManualJobSchedule`) and answers at once, while the action works through its
-issues in the background; the tool says so and points to `jmwe_getScheduledActionStatus` to follow the run. It follows
+issues in the background; the tool says so and points to `jmwe_getScheduledActionStatus` to follow the run. The run
+route answers 200 for any id, so the tool reads the action first and refuses an unknown one. It follows
 ScriptRunner's rule for running code: it is destructive, for Jira administrators, registered only when
 `JIRA_JMWE_SCHEDULED_ACTION_RUN_ENABLED` is `true`, listed only when `TOOLSETS` names `jmwe_actions`, and never offered
 by the tool search or `jira_runCode`. Unit tests check that it is registered only with its setting, its catalog entry,
 and its request.
+
+<a id="jmwe-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against JMWE 10.1.3,
+and every tool was called the way an MCP client calls it. JMWE's configuration was set up first through its own admin
+pages and the REST calls they make: a scheduled action that comments on one issue, a second that fails on purpose, an
+event-based action on issue creation, a shared action, condition, validator and Groovy script, and a JMWE
+post-function and condition on a workflow transition.
+
+- **Workflow extensions.** The workflows with JMWE extensions were listed, and one workflow's post-function and
+  condition came back under their transition, with their settings. A workflow without JMWE extensions was reported
+  as such.
+- **Shared items.** Each kind was listed with and without content, and read by id or script name; an unknown id or
+  script name was reported as not found.
+- **Actions.** The event-based and scheduled actions were listed and read by id, with their post-functions and
+  settings. `jmwe_runScheduledAction` started both scheduled actions, `jmwe_getScheduledActionStatus` showed their
+  runs, and an unknown action id was refused before anything ran.
+- **Logs.** The failed run's error and the successful runs were found by issue, by extension name, by the triggering
+  user's username, and a page at a time. `jmwe_getLogDetails` gave one run's entries with its stack traces.
+- **Permissions.** As an ordinary user, JMWE refused every tool, and the tools said that JMWE's configuration is for
+  administrators.
+
+Three issues came out of the run and were fixed:
+[#103](https://github.com/tekthar/atlassian-data-center-mcp/issues/103),
+[#104](https://github.com/tekthar/atlassian-data-center-mcp/issues/104) and
+[#105](https://github.com/tekthar/atlassian-data-center-mcp/issues/105).
 
 **Not covered yet:** running or testing Groovy and Nunjucks, switching actions on and off, changing actions, shared
 items and preferences, and acknowledging or deleting logs.

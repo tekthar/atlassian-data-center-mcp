@@ -114,7 +114,7 @@ Every app's version and status:
 | Zephyr, test management | Jira | 12 | Beta |
 | BigPicture, portfolio and project management | Jira | 8 | Beta |
 | Tempo Timesheets, time tracking | Jira | 20 | Beta |
-| JMWE, workflow extensions | Jira | 10 | Beta |
+| JMWE, workflow extensions | Jira | 10 | Stable |
 | Structure, hierarchies and portfolio planning | Jira | 9 | Beta |
 | Timesheet Tracking, planned work and timers | Jira | 9 | Beta, read-only |
 | Tempo Capacity Planner, resource planning | Jira | 20 | Beta |

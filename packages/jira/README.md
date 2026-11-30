@@ -149,7 +149,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Zephyr, test management | 12 | Beta |
 | BigPicture, portfolio and project management | 8 | Beta |
 | Tempo Timesheets, time tracking | 20 | Beta |
-| JMWE, workflow extensions | 10 | Beta |
+| JMWE, workflow extensions | 10 | Stable |
 | Structure, hierarchies and portfolio planning | 9 | Beta |
 | Timesheet Tracking, planned work and timers | 9 | Beta, read-only |
 | Tempo Capacity Planner, resource planning | 20 | Beta |
@@ -258,7 +258,8 @@ permissions decide who may submit and review timesheets.
 | `jmwe_actions`: event-based and scheduled actions | `jmwe_getEventBasedActions`, `jmwe_getScheduledActions`, `jmwe_getScheduledActionStatus`, `jmwe_runScheduledAction` (destructive, opt-in) |
 | `jmwe_logs`: execution logs | `jmwe_getLogs`, `jmwe_getLogDetails` |
 
-JMWE decides who may read these; most of its configuration is for Jira administrators. `jmwe_runScheduledAction` is off
+JMWE lets only Jira administrators read its workflow extensions, shared items and actions, and decides itself who
+may read its logs. `jmwe_runScheduledAction` is off
 unless `JIRA_JMWE_SCHEDULED_ACTION_RUN_ENABLED` is `true`, like ScriptRunner's tools that run code.
 
 **Structure** tools:
