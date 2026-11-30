@@ -87,8 +87,11 @@ function loadDefinitions(slaId?: number): Promise<unknown> {
   return callTimeToSla({ method: 'GET', url: '/sla/{slaId}', path: { slaId } }, `SLA ${slaId}`, NEEDS.definitions);
 }
 
-/** All SLA definitions, those whose name contains some text, or one, with status and project names from Jira. */
-export async function getSlaDefinitions(slaId?: number, name?: string) {
+/**
+ * All SLA definitions, those whose name contains some text, or one, with status and project names from Jira, from the
+ * older /sla routes, for a Time to SLA that doesn't serve /sla-configurations.
+ */
+export async function getLegacySlaDefinitions(slaId?: number, name?: string) {
   const answer = await loadDefinitions(slaId);
   const wanted = name?.toLowerCase();
   const slas = (Array.isArray(answer) ? answer : [answer]).map(asRecord)

@@ -157,7 +157,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Inbox for Jira, in-app notifications and reminders | 6 | Beta |
 | Assets, the JSM CMDB (formerly Insight) | 21, with JSM 11.3 | Stable |
 | Refined for Jira Service Management, portal sites and categories | 4 | Beta, read-only |
-| Time to SLA, SLAs and business calendars | 12 | Beta, read-only |
+| Time to SLA, SLAs and business calendars | 12 | Stable, read-only |
 | Advanced Roadmaps, teams and plans (bundled with Jira Software) | 11.3 | Beta, read-only |
 | STAGIL Tables and Checklists, tables and checklists on issues | 4 | Beta |
 | Rich Filters for Jira Dashboards, dashboard gadgets | 4 | Beta, read-only |

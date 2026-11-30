@@ -23,7 +23,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Inbox for Jira](#inbox-for-jira), in-app notifications and reminders | Jira | 6 | Beta |
 | [Assets](#assets), the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Stable |
 | [Refined for Jira Service Management](#refined-for-jira-service-management), portal sites and categories | Jira | 4 | Beta, read-only |
-| [Time to SLA](#time-to-sla), SLAs and business calendars | Jira | 12 | Beta, read-only |
+| [Time to SLA](#time-to-sla), SLAs and business calendars | Jira | 12 | Stable, read-only |
 | [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Beta, read-only |
 | [STAGIL Tables and Checklists](#stagil-tables-and-checklists), tables and checklists on issues | Jira | 4 | Beta |
 | [Rich Filters for Jira Dashboards](#rich-filters-for-jira-dashboards), dashboard gadgets | Jira | 4 | Beta, read-only |
@@ -1398,10 +1398,11 @@ Time to SLA by Appfire, formerly by Snapbytes, Marketplace key `plugin.tts`. Add
 |---|---|
 | Built from | Time to SLA **12.1.1** for Data Center (Marketplace build 100911006001002320, released 2026-11-24) |
 | Jira | 11.0 to 11.3, as this build's Marketplace listing gives (11.0.0 to 11.3.14) |
+| Run against | Time to SLA **12.1.1** on Jira Software Data Center **11.3.13** with Jira Service Management, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#time-to-sla-live-run) |
 | REST API used | `/rest/tts-api/1.0`, which Appfire documents on its [REST APIs](https://support.appfire.com/space/TTS/46662426/REST+APIs) page and in its Postman collections |
 | Tools | 5, all read-only, in the toolsets `tts_issue_slas` and `tts_configuration` |
 | Detection | `GET /rest/tts-api/1.0/sla/timeToSla/TTS-0` at startup, the Time to SLA field of an issue that can't exist, which the app answers with 200 and `success: false` before checking any permission, so it works for every user; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
-| Status | Beta, read-only: not yet run against a live Time to SLA instance |
+| Status | Stable, read-only: all 5 tools run against a live instance |
 
 **How the tools were built.** The plugin declares one REST module, `/rest/tts-api` version 1.0, with no package list.
 `javap` on its Jakarta resources, subpackages included, gave 52 resource classes and 267 routes. The 66 in the
@@ -1413,7 +1414,7 @@ Appfire documents too:
 | `tts_getIssueSlas` | `GET /sla/issue/{issueKey}?slaId` |
 | `tts_findIssueSlas` | `GET /sla/issue?jql&slaId&index&max` |
 | `tts_getIssueSlaHistory` | Jira's `GET /rest/api/2/issue/{issueKey}?fields=summary` for the issue id, then `GET /sla-history-new?issueId&slaId` |
-| `tts_getSlaDefinitions` | `GET /sla/allSlas` or `GET /sla/{slaId}`, then Jira's `GET /rest/api/2/status`, and `GET /rest/api/2/project` when an SLA is limited to projects |
+| `tts_getSlaDefinitions` | `GET /sla-configurations` or `GET /sla-configurations/{slaId}`, then Jira's status, project and priority lists and Time to SLA's `GET /calendars` for names. Where `/sla-configurations` isn't served (404), `GET /sla/allSlas` or `GET /sla/{slaId}` |
 | `tts_getCalendars` | `GET /calendars`, or `GET /calendars/{calendarId}?shared=true` |
 
 The answers:
@@ -1434,7 +1435,18 @@ The answers:
   `slaEventDtos`, each an event (START, PAUSE, RESUME, CRITICAL_ZONE, BREACHED, STOP, RESET, INVALIDATE,
   ISSUE_CREATED) with who, when, the timer's state after it and the elapsed, paused and overdue time so far. The route
   takes the issue id only, so the tool looks it up first. It needs the app's permission to see the SLA history tab.
-- SLA definitions are the app's `SlaRepresentation`, written from its fields. The clock starts and stops on statuses
+  It answers `null` for an SLA that doesn't apply to the issue, which the tool reports as no history.
+- SLA definitions are the app's `SlaConfiguration`, from `/sla-configurations`: a `name`, `projectIds`, `jql`,
+  `workflow`, `calculationMethod` and `criticalThresholdPercentage`; `eventRules`, each an `eventType` (START, STOP,
+  PAUSE, RESUME, RESET, INVALIDATE) with a `context` typed by `type`: `DATE_FIELD` or `DATE_TIME_FIELD` with a
+  `fieldId`, `FIRST_COMMENT` with `visibility` and `userFilterType`, or `CHANGE_HISTORY` with `fieldKey`,
+  `fieldChangeType` and `values`; `intervalRules`, PAUSE_ON or COUNT_ON while a `FIELD_CONDITION` holds; and `goals`,
+  each a `goalType` (`FIXED_DURATION` with `context.duration`, or a field) with its own `calendarId` (none for 7x24),
+  `priorityIdList`, `jql` and `enabled`. The tool gives the start, stop, pause and reset rules and each goal with its
+  calendar, statuses, projects and priorities by name. Time to SLA 12.1.1 still serves the older `/sla` routes, but
+  they describe these SLAs as `goalType: "EMPTY"` on 7x24, without rules or goals, and by id even without a name
+  ([#122](https://github.com/tekthar/atlassian-data-center-mcp/issues/122)); the tool reads them only where
+  `/sla-configurations` answers 404. There, the older `SlaRepresentation` is read: the clock starts and stops on statuses
   (`originStatusId`, `targetStatusId`), date fields or comments, as `slaOriginType` and `slaTargetType` say;
   `pauseSlaArray` lists the statuses that pause it (`TtsSlaPause.getStatusId`), and `projectIds` the projects. The
   tool names the statuses and projects from Jira, keeping the ids when Jira won't list them. The calendar is
@@ -1458,9 +1470,33 @@ the app's 400 for an unknown issue, issue keys refused before calling, a JQL pag
 index, the state filter and the last page, more than 100 issues and unknown states refused, an SLA's history with the
 issue id looked up and its events, a paused clock read from the events, SLA definitions with status and project names
 (statuses, a date field and a comment as conditions, a calendar id under either name, 7x24), ids kept when Jira won't
-name them, one definition without a project lookup, the app's `success: false` answer, the 401 message, a calendar
+name them, one definition without a project lookup, the app's `success: false` answer, the 401 message, definitions
+from `/sla-configurations` with their rules, pauses, resets and goals named, the fallback to `/sla` on a 404 and not on a
+refusal, a reason sent as a bare list, an SLA without history, a calendar
 with its working hours and sorted holidays, shared and half days included, the calendar list, and a calendar's 404.
 Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+<a id="time-to-sla-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against Time to SLA
+12.1.1, and every tool was called the way an MCP client calls it. A business calendar was created first, Sunday to
+Thursday 08:00 to 17:00 in Asia/Riyadh with a yearly holiday, and two SLAs on a service desk project, through
+`POST /sla-configurations` as Time to SLA's own editor saves them: a 4-hour response time on that calendar, from
+Created to the first public comment, and a 1-minute goal on 7x24. Time to SLA's own import of the project's JSM SLAs
+failed on Jira Service Management 11.3: its calendar step found no JSM calendars to map.
+
+- **Issue SLAs.** Issues were read with a breached SLA with its overdue time, a running one whose deadline moved to
+  the next working morning because the issue was created outside working hours, and a met one stopped by a public
+  comment. One SLA by id, an issue without SLA data, and an unknown issue were each reported.
+- **Across issues.** A JQL search counted the page's SLAs by state, kept only breached ones a page at a time with the
+  next index, and kept one SLA's running and at-risk ones; a project with no issues gave none.
+- **History.** One SLA's history gave its conditions as Time to SLA words them and its events, from creation through
+  the critical zone to the breach; an SLA that doesn't apply was reported as no history.
+- **Configuration.** The SLA definitions were listed, read by id and found by part of a name, each with its rules and
+  goals; an unknown id gave Time to SLA's reason. The calendar was listed and read with its holiday; an unknown one gave
+  the 404 message.
+- **Ordinary user.** An ordinary user read issue SLAs; the definitions and calendars were refused with the permission
+  each needs.
+
+[#122](https://github.com/tekthar/atlassian-data-center-mcp/issues/122) came out of the run and was fixed.
 
 **Not covered yet:** resetting an issue's SLAs (`POST /sla/reset/{issueKey}/{slaId}`) and regenerating their data;
 creating, changing and deleting SLA definitions and calendars; the SLA Overview and Time to SLA fields

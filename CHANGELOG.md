@@ -7,6 +7,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Bug fixes
 
+* **jira:** `tts_getSlaDefinitions` read Time to SLA's older `/sla` routes, which describe Time to SLA 12's SLAs
+  without their goals or rules; it now reads `/sla-configurations`, with each SLA's start, stop, pause and reset rules
+  and goals by name. An SLA that doesn't apply to an issue no longer reads as running in `tts_getIssueSlaHistory`
+  ([#122](https://github.com/tekthar/atlassian-data-center-mcp/issues/122)).
 * **jira:** Assets fixes from a live run ([#119](https://github.com/tekthar/atlassian-data-center-mcp/issues/119)):
   * `assets_getObjectTypes` found nothing by `search`, which Assets ignores; the tool matches names itself;
   * `assets_getObjectTickets` gave its JQL URL-encoded, now decoded as `unresolvedJql`, and never said there were more;
@@ -70,6 +74,8 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Documentation
 
+* Time to SLA is **Stable**: its 5 tools were run against Time to SLA 12.1.1 on Jira 11.3.13. See
+  [Supported apps](docs/supported-apps.md#time-to-sla).
 * Assets is **Stable**: its 9 tools were run against Assets 21.3.13 on Jira Service Management 11.3.13. See
   [Supported apps](docs/supported-apps.md#assets).
 * BigPicture is **Stable**: its 23 tools were run against BigPicture 8.70.11.6 on Jira 11.3.13, as an administrator

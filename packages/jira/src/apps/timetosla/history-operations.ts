@@ -37,6 +37,10 @@ export async function getIssueSlaHistory(issueKey: string, slaId: number) {
   const history = asRecord(await callTimeToSla({
     method: 'GET', url: '/sla-history-new', query: { issueId, slaId },
   }, `SLA ${slaId} on ${issueKey}`, NEEDS.history));
+  // Time to SLA answers null for an SLA that doesn't apply to the issue, or doesn't exist.
+  if (!history.slaState) {
+    throw new Error(`SLA ${slaId} has no history on ${issueKey}: it doesn't apply to the issue, or there is no such SLA. tts_getIssueSlas lists the issue's SLAs.`);
+  }
   const sla = asRecord(history.slaState);
   const events = asArray(history.slaEventDtos);
   const state = stateOf(sla.state, undefined, lastClock(events) === 'PAUSED');

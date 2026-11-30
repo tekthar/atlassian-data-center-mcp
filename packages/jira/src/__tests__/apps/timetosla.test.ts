@@ -29,6 +29,8 @@ function routeRequests(routes: Record<string, unknown>) {
 
 const sentTo = (url: string) => mockedRequest.mock.calls.map((call) => call[1] as RequestOptions).filter((options) => options.url === url);
 const failure = (status: number, body?: unknown) => Object.assign(new Error(`Failed with ${status}`), { status, body });
+/** A Time to SLA that doesn't serve /sla-configurations, so the older /sla routes are read. */
+const LEGACY_ONLY = { [`${BASE}/sla-configurations`]: failure(404), [`${BASE}/sla-configurations/{slaId}`]: failure(404) };
 
 function setup() {
   const recorder = createRecordingRegistrar();
@@ -192,6 +194,14 @@ describe('Time to SLA tools', () => {
     });
   });
 
+  it('says an SLA has no history on an issue when Time to SLA answers null, rather than calling it running', async () => {
+    routeRequests({ '/api/2/issue/{issueIdOrKey}': { id: '10101', key: 'SUP-21' }, [`${BASE}/sla-history-new`]: null });
+
+    const result = await setup().callJson('tts_getIssueSlaHistory', { issueKey: 'SUP-21', slaId: 99 });
+
+    expect(result.error).toBe("SLA 99 has no history on SUP-21: it doesn't apply to the issue, or there is no such SLA. tts_getIssueSlas lists the issue's SLAs.");
+  });
+
   it('reads a running SLA whose clock was last paused as paused', async () => {
     routeRequests({
       '/api/2/issue/{issueIdOrKey}': { id: '10102', key: 'SUP-30' },
@@ -228,7 +238,7 @@ describe('Time to SLA configuration tools', () => {
   beforeEach(() => jest.resetAllMocks());
 
   it('lists the SLA definitions with their goals, the statuses that start, pause and stop them, projects and calendar', async () => {
-    routeRequests({ [`${BASE}/sla/allSlas`]: SLA_DEFINITIONS, '/api/2/status': STATUSES, '/api/2/project': [{ id: '10000', key: 'SUP', name: 'Support' }] });
+    routeRequests({ ...LEGACY_ONLY, [`${BASE}/sla/allSlas`]: SLA_DEFINITIONS, '/api/2/status': STATUSES, '/api/2/project': [{ id: '10000', key: 'SUP', name: 'Support' }] });
 
     const { data } = await setup().callJson('tts_getSlaDefinitions', {});
 
@@ -251,7 +261,7 @@ describe('Time to SLA configuration tools', () => {
   });
 
   it('finds SLA definitions by part of their name, and keeps ids Jira will not name', async () => {
-    routeRequests({ [`${BASE}/sla/allSlas`]: SLA_DEFINITIONS, '/api/2/status': failure(403), '/api/2/project': failure(403) });
+    routeRequests({ ...LEGACY_ONLY, [`${BASE}/sla/allSlas`]: SLA_DEFINITIONS, '/api/2/status': failure(403), '/api/2/project': failure(403) });
 
     const { data } = await setup().callJson('tts_getSlaDefinitions', { name: 'urgent' });
 
@@ -260,7 +270,7 @@ describe('Time to SLA configuration tools', () => {
   });
 
   it('gets one SLA definition and does not look up projects it does not need', async () => {
-    routeRequests({ [`${BASE}/sla/{slaId}`]: SLA_DEFINITIONS[1], '/api/2/status': STATUSES });
+    routeRequests({ ...LEGACY_ONLY, [`${BASE}/sla/{slaId}`]: SLA_DEFINITIONS[1], '/api/2/status': STATUSES });
 
     const { data } = await setup().callJson('tts_getSlaDefinitions', { slaId: 26 });
 
@@ -270,7 +280,7 @@ describe('Time to SLA configuration tools', () => {
   });
 
   it('reports a failure Time to SLA answers with success false', async () => {
-    routeRequests({ [`${BASE}/sla/{slaId}`]: { success: false, message: 'SLA not found: 99' }, '/api/2/status': STATUSES });
+    routeRequests({ ...LEGACY_ONLY, [`${BASE}/sla/{slaId}`]: { success: false, message: 'SLA not found: 99' }, '/api/2/status': STATUSES });
 
     const result = await setup().callJson('tts_getSlaDefinitions', { slaId: 99 });
 
@@ -278,11 +288,65 @@ describe('Time to SLA configuration tools', () => {
   });
 
   it('explains a refusal in terms of Time to SLA\'s own permissions', async () => {
-    routeRequests({ [`${BASE}/sla/allSlas`]: failure(401, '{"success":false,"message":"You are not authorized"}'), '/api/2/status': STATUSES });
+    routeRequests({ ...LEGACY_ONLY, [`${BASE}/sla/allSlas`]: failure(401, '{"success":false,"message":"You are not authorized"}'), '/api/2/status': STATUSES });
 
     const result = await setup().callJson('tts_getSlaDefinitions', {});
 
     expect(result.error).toBe('Time to SLA refused this (401). It needs the View SLA permission. A Jira administrator grants it in Time to SLA\'s permission settings.');
+  });
+
+  // Shaped like Time to SLA 12.1.1's own answer on a live instance.
+  const CONFIGURATIONS = [{
+    id: 1, name: 'Time to first response', calculationMethod: 'ALL_CYCLES', enabled: true, projectIds: ['10000'], workflow: null, jql: null,
+    criticalThresholdPercentage: 80, slaKey: { id: 1 },
+    eventRules: [
+      { id: 1, eventType: 'START', sourceType: 'DATE_TIME_FIELD', context: { type: 'DATE_TIME_FIELD', fieldId: 'created' } },
+      { id: 2, eventType: 'STOP', sourceType: 'FIRST_COMMENT', context: { type: 'FIRST_COMMENT', visibility: 'PUBLIC', userFilterType: 'ALL', userFilterValue: null } },
+      { id: 3, eventType: 'RESET', sourceType: 'CHANGE_HISTORY', context: { type: 'CHANGE_HISTORY', fieldKey: 'status', fieldChangeType: 'CHANGED_TO', values: ['1'] } },
+    ],
+    intervalRules: [{ id: 1, intervalType: 'PAUSE_ON', context: { type: 'FIELD_CONDITION', fieldKey: 'status', fieldValueCondition: 'ONE_OF', values: ['10002'] } }],
+    goals: [
+      { id: 1, calendarId: 6, goalType: 'FIXED_DURATION', context: { type: 'FIXED_DURATION', duration: '4h' }, priorityIdList: ['1'], enabled: true, jql: null },
+      { id: 2, calendarId: null, goalType: 'FIXED_DURATION', context: { type: 'FIXED_DURATION', duration: '1d' }, priorityIdList: [], enabled: true, jql: null },
+    ],
+  }];
+  const CONFIGURATION_NAMES = {
+    '/api/2/status': STATUSES, '/api/2/project': [{ id: '10000', key: 'SUP' }], '/api/2/priority': [{ id: '1', name: 'Highest' }],
+    [`${BASE}/calendars`]: [{ id: 6, name: '8x5 Calendar' }],
+  };
+
+  it('lists SLA definitions from /sla-configurations, with their rules, pauses and goals by name', async () => {
+    routeRequests({ [`${BASE}/sla-configurations`]: CONFIGURATIONS, ...CONFIGURATION_NAMES });
+
+    const result = await setup().callJson('tts_getSlaDefinitions', {});
+
+    expect(sentTo(`${BASE}/sla/allSlas`)).toHaveLength(0);
+    expect(result.data).toEqual({ total: 1, slas: [{
+      id: 1, name: 'Time to first response', projects: ['SUP'],
+      start: [{ dateField: 'created' }], stop: [{ comment: 'public' }],
+      pause: [{ pausedWhile: { field: 'status', condition: 'ONE_OF', values: ['Waiting for customer'] } }],
+      reset: [{ on: 'reset', field: 'status', change: 'CHANGED_TO', values: ['Open'] }],
+      goals: [{ goal: '4h', calendar: '8x5 Calendar', priorities: ['Highest'] }, { goal: '1d', calendar: '7x24' }],
+      cycle: 'ALL_CYCLES', atRiskFromPercent: 80,
+    }] });
+  });
+
+  it('reads one SLA from /sla-configurations, and passes on the reason Time to SLA gives as a bare list', async () => {
+    routeRequests({ [`${BASE}/sla-configurations/{slaId}`]: failure(400, ['Cannot get SLA with key: SlaKey[id=99]']), ...CONFIGURATION_NAMES });
+
+    const result = await setup().callJson('tts_getSlaDefinitions', { slaId: 99 });
+
+    expect(sentTo(`${BASE}/sla-configurations/{slaId}`)[0].path).toEqual({ slaId: 99 });
+    expect(result.error).toBe('Time to SLA did not accept this: Cannot get SLA with key: SlaKey[id=99]');
+  });
+
+  it('explains a refusal of /sla-configurations without falling back', async () => {
+    routeRequests({ [`${BASE}/sla-configurations`]: failure(401), ...CONFIGURATION_NAMES });
+
+    const result = await setup().callJson('tts_getSlaDefinitions', {});
+
+    expect(result.error).toContain('It needs the View SLA permission');
+    expect(sentTo(`${BASE}/sla/allSlas`)).toHaveLength(0);
   });
 
   const BUSINESS_HOURS = { businessHours: [{ startHour: 8, startMinute: 0, endHour: 12, endMinute: 0 }, { startHour: 13, startMinute: 0, endHour: 17, endMinute: 30 }] };
