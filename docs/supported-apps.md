@@ -25,7 +25,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Refined for Jira Service Management](#refined-for-jira-service-management), portal sites and categories | Jira | 4 | Beta, read-only |
 | [Time to SLA](#time-to-sla), SLAs and business calendars | Jira | 12 | Stable, read-only |
 | [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Stable, read-only |
-| [STAGIL Tables and Checklists](#stagil-tables-and-checklists), tables and checklists on issues | Jira | 4 | Beta |
+| [STAGIL Tables and Checklists](#stagil-tables-and-checklists), tables and checklists on issues | Jira | 4 | Stable |
 | [Rich Filters for Jira Dashboards](#rich-filters-for-jira-dashboards), dashboard gadgets | Jira | 4 | Beta, read-only |
 | [Gantt Charts for Structure](#gantt-charts-for-structure), schedules, baselines and critical path | Jira | 5 | Beta, read-only |
 | [Email This Issue](#email-this-issue), customer email on issues | Jira | 10 | Beta, read-only |
@@ -1651,7 +1651,8 @@ live in STAGIL's own storage. Its tools are the `stagil_tables` toolset.
 | REST API used | `/rest/stj/1.0/api/table`, STAGIL's public API, and Jira's `/rest/api/2/field` and `/rest/api/2/issue` for the fields and their rows |
 | Tools | 8 |
 | Detection | `GET /rest/stj/1.0/tableNavigator`, STAGIL's list of its fields, which answers any signed-in user while the app is licensed |
-| Status | Beta |
+| Run against | STAGIL Tables and Checklists **4.0.13** on Jira Software Data Center **11.3.13**, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#stagil-live-run) |
+| Status | Stable: all 8 tools run against a live instance |
 
 The tools find a field by its name or id, and read and write cells by column name.
 
@@ -1669,6 +1670,12 @@ All the writes need Edit Issues, and STAGIL also needs the field on the issue's 
 **Two things STAGIL does that the tools allow for.**
 
 - **Changing a row.** STAGIL empties any cell that a save leaves out. `stagil_updateTableRow` therefore reads the row first and sends its other cells back as they were.
+- **Select cells.** STAGIL 4.0.13 takes a select's option names, `field-<column>-name`, only as a list, and refuses
+  one name on its own as "Wrong type of data for select", as it does a name in another case or one that isn't an
+  option. The tools send a list, match names to the column's options in any case, and refuse an unknown name with the
+  column's options before calling STAGIL ([#126](https://github.com/tekthar/atlassian-data-center-mcp/issues/126)).
+- **The checklist.** A field's checklist is a column its configuration switches on; while it is off, ticking answers
+  404, "Can not find the checklist", which the tool explains. Once on, it is listed with the columns.
 - **Columns per configuration.** A field's columns belong to its configuration, one per context. When a field has several configurations, the tools use the one whose columns the issue's rows use. When the issue has no rows yet, `stagil_getIssueTables` lists the configurations, and `fieldConfigId` picks one.
 
 **How they were checked.** STAGIL 4.0.13 was downloaded from the Marketplace and read with `javap`:
@@ -1684,11 +1691,27 @@ The app's code was never run. Unit tests with mocked HTTP check:
 - cells by column name, with select options and users by name;
 - that an update sends back the cells it doesn't change;
 - that an unknown column, a formula column and a missing row are refused before anything is sent;
-- STAGIL's 403 and 404 messages.
+- select options sent as a list, matched in any case, and an unknown option refused before anything is sent;
+- STAGIL's 403 and 404 messages, and the switched-off checklist.
+
+<a id="stagil-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against STAGIL 4.0.13,
+and every tool was called the way an MCP client calls it, on a table field with a text, a number and a select column
+and the checklist, on a Jira Software project's edit screens.
+
+- **Reading.** An issue's STAGIL fields were listed with their columns and select options, on an issue with rows and
+  one without; rows were read by field name and by id; a field that doesn't exist was reported with the fields there
+  are.
+- **Rows.** Rows were added with text, a number and a select option in any case, changed one cell at a time with the
+  others kept, ticked and unticked, copied to another issue, and deleted. An unknown column, an unknown option and an
+  unknown row were refused with what there is; copying onto an issue whose field already has rows gave STAGIL's own
+  refusal.
+- **History.** The field's history gave each add and change with the cells before and after.
+- **Ordinary user.** An ordinary user with edit rights read the tables and added a row.
+
+[#126](https://github.com/tekthar/atlassian-data-center-mcp/issues/126) came out of the run and was fixed.
 
 **Not covered yet:**
 
-- running against a live instance;
 - the CSV export;
 - changing a select column's options, which STAGIL allows only to Jira administrators;
 - moving rows;
