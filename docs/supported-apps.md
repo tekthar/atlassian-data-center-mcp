@@ -12,7 +12,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [draw.io](#drawio-for-jira), diagrams | Jira | 11 | Beta, read-only |
 | [Gliffy](#gliffy), diagrams | Confluence | 13 | Beta, read-only |
 | [Zephyr](#zephyr), test management | Jira | 12 | Stable |
-| [BigPicture](#bigpicture), portfolio and project management | Jira | 8 | Beta |
+| [BigPicture](#bigpicture), portfolio and project management | Jira | 8 | Stable |
 | [Tempo Timesheets](#tempo-timesheets), time tracking | Jira | 20 | Beta |
 | [JMWE](#jmwe), workflow extensions | Jira | 10 | Stable |
 | [Structure](#structure), hierarchies and portfolio planning | Jira | 9 | Beta |
@@ -463,20 +463,30 @@ Added in 0.48.0.
 |---|---|
 | Built from | BigPicture **8.70.11.6** for Data Center (Marketplace build 40002006696, released 2026-10-28) |
 | Jira | 11.0 to 11.3, as this build's Marketplace listing gives |
-| REST API used | `/rest/softwareplant-bigpicture/1.0/public`, BigPicture's public API |
+| Run against | BigPicture **8.70.11.6** on Jira Software Data Center **11.3.13**, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#bigpicture-live-run) |
+| REST API used | `/rest/softwareplant-bigpicture/1.0/public`, BigPicture's public API, with a BigPicture token from `GET /system/auth`, and `GET /extplatform` for its id for Jira |
 | Tools | 23: 18 read, 4 write and 1 destructive, in the toolsets `bigpicture_boxes`, `bigpicture_issues`, `bigpicture_teams` and `bigpicture_resources` |
-| Detection | `GET /rest/softwareplant-bigpicture/1.0/public/ppm/box/box-types` at startup, unless `JIRA_APPS` names the apps to offer |
-| Status | Beta: not yet run against a live BigPicture instance. See the caution below |
+| Detection | `GET /rest/softwareplant-bigpicture/1.0/system/auth` at startup, the token the other calls need, unless `JIRA_APPS` names the apps to offer |
+| Status | Stable: all 23 tools run against a live instance |
 
-**Caution: a personal access token may be refused.** BigPicture 8.70.11.6 registers SoftwarePlant's
-`JiraServerJwtAuthorizationResourceFilterV2` on every REST resource in `com.softwareplant`, the `/public` API
-included. The filter takes only a SoftwarePlant token from `bp-authorization` or `Authorization`, and skips only
-`system/auth`, `system/reauth`, `system/status` and the webhooks. A Jira personal access token isn't one, so these
-tools, and detection, may fail with it; found while looking into
-[#88](https://github.com/tekthar/atlassian-data-center-mcp/issues/88). Run the detection request above with a
-personal access token to check. If it fails, the fix is to exchange the token at `GET /system/auth`, which answers
-`{ authentication, refresh }`, and send `bp-authorization: Bearer <authentication>` with each call, as BigPicture's
-own pages do.
+**BigPicture's own token.** BigPicture 8.70.11.6 registers SoftwarePlant's `JiraServerJwtAuthorizationResourceFilterV2`
+on every REST resource in `com.softwareplant`, the `/public` API included. It reads `Authorization: Bearer` as a
+SoftwarePlant token, so a Jira personal access token alone gets a 500. The filter skips `GET /system/auth`, which any
+signed-in Jira user may call: it answers `{ authentication, refresh }`, and BigPicture's pages then send
+`bp-authorization: Bearer <authentication>` beside Jira's own authorization. The tools do the same. The token lasts 15
+minutes, so they fetch a new one a minute before it expires, or when BigPicture refuses one: a 401, or a 500 for a
+read, which is safe to repeat ([#114](https://github.com/tekthar/atlassian-data-center-mcp/issues/114)).
+
+**Answers.** BigPicture 8.70 wraps every answer, errors included, as `{ currentVersion, latestVersion, cargo }`; the
+tools answer with the cargo. An unknown box answers 410, which the tools report as not found
+([#115](https://github.com/tekthar/atlassian-data-center-mcp/issues/115)).
+
+**Issues.** The public API names a task by its BigPicture task id or by `<platform id>@<task type>@<issue id>`, which
+`ExtPlatformTaskKeyStringToTaskIdMapper` splits on `@`, and refuses an issue key. A Jira issue's task type is 1. The
+platform id is BigPicture's id for the Jira it runs in, which only `GET /extplatform` lists, as `type: "JiraServer"`.
+The issue tools take an issue key, read its id from Jira and the platform id once from BigPicture, and send
+`2@1@10101` for an issue whose id is 10101 on a platform with id 2
+([#116](https://github.com/tekthar/atlassian-data-center-mcp/issues/116)).
 
 **How the tools were built.** The app declares two REST modules served with Atlassian's REST v2:
 `softwareplant-bigpicture` and its alias `bigpicture`, both version 1.0. 372 classes carry REST resources, most of them
@@ -532,7 +542,10 @@ combined types and statuses read, and the 404 message. For the writes they also 
 sent, that values of the wrong kind and badly formatted dates, icons and availabilities are refused before any
 request, the default icon, and that fields left out stay out of the body. For resource planning they check each path,
 plan by id and all plans, the capacity body and the hours added, and that a capacity request with no people or a
-badly written date is refused. Detection is tested with all five Jira apps installed, with only some of them, and
+badly written date is refused. They also check the token sent with each call and fetched once, a new token and one
+more try when BigPicture refuses one, the cargo unwrapped, the 410 reported as not found, the issue key turned into
+BigPicture's task key, all fields read when none are named, and the messages for an issue no box plans and an issue
+Jira doesn't know. Detection is tested with all five Jira apps installed, with only some of them, and
 with `JIRA_APPS`. The catalog test checks that the tools are reached through the tool search unless
 `TOOLSETS` names their toolset.
 
@@ -544,6 +557,31 @@ up. One gap was filled: the tools could say which boxes an issue is in, but not 
 `bigpicture_getBoxIssues` asks `POST /ppm/boxarea/task/scope` for the box's tasks, which it names by BigPicture task
 id, then reads each page's Key and Summary, or the fields asked for, with `POST /ppm/task/core/task/field/bulk`. Both
 handlers only query. Field values come back plain, such as `"PROJ-1"` or `5`, and richer ones as objects.
+
+<a id="bigpicture-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against
+BigPicture 8.70.11.6, and every tool was called the way an MCP client calls it. BigPicture's onboarding was finished
+first, a Jira project was imported as an Agile Project box with its issues, and a global team was created through the
+public API:
+
+- **Boxes.** A classic project and a program were added under the root, one with BigPicture's default icon and one with
+  its own. A box type that can't sit under the root, and an end date before the start, gave BigPicture's messages. The
+  hierarchy, one box, an unknown box, and the box types and statuses were read.
+- **Issues.** A box's issues were listed a page at a time with the default and named fields. An issue's boxes and
+  fields were read by its key, all fields and named ones. Its start date, end date and story points were set and read
+  back, and a value of the wrong kind was refused. An issue no box plans, and one Jira doesn't know, were each told as
+  such.
+- **Teams.** A person was added to the team at 80%, changed to 50%, and removed; the box and global teams and an
+  unknown team were read.
+- **Resources.** Skills, a person's skills and absences, the holiday and workload plans and who they apply to, and
+  capacity were read. Capacity gave 40 hours for a week of five working days, and named a user key BigPicture doesn't
+  know.
+- **Ordinary user.** With BigPicture open to every Jira user, an ordinary user got a token, and read the hierarchy, an
+  issue's boxes and the teams. Detection found BigPicture for them without `JIRA_APPS`.
+
+Three issues came out of the run and were fixed:
+[#114](https://github.com/tekthar/atlassian-data-center-mcp/issues/114),
+[#115](https://github.com/tekthar/atlassian-data-center-mcp/issues/115) and
+[#116](https://github.com/tekthar/atlassian-data-center-mcp/issues/116).
 
 **Not covered yet:** changing resource planning (skills, absences, holiday and workload plans); box fields and box
 scope definitions; duplicating and deleting boxes; creating and changing global teams; and updating many issues' fields

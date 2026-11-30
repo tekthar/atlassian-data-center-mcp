@@ -112,7 +112,7 @@ Every app's version and status:
 | draw.io, diagrams | Jira | 11 | Beta, read-only |
 | Gliffy, diagrams | Confluence | 13 | Beta, read-only |
 | Zephyr, test management | Jira | 12 | Stable |
-| BigPicture, portfolio and project management | Jira | 8 | Beta |
+| BigPicture, portfolio and project management | Jira | 8 | Stable |
 | Tempo Timesheets, time tracking | Jira | 20 | Beta |
 | JMWE, workflow extensions | Jira | 10 | Stable |
 | Structure, hierarchies and portfolio planning | Jira | 9 | Beta |
