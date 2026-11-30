@@ -85,6 +85,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Documentation
 
+* Rich Filters for Jira Dashboards was run again with static, dynamic and smart filters, views, a queue and a
+  dashboard gadget configured. Rich Filters checks JQL only when it is saved, so a clause whose field was deleted later
+  still reads as valid: the docs said otherwise, and `richfilters_getRichFilter` now tells the agent to check such a
+  clause with `richfilters_validateJqlClause` ([#132](https://github.com/tekthar/atlassian-data-center-mcp/issues/132)).
 * Refined for Jira Service Management, Rich Filters for Jira Dashboards and Inbox for Jira are **Stable**: their tools
   were run against Refined 4.0.13, Rich Filters 4.1.0-jira11 and Inbox 6.1.1 on Jira 11.3.13. See
   [Supported apps](docs/supported-apps.md#refined-for-jira-service-management).

@@ -12,7 +12,7 @@ export function registerRichFiltersReadTools(tools: PolicyRegistrar, context: Ji
     respond(() => richFilters.searchRichFilters({ query, startAt: startAt ?? 0, maxResults: maxResults ?? 25 }), 'Error searching rich filters'));
 
   tools.registerTool('richfilters_getRichFilter', {
-    description: `Explain a Rich Filters dashboard number in the ${context.instanceType}: read the rich filter behind it, with its base saved filter's JQL, its static filters and smart filter clauses with their JQL, its dynamic filters, views and queues. Run the JQL with jira_searchIssues to check a count.`,
+    description: `Explain a Rich Filters dashboard number in the ${context.instanceType}: read the rich filter behind it, with its base saved filter's JQL, its static filters and smart filter clauses with their JQL, its dynamic filters, views and queues. Run the JQL with jira_searchIssues to check a count. Rich Filters checks JQL only when it is saved, so a clause naming a field deleted since still reads as valid: check one that looks wrong with richfilters_validateJqlClause.`,
     inputSchema: z.object(schemas.getRichFilter),
   }, async ({ id }) => respond(() => richFilters.getRichFilter(id), 'Error fetching rich filter'));
 
