@@ -7,6 +7,12 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Bug fixes
 
+* **jira:** Assets fixes from a live run ([#119](https://github.com/tekthar/atlassian-data-center-mcp/issues/119)):
+  * `assets_getObjectTypes` found nothing by `search`, which Assets ignores; the tool matches names itself;
+  * `assets_getObjectTickets` gave its JQL URL-encoded, now decoded as `unresolvedJql`, and never said there were more;
+  * objects repeated their key and dates in display format, and dates came as `30/Nov/26`; system attributes are left
+    out, and dates are ISO 8601;
+  * history now marks an object's creation.
 * **jira:** on Jira 11, the server found apps that weren't installed and offered their tools, which then returned
   Jira's login page. Jira 11 answers a REST path that nothing serves with a redirect to the login page instead of a
   404, even for a valid token, and the server read the login page as a success. Such a redirect now counts as a 404
@@ -64,6 +70,8 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Documentation
 
+* Assets is **Stable**: its 9 tools were run against Assets 21.3.13 on Jira Service Management 11.3.13. See
+  [Supported apps](docs/supported-apps.md#assets).
 * BigPicture is **Stable**: its 23 tools were run against BigPicture 8.70.11.6 on Jira 11.3.13, as an administrator
   and as an ordinary user. See [Supported apps](docs/supported-apps.md#bigpicture).
 * Zephyr is **Stable**: its 15 tools were run against Zephyr 12.12.1-jira11 on Jira 11.3.13, as an administrator and
@@ -79,6 +87,9 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Assets objects can be created and updated, by attribute name, with `assets_createObject` and
+  `assets_updateObject`: people by username, statuses by name, referenced objects by key, and `null` to clear an
+  attribute ([#120](https://github.com/tekthar/atlassian-data-center-mcp/issues/120)).
 * **jira:** WBS Gantt-Chart for Jira by Ricksoft, the next popular Data Center app, read-only for now:
   * `wbsgantt_getSchedule` reads a project's, saved filter's or WBS Gantt board's work breakdown: each task's level, start and end, baseline, progress, status, assignee, milestone, alert and predecessors, optionally only the alerts, milestones or unresolved issues;
   * `wbsgantt_getDependencies` gives an issue's predecessors and successors in a chart, with their dates, kind and lag;

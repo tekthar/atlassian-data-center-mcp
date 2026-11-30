@@ -65,10 +65,10 @@ const aqlAnswer = (objects: unknown[], total = objects.length) =>
 describe('Assets (JSM CMDB) tools', () => {
   beforeEach(() => jest.resetAllMocks());
 
-  it('registers every catalogued tool, all reading, in toolsets that are off by default', () => {
-    expect(Object.keys(ASSETS_CATALOG.tools)).toHaveLength(7);
-    expect(setup().registrar.registeredTools().sort()).toEqual(Object.keys(ASSETS_CATALOG.tools).sort());
-    expect(Object.values(ASSETS_CATALOG.tools).every((entry) => entry.access === 'read')).toBe(true);
+  it('registers every catalogued read tool, in toolsets that are off by default', () => {
+    const reads = Object.entries(ASSETS_CATALOG.tools).filter(([, entry]) => entry.access === 'read').map(([name]) => name);
+    expect(reads).toHaveLength(7);
+    expect(setup().registrar.registeredTools().sort()).toEqual(reads.sort());
     expect(Object.values(ASSETS_CATALOG.toolsets).every((toolset) => !toolset.default)).toBe(true);
   });
 
@@ -85,23 +85,35 @@ describe('Assets (JSM CMDB) tools', () => {
     ] });
   });
 
+  const TYPES = [
+    { id: 2, name: 'Hardware', abstractObjectType: true, objectCount: 0, objectSchemaId: 1, icon: { id: 5, name: 'Computer', url16: 'x' } },
+    { ...SERVER_TYPE, parentObjectTypeId: 2, objectCount: 310, description: 'Physical and virtual servers', abstractObjectType: false },
+  ];
+
   it('lists a schema\'s object types, flat, with their parents', async () => {
-    routeRequests({ [`${BASE}/objectschema/{id}/objecttypes/flat`]: [
-      { id: 2, name: 'Hardware', abstractObjectType: true, objectCount: 0, objectSchemaId: 1, icon: { id: 5, name: 'Computer', url16: 'x' } },
-      { ...SERVER_TYPE, parentObjectTypeId: 2, objectCount: 310, description: 'Physical and virtual servers', abstractObjectType: false },
-    ] });
+    routeRequests({ [`${BASE}/objectschema/{id}/objecttypes/flat`]: TYPES });
 
-    const result = await setup().callJson('assets_getObjectTypes', { schemaId: 1, search: 'serv' });
+    const result = await setup().callJson('assets_getObjectTypes', { schemaId: 1 });
 
-    expect(sentTo(`${BASE}/objectschema/{id}/objecttypes/flat`)[0]).toMatchObject({ path: { id: 1 }, query: { query: 'serv' } });
+    expect(sentTo(`${BASE}/objectschema/{id}/objecttypes/flat`)[0]).toMatchObject({ path: { id: 1 } });
     expect(result.data).toEqual({ schemaId: 1, objectTypes: [
       { id: 2, name: 'Hardware', objectCount: 0, abstract: true },
       { id: 7, name: 'Server', description: 'Physical and virtual servers', parentId: 2, objectCount: 310 },
     ] });
   });
 
+  it('matches object type names itself, ignoring case, since Assets\' own query matched none', async () => {
+    routeRequests({ [`${BASE}/objectschema/{id}/objecttypes/flat`]: TYPES });
+
+    const result = await setup().callJson('assets_getObjectTypes', { schemaId: 1, search: 'SERV' });
+
+    expect(sentTo(`${BASE}/objectschema/{id}/objecttypes/flat`)[0].query).toBeUndefined();
+    expect(result.data.objectTypes.map((type: { name: string }) => type.name)).toEqual(['Server']);
+  });
+
   it('lists an object type\'s attributes with their kinds, references and cardinality', async () => {
     routeRequests({ [`${BASE}/objecttype/{id}/attributes`]: [
+      { id: 69, name: 'Key', type: 0, defaultType: { id: 0, name: 'Text' }, minimumCardinality: 1, maximumCardinality: 1, editable: false, system: true },
       { id: 70, name: 'Name', label: true, type: 0, defaultType: { id: 0, name: 'Text' }, minimumCardinality: 1, maximumCardinality: 1, uniqueAttribute: true, editable: true, system: false },
       { id: 71, name: 'Owner', type: 2, minimumCardinality: 0, maximumCardinality: 1, typeValue: 'jira-users' },
       { id: 73, name: 'Runs', type: 1, referenceObjectTypeId: 3, referenceObjectType: { id: 3, name: 'Business Service' }, referenceType: { id: 4, name: 'Depends on' }, minimumCardinality: 0, maximumCardinality: -1 },
@@ -112,6 +124,7 @@ describe('Assets (JSM CMDB) tools', () => {
 
     expect(sentTo(`${BASE}/objecttype/{id}/attributes`)[0].path).toEqual({ id: 7 });
     expect(result.data).toEqual({ objectTypeId: 7, attributes: [
+      { id: 69, name: 'Key', type: 'default', valueType: 'Text', system: true },
       { id: 70, name: 'Name', type: 'default', valueType: 'Text', label: true, required: true, unique: true },
       { id: 71, name: 'Owner', type: 'user' },
       { id: 73, name: 'Runs', type: 'object reference', references: 'Business Service', referenceType: 'Depends on', multiple: true },
@@ -147,6 +160,24 @@ describe('Assets (JSM CMDB) tools', () => {
 
     expect(sentTo(AQL)[0].query).toMatchObject({ page: 1, resultPerPage: 25 });
     expect(result.data).toEqual({ aql: 'Name like nothing', total: 0, page: 1, objects: [] });
+  });
+
+  it('leaves out the system attributes, which repeat the key and dates, and gives dates as ISO 8601', async () => {
+    const withSystem = {
+      ...SERVER,
+      attributes: [
+        { objectTypeAttributeId: 1, objectAttributeValues: [{ value: 'ITSM-101', displayValue: 'ITSM-101' }] },
+        { objectTypeAttributeId: 3, objectAttributeValues: [{ value: '2026-11-02T09:15:00.000Z', displayValue: '02/Nov/26 12:15 PM' }] },
+        { objectTypeAttributeId: 80, objectAttributeValues: [{ value: '2026-10-01', displayValue: '01/Oct/26' }] },
+      ],
+    };
+    routeRequests({ [AQL]: { objectEntries: [withSystem], totalFilterCount: 1, objectTypeAttributes: [
+      { id: 1, name: 'Key', system: true }, { id: 3, name: 'Created', system: true }, { id: 80, name: 'Last Serviced', system: false },
+    ] } });
+
+    const result = await setup().callJson('assets_searchObjects', { aql: 'Key = ITSM-101' });
+
+    expect(result.data.objects[0].attributes).toEqual({ 'Last Serviced': '2026-10-01' });
   });
 
   it('refuses more than 50 objects a page', async () => {
@@ -192,10 +223,10 @@ describe('Assets (JSM CMDB) tools', () => {
     await expect(setup().call('assets_getObject', { object: 'ITSM-1" OR Name like "' })).rejects.toThrow();
   });
 
-  it('gets the Jira issues linked to an object, with the JQL for all of them', async () => {
+  it('gets the Jira issues linked to an object, with the JQL Assets gives for the unresolved ones, decoded', async () => {
     routeRequests({
       [AQL]: aqlAnswer([SERVER]),
-      [`${BASE}/objectconnectedtickets/{id}/tickets`]: { allTicketsQuery: 'key in (ITSM-4021, ITSM-4000)', tickets: [
+      [`${BASE}/objectconnectedtickets/{id}/tickets`]: { allTicketsQuery: '%28+Resolution+IS+EMPTY+%29+AND+%28+cf%5B10227%5D+IN+%28%22web-01+%28ITSM-101%29%22%29+%29', tickets: [
         { key: 'ITSM-4021', id: 20431, title: 'web-01 disk full', reporter: 'JIRAUSER10100', created: '2026-11-25T07:00:00.000Z', updated: '2026-11-26T07:00:00.000Z',
           status: { name: 'In Progress', colorName: 'yellow' }, type: { name: 'Incident', iconUrl: 'x' }, priority: { name: 'High', iconUrl: 'x' } },
         { key: 'ITSM-4000', title: 'Patch web-01', reporter: 'JIRAUSER10200', status: { name: 'Done' }, type: { name: 'Change' } },
@@ -205,10 +236,10 @@ describe('Assets (JSM CMDB) tools', () => {
     const result = await setup().callJson('assets_getObjectTickets', { object: 'ITSM-101', limit: 1 });
 
     expect(sentTo(AQL)[0].query).toMatchObject({ qlQuery: 'Key = "ITSM-101"', includeAttributes: false });
-    expect(sentTo(`${BASE}/objectconnectedtickets/{id}/tickets`)[0]).toMatchObject({ path: { id: 101 }, query: { limit: 1 } });
+    expect(sentTo(`${BASE}/objectconnectedtickets/{id}/tickets`)[0]).toMatchObject({ path: { id: 101 }, query: { limit: 2 } });
     expect(result.data).toEqual({
       object: { id: 101, key: 'ITSM-101', label: 'web-01', objectType: 'Server' },
-      jql: 'key in (ITSM-4021, ITSM-4000)',
+      unresolvedJql: '( Resolution IS EMPTY ) AND ( cf[10227] IN ("web-01 (ITSM-101)") )',
       tickets: [{ key: 'ITSM-4021', title: 'web-01 disk full', status: 'In Progress', type: 'Incident', priority: 'High', reporterKey: 'JIRAUSER10100', created: '2026-11-25T07:00:00.000Z', updated: '2026-11-26T07:00:00.000Z' }],
       more: true,
     });
@@ -223,13 +254,16 @@ describe('Assets (JSM CMDB) tools', () => {
       ],
     });
 
-    const result = await setup().callJson('assets_getObjectHistory', { object: '101', limit: 1 });
+    const result = await setup().callJson('assets_getObjectHistory', { object: '101' });
 
     expect(sentTo(`${BASE}/object/{id}/history`)[0]).toMatchObject({ path: { id: 101 }, query: { asc: false, abbreviate: true } });
     expect(result.data).toEqual({
       object: { id: 101, key: 'ITSM-101', label: 'web-01', objectType: 'Server' },
       total: 2,
-      changes: [{ at: '2025-11-27T10:40:00.000Z', by: 'Anna Berg', attribute: 'Status', from: 'Ordered', to: 'In Service' }],
+      changes: [
+        { at: '2025-11-27T10:40:00.000Z', by: 'Anna Berg', attribute: 'Status', from: 'Ordered', to: 'In Service' },
+        { at: '2026-11-02T09:15:00.000Z', by: 'Anna Berg', event: 'created' },
+      ],
     });
     expect(JSON.stringify(result.data)).not.toContain('anna@example.com');
   });

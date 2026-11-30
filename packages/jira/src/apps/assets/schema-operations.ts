@@ -27,14 +27,19 @@ export async function getSchemas() {
   };
 }
 
-/** A schema's object types, each with its parent type and how many objects it has. */
+/**
+ * A schema's object types, each with its parent type and how many objects it has. The route's own `query` matched
+ * no type on Assets 21.3.13, not even by its whole name, so the names are matched here, ignoring case.
+ */
 export async function getObjectTypes(schemaId: number, search?: string) {
   const found = await callAssets({
-    method: 'GET', url: '/objectschema/{id}/objecttypes/flat', path: { id: schemaId }, query: { query: search },
+    method: 'GET', url: '/objectschema/{id}/objecttypes/flat', path: { id: schemaId },
   }, `Object schema ${schemaId}`);
+  const wanted = search?.toLowerCase();
+  const types = asArray(found).map(asRecord).filter((type) => !wanted || String(type.name).toLowerCase().includes(wanted));
   return {
     schemaId,
-    objectTypes: asArray(found).map(asRecord).map((type) => defined({
+    objectTypes: types.map((type) => defined({
       id: type.id,
       name: type.name,
       description: type.description,
@@ -56,7 +61,8 @@ function describeAttribute(value: unknown) {
     references: nameOf(attribute.referenceObjectType),
     referenceType: nameOf(attribute.referenceType),
     label: attribute.label === true ? true : undefined,
-    required: typeof min === 'number' && min > 0 ? true : undefined,
+    system: attribute.system === true ? true : undefined,
+    required: attribute.system !== true && typeof min === 'number' && min > 0 ? true : undefined,
     multiple: typeof max === 'number' && max !== 1 ? true : undefined,
     unique: attribute.uniqueAttribute === true ? true : undefined,
     options: attribute.options,

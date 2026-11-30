@@ -24,27 +24,44 @@ function describeTicket(value: unknown) {
   });
 }
 
-/** The Jira issues linked to an object, with a JQL query that finds them all. */
+/** Assets sends its JQL URL-encoded, with + for spaces. */
+const decodedJql = (value: unknown) => {
+  if (typeof value !== 'string') return undefined;
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    return value;
+  }
+};
+
+/**
+ * The Jira issues linked to an object, and the JQL Assets gives for its unresolved ones. One more issue than asked
+ * for is read, to say whether there are more.
+ */
 export async function getObjectTickets(object: string, limit = 50) {
   const { entry } = await findObject(object);
   const id = asRecord(entry).id;
   const found = asRecord(await callAssets({
-    method: 'GET', url: '/objectconnectedtickets/{id}/tickets', path: { id }, query: { limit },
+    method: 'GET', url: '/objectconnectedtickets/{id}/tickets', path: { id }, query: { limit: limit + 1 },
   }, `Object ${object}`));
   const tickets = asArray(found.tickets);
   return defined({
     object: objectRef(entry),
-    jql: found.allTicketsQuery,
+    unresolvedJql: decodedJql(found.allTicketsQuery),
     tickets: tickets.slice(0, limit).map(describeTicket),
     more: tickets.length > limit ? true : undefined,
   });
 }
+
+/** ObjectHistoryBean types seen on Assets 21.3.13: 0 when the object was created, 2 when an attribute changed. */
+const CHANGE_EVENTS: Record<number, string> = { 0: 'created' };
 
 function describeChange(value: unknown) {
   const change = asRecord(value);
   return defined({
     at: isoTime(change.created),
     by: personOf(change.actor),
+    event: typeof change.type === 'number' ? CHANGE_EVENTS[change.type] : undefined,
     attribute: change.affectedAttribute,
     from: change.oldValue,
     to: change.newValue,

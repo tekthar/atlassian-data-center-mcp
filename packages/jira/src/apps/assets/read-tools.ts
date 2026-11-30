@@ -18,14 +18,14 @@ function registerSchemaTools(tools: PolicyRegistrar, context: JiraToolContext): 
   }, async ({ schemaId, search }) => respond(() => schemaOps.getObjectTypes(schemaId, search), 'Error fetching Assets object types'));
 
   tools.registerTool('assets_getObjectTypeAttributes', {
-    description: `List an Assets object type's attributes in the ${context.instanceType}: each one's type (text, date, select, user, object reference and so on), which object type it references, and whether it is required, unique or takes many values. Use the attribute names in AQL.`,
+    description: `List an Assets object type's attributes in the ${context.instanceType}: each one's type (text, date, select, user, object reference and so on), which object type it references, and whether it is required, unique, takes many values, or is a system attribute (Key, Created, Updated). Use the attribute names in AQL.`,
     inputSchema: z.object(schemas.getObjectTypeAttributes),
   }, async ({ objectTypeId }) => respond(() => schemaOps.getObjectTypeAttributes(objectTypeId), 'Error fetching Assets attributes'));
 }
 
 function registerActivityTools(tools: PolicyRegistrar, context: JiraToolContext): void {
   tools.registerTool('assets_getObjectTickets', {
-    description: `Get the Jira issues linked to an Assets object (a CMDB configuration item) in the ${context.instanceType}, by key or id: each issue's key, title, status, type, priority and reporter's user key, and a JQL query for all of them.`,
+    description: `Get the Jira issues linked to an Assets object (a CMDB configuration item) in the ${context.instanceType}, by key or id: each issue's key, title, status, type, priority and reporter's user key, and the JQL Assets gives for the unresolved ones.`,
     inputSchema: z.object(schemas.getObjectTickets),
   }, async ({ object, limit }) => respond(() => activity.getObjectTickets(object, limit), 'Error fetching Assets object issues'));
 

@@ -7,6 +7,9 @@ import { asArray, asRecord } from '../../tools/context.js';
  * or confluencePage by the attribute's type). Users are given by display name only, never by their email address.
  */
 
+/** Marks a system attribute (Key, Created, Updated), which an object's own key and dates already give. */
+export const SYSTEM = Symbol('system attribute');
+
 export const defined = (entries: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined && value !== null && value !== ''));
 
@@ -33,12 +36,14 @@ function describeValue(value: unknown): unknown {
   if (entry.group || entry.status || entry.version) return nameOf(entry.group ?? entry.status ?? entry.version);
   if (entry.project) return asRecord(entry.project).key ?? nameOf(entry.project);
   if (entry.confluencePage) return asRecord(entry.confluencePage).title;
-  return entry.displayValue ?? entry.value;
+  // value is ISO 8601 for dates, where displayValue is the instance's display format, such as 30/Nov/26.
+  return entry.value ?? entry.displayValue;
 }
 
 /** An object's attributes by name, each one value or a list of them, named from the type attributes when given. */
 function attributesOf(attributes: unknown, names: Map<unknown, unknown>) {
-  const pairs = asArray(attributes).map(asRecord).map((attribute) => {
+  const own = asArray(attributes).map(asRecord).filter((attribute) => names.get(attribute.objectTypeAttributeId) !== SYSTEM);
+  const pairs = own.map((attribute) => {
     const name = names.get(attribute.objectTypeAttributeId) ?? nameOf(attribute.objectTypeAttribute) ?? attribute.objectTypeAttributeId;
     const values = asArray(attribute.objectAttributeValues).map(describeValue).filter((value) => value !== undefined && value !== null);
     return [String(name), values.length === 1 ? values[0] : values] as const;
@@ -58,6 +63,6 @@ export function describeObject(value: unknown, names: Map<unknown, unknown> = ne
   });
 }
 
-/** Type attribute names by id, from an AQL result's objectTypeAttributes. */
+/** Type attribute names by id, from an AQL result's objectTypeAttributes; the system ones, which repeat the object's key and dates, as SYSTEM. */
 export const attributeNames = (typeAttributes: unknown) =>
-  new Map(asArray(typeAttributes).map(asRecord).map((attribute) => [attribute.id, attribute.name] as const));
+  new Map(asArray(typeAttributes).map(asRecord).map((attribute) => [attribute.id, attribute.system === true ? SYSTEM : attribute.name] as const));

@@ -155,7 +155,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Tempo Capacity Planner, resource planning | 20 | Beta |
 | Git Integration for Jira, commits, branches and pull requests | 6 | Beta, read-only |
 | Inbox for Jira, in-app notifications and reminders | 6 | Beta |
-| Assets, the JSM CMDB (formerly Insight) | 21, with JSM 11.3 | Beta, read-only |
+| Assets, the JSM CMDB (formerly Insight) | 21, with JSM 11.3 | Stable |
 | Refined for Jira Service Management, portal sites and categories | 4 | Beta, read-only |
 | Time to SLA, SLAs and business calendars | 12 | Beta, read-only |
 | Advanced Roadmaps, teams and plans (bundled with Jira Software) | 11.3 | Beta, read-only |
@@ -336,7 +336,7 @@ is left out.
 | Toolset | Tools |
 |---|---|
 | `assets_schemas`: object schemas, their object types, and each type's attributes | `assets_getSchemas`, `assets_getObjectTypes`, `assets_getObjectTypeAttributes` |
-| `assets_objects`: AQL search for objects such as servers, laptops and services, one object with what it references and what references it, and its linked Jira issues and history | `assets_searchObjects`, `assets_getObject`, `assets_getObjectTickets`, `assets_getObjectHistory` |
+| `assets_objects`: AQL search for objects such as servers, laptops and services, one object with what it references and what references it, its linked Jira issues and history, and creating and updating objects | `assets_searchObjects`, `assets_getObject`, `assets_getObjectTickets`, `assets_getObjectHistory`, `assets_createObject`, `assets_updateObject` |
 
 Assets shows each user only the object schemas its roles let them into. People are named by display name, not email
 address. Reading an object with `assets_getObject` doesn't add it to your recently viewed objects, as opening it in
