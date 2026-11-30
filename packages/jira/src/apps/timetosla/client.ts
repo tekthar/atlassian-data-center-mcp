@@ -27,6 +27,8 @@ export function startTimeToSlaRequest<T>(options: AppRequest): CancelablePromise
 
 function messageOf(body: unknown): string {
   if (typeof body === 'string' && body.trim()) return body.trim();
+  // The /sla-configurations routes answer a 400 with a bare list of messages.
+  if (Array.isArray(body) && body.length) return body.map(String).join(' ');
   const record = asRecord(body);
   const errors = Array.isArray(record.errorMessages) ? record.errorMessages.join(' ') : '';
   return String(record.message ?? '') || errors || 'no reason given';

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import { getCalendars } from './calendar-operations.js';
-import { getSlaDefinitions } from './definition-operations.js';
+import { getSlaDefinitions } from './configuration-operations.js';
 import { getIssueSlaHistory } from './history-operations.js';
 import { findIssueSlas, getIssueSlas } from './operations.js';
 import { timeToSlaToolSchemas as schemas } from './schemas.js';
@@ -26,7 +26,7 @@ function registerIssueSlaTools(tools: PolicyRegistrar, context: JiraToolContext)
 
 function registerConfigurationTools(tools: PolicyRegistrar, context: JiraToolContext): void {
   tools.registerTool('tts_getSlaDefinitions', {
-    description: `List the SLA definitions of Time to SLA in the ${context.instanceType}, or get one: each SLA's goal, the statuses, date fields or comments that start, pause and stop its clock, its projects, JQL, business calendar, and when it counts as at risk.`,
+    description: `List the SLA definitions of Time to SLA in the ${context.instanceType}, or get one: each SLA's goals and their business calendars, the date fields, comments or field changes that start, pause, stop and reset its clock, its projects, JQL, and when it counts as at risk.`,
     inputSchema: z.object(schemas.getSlaDefinitions),
   }, async ({ slaId, name }) => respond(() => getSlaDefinitions(slaId, name), 'Error fetching Time to SLA definitions'));
 
