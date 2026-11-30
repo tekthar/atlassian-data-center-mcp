@@ -21,7 +21,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Tempo Capacity Planner](#tempo-capacity-planner), resource planning | Jira | 20 | Beta |
 | [Git Integration for Jira](#git-integration-for-jira), commits, branches and pull requests | Jira | 6 | Beta, read-only |
 | [Inbox for Jira](#inbox-for-jira), in-app notifications and reminders | Jira | 6 | Beta |
-| [Assets](#assets), the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Beta, read-only |
+| [Assets](#assets), the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Stable |
 | [Refined for Jira Service Management](#refined-for-jira-service-management), portal sites and categories | Jira | 4 | Beta, read-only |
 | [Time to SLA](#time-to-sla), SLAs and business calendars | Jira | 12 | Beta, read-only |
 | [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Beta, read-only |
@@ -1210,10 +1210,11 @@ Insight by Riada. Plugin key `com.riadalabs.jira.plugins.insight`. Added after 0
 |---|---|
 | Built from | Assets **21.3.13-REL-0001** (`insight-21.3.13-REL-0001.jar`), the build bundled with Jira Service Management **11.3.13**, read from the JSM 11.3.13 Data Center download |
 | Jira | Jira Service Management 11.3, which bundles it. Assets isn't sold on its own for Data Center any more; the Marketplace's last Insight build for Data Center is 8.11.2, from 2023 |
+| Run against | Assets **21.3.13** on Jira Service Management **11.3.13**, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#assets-live-run) |
 | REST API used | `/rest/assets/1.0`. Assets serves the same routes at `/rest/insight/1.0`, which it marks deprecated |
-| Tools | 7, all read-only: 3 in the toolset `assets_schemas` and 4 in `assets_objects` |
+| Tools | 9: 3 that read in the toolset `assets_schemas`, and 4 that read and 2 that create and update objects in `assets_objects` |
 | Detection | `GET /rest/assets/1.0/objectschema/list` at startup, which lists the object schemas the user may see; only a 404 means Assets isn't there, so a Jira without Jira Service Management doesn't offer the tools. `JIRA_APPS` can name the apps to offer instead |
-| Status | Beta, read-only: the routes were checked against a live Assets 21.3.13 in [#82](https://github.com/tekthar/atlassian-data-center-mcp/issues/82), but the tools haven't been run there yet |
+| Status | Stable: all 9 tools run against a live instance |
 
 **How the tools were built.** The plugin declares four REST modules over the same `com.riadalabs` resources:
 `/rest/assets/1.0`, `/rest/insight/1.0` and two for the service desk portal. `javap` on its Jakarta resources gave 320
@@ -1226,11 +1227,11 @@ routes were checked against the live run in #82 instead. There, `objectschema/li
 | Tool | Request |
 |---|---|
 | `assets_getSchemas` | `GET /objectschema/list` |
-| `assets_getObjectTypes` | `GET /objectschema/{id}/objecttypes/flat?query` |
+| `assets_getObjectTypes` | `GET /objectschema/{id}/objecttypes/flat`. The route's own `query` matched no type on Assets 21.3.13, not even by its whole name, so the tool matches names itself, ignoring case |
 | `assets_getObjectTypeAttributes` | `GET /objecttype/{id}/attributes` |
 | `assets_searchObjects` | `GET /aql/objects?qlQuery&objectSchemaId&page&resultPerPage&includeAttributes=true&includeTypeAttributes=true` |
 | `assets_getObject` | `GET /aql/objects?qlQuery=objectId = {id}` (or `Key = "{key}"`)`&resultPerPage=1&includeAttributes=true&includeTypeAttributes=true`, then `GET /aql/objects?qlQuery=object HAVING outboundReferences(objectId = {id})&resultPerPage=25` |
-| `assets_getObjectTickets` | `GET /aql/objects` to find the object as above, then `GET /objectconnectedtickets/{id}/tickets?limit` |
+| `assets_getObjectTickets` | `GET /aql/objects` to find the object as above, then `GET /objectconnectedtickets/{id}/tickets?limit`, asking for one more than the limit to tell whether there are more |
 | `assets_getObjectHistory` | `GET /aql/objects` to find the object as above, then `GET /object/{id}/history?asc=false&abbreviate=true` |
 
 The answers:
@@ -1253,9 +1254,15 @@ The answers:
   objects unless asked, and at most 50.
 - An object's issues come as `{ tickets, allTicketsQuery }`: each `TicketEntry` has `key`, `title`, `status`, `type`
   and `priority` names, `created`, `updated`, and `reporter`, which `TicketConverter` sets to the reporter's Jira
-  user key, so the tool gives it as `reporterKey`. `allTicketsQuery` is the JQL for all of them.
+  user key, so the tool gives it as `reporterKey`. `allTicketsQuery` is URL-encoded JQL for the unresolved ones,
+  `( Resolution IS EMPTY ) AND ( cf[…] IN ("<label> (<key>)") )`; the tool decodes it and gives it as `unresolvedJql`.
 - History comes as a list of `ObjectHistoryEntry`: the `actor` (a `UserEntry`, given by display name only),
-  `affectedAttribute`, `oldValue`, `newValue` and `created`.
+  `affectedAttribute`, `oldValue`, `newValue`, `created` and `type`, 0 when the object was created, which the tool
+  gives as `event: "created"`, and 2 when an attribute changed.
+- The system attributes, `Key`, `Created` and `Updated`, repeat an object's own key and dates in the instance's
+  display format, so the tools leave them out of its attributes, and mark them `system` in a type's attributes rather
+  than required. A value is given as its `value`, ISO 8601 for dates, rather than its `displayValue`, such as
+  `30/Nov/26`.
 
 **Reading only reads.** `GET /object/{id}`, the obvious way to read one object, calls
 `ObjectHistoryService.storeObject(user, id)` before answering, which records the object in the user's recently viewed
@@ -1266,18 +1273,55 @@ and the object types under it, `ObjectTypeAttributeService.findObjectTypeAttribu
 `ObjectTicketService.findTicketsForObject`, and `ObjectService.findObjectHistory` after a private `loadObject` that
 only loads.
 
+**Creating and changing objects.** `assets_createObject` sends `POST /object/create` and `assets_updateObject`
+`PUT /object/{id}`, each with `{ objectTypeId, attributes: [{ objectTypeAttributeId, objectAttributeValues: [{ value }] }] }`.
+A `PUT` changes only the attributes it names, and an empty value list clears one. Values are strings, and Assets wants
+ids and keys where people use names: a referenced object by key, a person by user key, and a status by its status type
+id, one the attribute allows; Assets 21.3.13 answered 500 to a status name. So the tools take attribute values by name,
+read the type's attributes from `GET /objecttype/{id}/attributes`, look people up by username or user key, and look
+statuses up in `GET /config/statustype`, the global list and the schema's own. They refuse an attribute the type
+doesn't have, naming those it does, and the system attributes. Assets keys its refusals by attribute id,
+`rlabs-insight-attribute-83`, and the tools name the attribute instead. Assets answers a create without the object's
+values, so the tool reads the new object back. The writes are ungated: Assets decides who may change a schema's
+objects with its own roles, which Jira's permission list doesn't report.
+
 **How they were checked.** Unit tests check each tool's request and query, and the schema, object type and attribute
 answers, with attribute types and cardinality named. AQL search is checked a page at a time, with the total and the
 next page, attribute values named from the type attributes, references, users and statuses, and no email address,
 user key or avatar left in. A page over 50 is refused before calling Assets. One object is read by key and by id
 through AQL and never through `GET /object/{id}`, with the objects that reference it, and still answers when that
 second search fails. An object that isn't found, and a value that is neither a key nor an id, are both reported.
-The checks also cover an object's issues with their JQL, its history newest first with who made each change, and the
-403 and 404 messages. Detection is tested with every Jira app installed, with only some of them, and with
+The checks also cover an object's issues with their decoded JQL and whether there are more, its history newest first
+with who made each change and its creation, the system attributes left out and dates as ISO 8601, name matching for
+object types, and the 403 and 404 messages. For the writes they check the attributes, people and statuses sent by id
+and key, the global and schema statuses, clearing with `null`, the refusals before calling Assets, Assets' refusal
+named by attribute, and the read back after a create. Detection is tested with every Jira app installed, with only some of them, and with
 `JIRA_APPS`.
 
-**Not covered yet:** creating, changing and deleting objects, and linking objects to issues; attachments and comments
-on objects; object type and schema configuration, imports and the Assets custom field settings, which are for
+<a id="assets-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against Assets 21.3.13,
+and every tool was called the way an MCP client calls it, on the ITSM sample schema. Objects were created through
+Assets' REST API first: an employee, two servers owned by them, and two business services that reference the servers.
+Three issues were linked to them through the schema's Assets fields, and a server was changed twice for its history.
+
+- **Schemas and types.** The schema was listed with its counts, its 21 object types read, and searched by part of a
+  name. A type's attributes were read with their kinds, references, options and system attributes. An unknown schema
+  and type gave the 404 message.
+- **Objects.** AQL found servers, a critical service, and names by `like`, a page at a time with the next page. One
+  object was read by key in any case and by id, with what it references and what references it. Invalid AQL gave
+  Assets' message, and an unknown key was reported as not found.
+- **Issues and history.** An object's linked issues came back with the JQL for the unresolved ones and whether there
+  are more; an object with none, empty. The history showed each change and the creation, newest first.
+- **Writes.** Servers and a service were created with references, a person by username, a status by name and a date,
+  and read back. A server's status, environment and service date were changed, then the date cleared, and the history
+  showed each change. A missing required name, an unknown attribute, a system attribute, a status the attribute
+  doesn't allow, an unknown status and an unknown select option were each refused with a clear message.
+- **Ordinary user.** An ordinary user saw the schema, which the ITSM sample opens to Jira Service Management users.
+
+Two issues came out of the run: [#119](https://github.com/tekthar/atlassian-data-center-mcp/issues/119), fixed, and
+[#120](https://github.com/tekthar/atlassian-data-center-mcp/issues/120), the create and update tools.
+
+**Not covered yet:** deleting objects, and linking objects to issues, which `jira_updateIssue` does through the
+issue's Assets field; attachments and comments on objects; object type and schema configuration, imports and the Assets custom field settings, which are for
 administrators; and the `/rest/assets_servicedesk/1.0` routes the customer portal uses.
 
 ## Refined for Jira Service Management
