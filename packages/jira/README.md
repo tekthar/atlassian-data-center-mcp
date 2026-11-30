@@ -154,13 +154,13 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Timesheet Tracking, planned work and timers | 9 | Beta, read-only |
 | Tempo Capacity Planner, resource planning | 20 | Beta |
 | Git Integration for Jira, commits, branches and pull requests | 6 | Beta, read-only |
-| Inbox for Jira, in-app notifications and reminders | 6 | Beta |
+| Inbox for Jira, in-app notifications and reminders | 6 | Stable |
 | Assets, the JSM CMDB (formerly Insight) | 21, with JSM 11.3 | Stable |
-| Refined for Jira Service Management, portal sites and categories | 4 | Beta, read-only |
+| Refined for Jira Service Management, portal sites and categories | 4 | Stable, read-only |
 | Time to SLA, SLAs and business calendars | 12 | Stable, read-only |
 | Advanced Roadmaps, teams and plans (bundled with Jira Software) | 11.3 | Stable, read-only |
 | STAGIL Tables and Checklists, tables and checklists on issues | 4 | Stable |
-| Rich Filters for Jira Dashboards, dashboard gadgets | 4 | Beta, read-only |
+| Rich Filters for Jira Dashboards, dashboard gadgets | 4 | Stable, read-only |
 | Gantt Charts for Structure, schedules, baselines and critical path | 5 | Beta, read-only |
 | Email This Issue, customer email on issues | 10 | Beta, read-only |
 | WBS Gantt-Chart for Jira, work breakdown and schedules | 9 | Beta, read-only |

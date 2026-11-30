@@ -119,13 +119,13 @@ Every app's version and status:
 | Timesheet Tracking, planned work and timers | Jira | 9 | Beta, read-only |
 | Tempo Capacity Planner, resource planning | Jira | 20 | Beta |
 | Git Integration for Jira, commits, branches and pull requests | Jira | 6 | Beta, read-only |
-| Inbox for Jira, in-app notifications and reminders | Jira | 6 | Beta |
+| Inbox for Jira, in-app notifications and reminders | Jira | 6 | Stable |
 | Assets, the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Stable |
-| Refined for Jira Service Management, portal sites and categories | Jira | 4 | Beta, read-only |
+| Refined for Jira Service Management, portal sites and categories | Jira | 4 | Stable, read-only |
 | Time to SLA, SLAs and business calendars | Jira | 12 | Stable, read-only |
 | Advanced Roadmaps, teams and plans (bundled with Jira Software) | Jira | 11.3 | Stable, read-only |
 | STAGIL Tables and Checklists, tables and checklists on issues | Jira | 4 | Stable |
-| Rich Filters for Jira Dashboards, dashboard gadgets | Jira | 4 | Beta, read-only |
+| Rich Filters for Jira Dashboards, dashboard gadgets | Jira | 4 | Stable, read-only |
 | Gantt Charts for Structure, schedules, baselines and critical path | Jira | 5 | Beta, read-only |
 | Email This Issue, customer email on issues | Jira | 10 | Beta, read-only |
 | WBS Gantt-Chart for Jira, work breakdown and schedules | Jira | 9 | Beta, read-only |
