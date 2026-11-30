@@ -91,6 +91,9 @@ The tool list holds the everyday tools for issues, comments, transitions and att
 | `jira_runWriteTool` | Runs a found tool that changes Jira. Your client can ask you first, as for any write. |
 | `jira_runCode` | Runs a short JavaScript snippet that combines several read calls and returns only the answer. |
 
+When no tool can do a task, the tool search points the agent to `jira_reportToolGap`, and administrators can ask
+`jira_findAppGaps` which installed apps have no tools. See [Asking for missing tools](#asking-for-missing-tools).
+
 For a question that takes many calls, `jira_runCode` keeps the intermediate results out of the context:
 
 ```js
@@ -127,11 +130,26 @@ the engine, only that run fails.
 | `jira_agile`: boards and sprints, their issues, sprint planning | gateway | `jira_getAgileBoards`, `jira_getBoardIssues`, `jira_getSprintsFromBoard`, `jira_getSprintIssues`, `jira_createSprint`, `jira_updateSprint`, `jira_addIssuesToSprint`, `jira_moveIssuesToBacklog` |
 | `jira_worklog`: read and log work time | gateway | `jira_getWorklog`, `jira_addWorklog` |
 | `jira_remote_links`: add web links to issues and move issues into epics | gateway | `jira_createRemoteIssueLink`, `jira_linkToEpic` |
+| `jira_gaps`: ask for tools that don't exist yet | gateway | `jira_reportToolGap`, `jira_findAppGaps` |
 | `jira_analytics`: issue timelines, SLAs, epic hierarchy, cross-project links, development info in bulk | gateway | `jira_getIssueDates`, `jira_getIssueSla`, `jira_getProjectEpicHierarchy`, `jira_getCrossProjectDependencies`, `jira_getIssuesDevelopmentInfo` |
 | `jira_service_desk`: Jira Service Management desks, queues, request types and requests | off | `jira_getServiceDeskForProject`, `jira_getServiceDeskQueues`, `jira_getQueueIssues`, `jira_getRequestTypes`, `jira_getRequestTypeFields`, `jira_createCustomerRequest` |
 | `jira_service_desk_requests`: work Jira Service Management requests: search them, read SLAs, comment in public or internally, answer approvals, manage participants, take customer transitions, list organizations | off | `jira_searchCustomerRequests`, `jira_getRequestSlas`, `jira_getRequestComments`, `jira_addRequestComment`, `jira_getRequestApprovals`, `jira_answerApproval`, `jira_getRequestParticipants`, `jira_updateRequestParticipants`, `jira_getCustomerTransitions`, `jira_performCustomerTransition`, `jira_getOrganizations` |
 
 The tool search never offers a destructive tool. To use one, turn on its toolset with `TOOLSETS`.
+
+## Asking for missing tools
+
+Agents find the gaps: a task no tool can do, or an app no tool covers. Two tools in `jira_gaps` turn a gap into a link
+to this project's GitHub issue forms, filled in. **Nothing is sent.** The agent gives you the link, and you review the
+issue, add what's missing and submit it from your own GitHub account, or close the tab.
+
+| Tool | What it does |
+|---|---|
+| `jira_reportToolGap` | Drafts an issue for a task: the [app support](https://github.com/tekthar/atlassian-data-center-mcp/issues/new?template=app_support.yml) form when it belongs to a Marketplace app, the [feature request](https://github.com/tekthar/atlassian-data-center-mcp/issues/new?template=feature_request.yml) form otherwise. It fills in the Jira version, and for an administrator the app's installed version. The tool search's description, and its answer when nothing matches, point to it. |
+| `jira_findAppGaps` | Lists the Marketplace apps installed on Jira, whether this server has tools for them and whether they're offered, and a link asking for tools for each app without. It reads Jira's plugin manager, which only administrators may read. Atlassian's own plugins and language packs are left out. |
+
+The issue is public, so the agent is told to describe the task in general terms. The tools also mask the Jira address,
+email addresses and the token in what the agent writes. Read the issue before you submit it all the same.
 
 ## Jira apps
 

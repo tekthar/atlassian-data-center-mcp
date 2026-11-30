@@ -149,6 +149,24 @@ describe('createPolicyRegistrar with the gateway', () => {
     expect(tools[0]).toMatchObject({ access: 'read', inputSchema: { required: ['sprintId'] } });
   });
 
+  it('points to the gap tool when nothing matches, by the way it is reachable', async () => {
+    const describeSearch = (env: Record<string, string>, gapTool?: string) => {
+      const fake = fakeServer();
+      const tools = createPolicyRegistrar(fake.server, catalog, resolveToolPolicy(catalog, env, () => undefined));
+      for (const name of Object.keys(catalog.tools)) tools.registerTool(name, { description: name }, async () => ok(name));
+      tools.registerGatewayTools({ prefix: 'jira', product: 'Jira', gapTool });
+      const description = (fake.registerTool.mock.calls.find(([name]) => name === 'jira_searchTools')![1] as { description: string }).description;
+      return { description, search: fake.callbacks.get('jira_searchTools')! };
+    };
+    const offered = describeSearch({}, 'getSprint');
+    const hint = JSON.parse((await offered.search({ query: 'nothing like it' }, {})).content[0].text).hint;
+
+    expect(offered.description).toContain('run getSprint with jira_runReadTool');
+    expect(hint).toContain('run getSprint with jira_runReadTool: it drafts a GitHub issue');
+    expect(describeSearch({ TOOLSETS: 'default,desk' }, 'getQueue').description).toContain('call getQueue: it drafts');
+    expect(describeSearch({}, 'unknownTool').description).not.toContain('drafts a GitHub issue');
+  });
+
   // A read tool can change something when a setting turns on a write, such as saving a downloaded attachment to
   // disk. Through the gateway it must run as a write, so the client sees readOnlyHint: false and can ask first.
   it('runs a read tool that marks itself as writing through the write tool, never the read-only one', async () => {

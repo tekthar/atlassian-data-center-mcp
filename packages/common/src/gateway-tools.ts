@@ -12,6 +12,10 @@ export interface GatewayToolsOptions {
   toolsets: Readonly<Record<string, ToolsetDefinition>>;
   /** Name of the code tool, when registered, so search results can point to it. */
   codeTool?: string;
+  /** Name of a read tool that drafts an issue asking for a missing tool, which the search points to. */
+  gapTool?: string;
+  /** True when the gap tool is listed directly rather than offered through the gateway. */
+  gapToolListed?: boolean;
 }
 
 const MAX_SEARCH_RESULTS = 20;
@@ -37,20 +41,28 @@ function toolsetOverview(operations: GatewayOperation[], options: GatewayToolsOp
     .join('\n');
 }
 
+/** Where to turn when no tool fits: the gap tool, listed or reached through the gateway, when it is registered. */
+function gapHint(gateway: ToolGateway, { prefix, product, gapTool, gapToolListed }: GatewayToolsOptions): string {
+  if (!gapTool || !(gapToolListed || gateway.get(gapTool))) return '';
+  const how = gapToolListed ? `call ${gapTool}` : `run ${gapTool} with ${prefix}_runReadTool`;
+  return ` If no ${product} tool can do the task, ${how}: it drafts a GitHub issue asking for the tool, as a link for the user to review and submit.`;
+}
+
 function registerSearchTool(server: McpServer, gateway: ToolGateway, options: GatewayToolsOptions): void {
   const { prefix, product } = options;
   const overview = toolsetOverview(gateway.operations(), options);
+  const gap = gapHint(gateway, options);
   server.registerTool(
     `${prefix}_searchTools`,
     {
-      description: `Find more ${product} tools that are not listed directly. Returns each match with its description and inputSchema; run it with ${prefix}_runReadTool (access "read") or ${prefix}_runWriteTool (access "write").${options.codeTool ? ` Read tools can also be called from ${options.codeTool}.` : ''} Toolsets available this way:\n${overview}`,
+      description: `Find more ${product} tools that are not listed directly. Returns each match with its description and inputSchema; run it with ${prefix}_runReadTool (access "read") or ${prefix}_runWriteTool (access "write").${options.codeTool ? ` Read tools can also be called from ${options.codeTool}.` : ''}${gap} Toolsets available this way:\n${overview}`,
       inputSchema: searchSchema,
       annotations: { readOnlyHint: true },
     },
     async ({ query, toolset, limit }) => {
       const found = gateway.search(query, { toolset, limit });
       if (found.length === 0) {
-        return formatToolResponse({ tools: [], hint: `No tool matched "${query}". Try other words or one of these toolsets:\n${overview}` });
+        return formatToolResponse({ tools: [], hint: `No tool matched "${query}". Try other words or one of these toolsets:\n${overview}${gap ? `\n${gap.trim()}` : ''}` });
       }
       return formatToolResponse({ tools: found.map(summarizeOperation) });
     },

@@ -18,6 +18,7 @@ import { startBigPictureAuth } from './bigpicture/client.js';
 import { registerBigPictureReadTools } from './bigpicture/read-tools.js';
 import { registerBigPictureWriteTools } from './bigpicture/write-tools.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
+import { registerGapTools } from './gaps.js';
 import { startDrawioRequest } from './drawio/client.js';
 import { registerDrawioReadTools } from './drawio/read-tools.js';
 import { GANTT_CATALOG } from './gantt/catalog.js';
@@ -98,6 +99,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'xray',
     name: 'Xray',
+    pluginKeys: ['com.xpandit.plugins.xray'],
     catalog: XRAY_CATALOG,
     probe: (timeoutMs) => withTimeout(startXrayRequest('1.0', { method: 'GET', url: '/api/settings/teststatuses' }), timeoutMs),
     register: (tools, context) => {
@@ -108,6 +110,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'scriptrunner',
     name: 'ScriptRunner',
+    pluginKeys: ['com.onresolve.jira.groovy.groovyrunner'],
     catalog: SCRIPTRUNNER_CATALOG,
     // Any signed-in user may read the JQL function docs, unlike most ScriptRunner routes.
     probe: (timeoutMs) => withTimeout(startScriptRunnerRequest('scriptrunner-jira', { method: 'GET', url: '/jqlfunctions/docs' }), timeoutMs),
@@ -119,6 +122,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'drawio',
     name: 'draw.io',
+    pluginKeys: ['com.mxgraph.jira.plugins.drawio'],
     catalog: DRAWIO_CATALOG,
     // Every signed-in user has a list of shape libraries, often empty.
     probe: (timeoutMs) => withTimeout(startDrawioRequest({ method: 'GET', url: '/library/list' }), timeoutMs),
@@ -127,6 +131,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'zephyr',
     name: 'Zephyr',
+    pluginKeys: ['com.kanoah.test-manager'],
     catalog: ZEPHYR_CATALOG,
     probe: (timeoutMs) => withTimeout(startZephyrRequest({ method: 'GET', url: '/healthcheck' }), timeoutMs),
     register: (tools, context) => {
@@ -137,6 +142,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'bigpicture',
     name: 'BigPicture',
+    pluginKeys: ['eu.softwareplant.bigpicture'],
     catalog: BIGPICTURE_CATALOG,
     // BigPicture's API needs its own token, from this route, which any signed-in user may call.
     probe: (timeoutMs) => withTimeout(startBigPictureAuth(), timeoutMs),
@@ -148,6 +154,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'tempo',
     name: 'Tempo Timesheets',
+    pluginKeys: ['is.origo.jira.tempo-plugin'],
     catalog: TEMPO_CATALOG,
     probe: (timeoutMs) => withTimeout(startTempoRequest({ method: 'GET', url: '/period/current' }), timeoutMs),
     register: (tools, context) => {
@@ -158,6 +165,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'jmwe',
     name: 'JMWE',
+    pluginKeys: ['com.innovalog.jmwe.jira-misc-workflow-extensions'],
     catalog: JMWE_CATALOG,
     probe: (timeoutMs) => withTimeout(startJmweRequest({ method: 'GET', url: '/status/picker' }), timeoutMs),
     register: (tools, context) => {
@@ -168,6 +176,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'structure',
     name: 'Structure',
+    pluginKeys: ['com.almworks.jira.structure'],
     catalog: STRUCTURE_CATALOG,
     // Structure's documented structure search; a signed-in user who may use Structure gets a page, often empty.
     probe: (timeoutMs) => withTimeout(startStructureRequest({ method: 'GET', url: '/structure', query: { limit: 1 } }), timeoutMs),
@@ -179,6 +188,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'timesheettracking',
     name: 'Timesheet Tracking',
+    pluginKeys: ['com.tda.timesheet.report'],
     catalog: TIMESHEET_TRACKING_CATALOG,
     // Jira's time tracking settings as the app reads them, for any signed-in user.
     probe: (timeoutMs) => withTimeout(startTimesheetTrackingRequest({ method: 'GET', url: '/reportrestglobal/get-jira-settings' }), timeoutMs),
@@ -187,6 +197,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'zephyressential',
     name: 'Zephyr Essential',
+    pluginKeys: ['com.thed.zephyr.je'],
     catalog: ZEPHYR_ESSENTIAL_CATALOG,
     // The execution statuses, for any signed-in user.
     probe: (timeoutMs) => withTimeout(startZephyrEssentialRequest({ method: 'GET', url: '/util/testExecutionStatus' }), timeoutMs),
@@ -198,6 +209,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'tempoplanner',
     name: 'Tempo Capacity Planner',
+    pluginKeys: ['com.tempoplugin.tempo-planner'],
     catalog: TEMPO_PLANNER_CATALOG,
     // Plans on one day in 1970, which is none: Tempo's planning API answers whenever Capacity Planner or Timesheets serves it.
     probe: (timeoutMs) => withTimeout(startTempoPlannerRequest({
@@ -211,6 +223,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'gitintegration',
     name: 'Git Integration for Jira',
+    pluginKeys: ['com.xiplink.jira.git.jira_git_plugin'],
     catalog: GIT_INTEGRATION_CATALOG,
     // One repository in short form, of those the user may see.
     probe: (timeoutMs) => withTimeout(startGitIntegrationRequest({
@@ -221,6 +234,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'inbox',
     name: 'Inbox for Jira',
+    pluginKeys: ['com.inboxforjira.inbox'],
     catalog: INBOX_CATALOG,
     // The signed-in user's unread count, which changes nothing.
     probe: (timeoutMs) => withTimeout(startInboxRequest({ method: 'GET', url: '/message/count/unread' }), timeoutMs),
@@ -232,6 +246,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'assets',
     name: 'Assets',
+    pluginKeys: ['com.riadalabs.jira.plugins.insight'],
     catalog: ASSETS_CATALOG,
     // The object schemas the user may see. Assets comes with Jira Service Management, so Jira Software alone answers 404.
     probe: (timeoutMs) => withTimeout(startAssetsRequest({ method: 'GET', url: '/objectschema/list' }), timeoutMs),
@@ -243,6 +258,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'refined',
     name: 'Refined for Jira Service Management',
+    pluginKeys: ['com.refinedwiki.jira.servicedesk.refinedtheme'],
     catalog: REFINED_CATALOG,
     // The sites the user may view; Refined answers it to any signed-in user, with an empty list if none.
     probe: (timeoutMs) => withTimeout(startRefinedRequest({ method: 'GET', url: '/site' }), timeoutMs),
@@ -251,6 +267,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'timetosla',
     name: 'Time to SLA',
+    pluginKeys: ['plugin.tts'],
     catalog: TIME_TO_SLA_CATALOG,
     // The Time to SLA field of an issue that can't exist: the app answers 200 with success false before any permission check.
     probe: (timeoutMs) => withTimeout(startTimeToSlaRequest({
@@ -261,6 +278,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'roadmaps',
     name: 'Advanced Roadmaps',
+    pluginKeys: ['com.radiantminds.roadmaps-jira', 'com.atlassian.jpo', 'com.atlassian.teams'],
     catalog: ROADMAPS_CATALOG,
     // The teams API's heartbeat, which answers any signed-in user; reading teams needs the shared team management permission.
     probe: (timeoutMs) => withTimeout(startRoadmapsRequest({ method: 'GET', url: '/heartbeat' }), timeoutMs),
@@ -269,6 +287,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'stagil',
     name: 'STAGIL Tables and Checklists',
+    pluginKeys: ['de.stagil.jira.stagil-table-field'],
     catalog: STAGIL_CATALOG,
     // STAGIL's own list of its table fields and their configurations, which answers any signed-in user while the app is licensed.
     probe: (timeoutMs) => withTimeout(startStagilRequest({ method: 'GET', url: '/tableNavigator' }), timeoutMs),
@@ -280,6 +299,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'richfilters',
     name: 'Rich Filters for Jira Dashboards',
+    pluginKeys: ['com.qotilabs.jira.rich-filters-plugin'],
     catalog: RICH_FILTERS_CATALOG,
     // The app's license status, which any signed-in user may read and which changes nothing.
     probe: (timeoutMs) => withTimeout(startRichFiltersRequest({ method: 'GET', url: '/rich-filters/license-status' }), timeoutMs),
@@ -288,6 +308,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'gantt',
     name: 'Gantt Charts for Structure',
+    pluginKeys: ['com.almworks.structure.gantt'],
     catalog: GANTT_CATALOG,
     // Charts by a name no chart is expected to have: Gantt answers [] to any signed-in user while it is licensed, and 403 when not.
     probe: (timeoutMs) => withTimeout(startGanttRequest({ method: 'GET', url: '/gantt/', query: { name: 'mcp-detection' } }), timeoutMs),
@@ -296,6 +317,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'jeti',
     name: 'Email This Issue',
+    pluginKeys: ['com.metainf.jira.plugin.emailissue'],
     catalog: JETI_CATALOG,
     // Validates an empty JQL, which answers "true" to any signed-in user and does nothing else, licensed or not.
     probe: (timeoutMs) => withTimeout(startJetiRequest({ method: 'GET', url: '/validate/jql' }), timeoutMs),
@@ -304,6 +326,7 @@ export const JIRA_APPS: JiraApp[] = [
   {
     id: 'wbsgantt',
     name: 'WBS Gantt-Chart for Jira',
+    pluginKeys: ['jp.ricksoft.plugins.wbsgantt-for-jira'],
     catalog: WBS_GANTT_CATALOG,
     // Jira's statuses as WBS Gantt-Chart lists them: any signed-in user may read them, and it changes nothing.
     probe: (timeoutMs) => withTimeout(startWbsGanttRequest({ method: 'GET', url: '/status' }), timeoutMs),
@@ -318,6 +341,8 @@ export function detectJiraApps(policy: ToolPolicy, options: AppDetectionOptions 
   return detectApps(JIRA_APPS, JIRA_APPS_ENV_VAR, policy, options);
 }
 
+/** Registers the tools of `apps`, and the gap tools, which know every app. */
 export function registerJiraAppTools(tools: PolicyRegistrar, context: JiraToolContext, apps: JiraApp[]): void {
   registerApps(tools, context, apps);
+  registerGapTools(tools, context, { known: JIRA_APPS, offered: apps.map((app) => app.id) });
 }

@@ -26,6 +26,7 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
   {
     id: 'drawio',
     name: 'draw.io',
+    pluginKeys: ['com.mxgraph.confluence.plugins.diagramly'],
     catalog: DRAWIO_CATALOG,
     // The diagram editor reads this for every user; administrators get more of it.
     probe: (timeoutMs) => withTimeout(startDrawioRequest({ method: 'GET', url: '/config' }), timeoutMs),
@@ -34,6 +35,7 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
   {
     id: 'gliffy',
     name: 'Gliffy',
+    pluginKeys: ['com.gliffy.integration.confluence'],
     catalog: GLIFFY_CATALOG,
     // Lists Gliffy's file converters for any signed-in user.
     probe: (timeoutMs) => withTimeout(startGliffyRequest({ method: 'GET', url: '/transform/config' }), timeoutMs),
