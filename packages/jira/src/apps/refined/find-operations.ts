@@ -23,7 +23,7 @@ export interface PortalSearch {
 const SMART_SEARCH_LIMIT = 50;
 
 async function searchRequestTypes({ requestType, requestTypeId, limit = DEFAULT_REQUEST_TYPES }: PortalSearch) {
-  const found = asRecord(await callRefined({
+  const found: unknown = await callRefined({
     method: 'GET',
     url: '/search/request-types',
     query: withoutEmpty({
@@ -32,9 +32,11 @@ async function searchRequestTypes({ requestType, requestTypeId, limit = DEFAULT_
       maxPlainSearch: Math.min(limit, MAX_REQUEST_TYPES),
       maxSmartSearch: Math.min(limit, SMART_SEARCH_LIMIT),
     }),
-  }, 'Refined\'s request type search'));
+  }, 'Refined\'s request type search');
+  // Refined 4 answers a bare list of { searchScore, requestType }; older builds wrapped it in { result }.
+  const hits = Array.isArray(found) ? found : asArray(asRecord(found).result);
   const byId = new Map<string, Record<string, unknown>>();
-  for (const hit of asArray(found.result)) {
+  for (const hit of hits) {
     const type = asRecord(asRecord(hit).requestType);
     if (!byId.has(String(type.id))) byId.set(String(type.id), type);
   }

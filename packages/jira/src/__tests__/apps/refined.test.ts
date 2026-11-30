@@ -207,3 +207,29 @@ describe('Refined for JSM tools', () => {
     expect(refused.error).toContain('Refined refused this (401)');
   });
 });
+
+describe('Refined live answers', () => {
+  beforeEach(() => jest.resetAllMocks());
+
+  it('reads the request type search answered as a bare list, as Refined 4 answers it', async () => {
+    routeRequests({
+      [`GET ${BASE}/search/request-types`]: [{ searchScore: 0.95, requestType: { id: 8, portalId: 1, portalName: 'IT Help', requestTypeName: 'Desktop/Laptop support', groups: [{ id: 2, name: 'Computers' }] } }],
+      [`GET ${BASE}/structure/full`]: [],
+    });
+
+    const result = await setup().callJson('refined_findInPortal', { requestType: 'laptop' });
+
+    expect(result.data.requestTypes).toEqual([expect.objectContaining({ id: '8', name: 'Desktop/Laptop support', serviceDesk: 'IT Help', groups: ['Computers'] })]);
+  });
+
+  it("explains Refined's 500 for a portal the user may not view as a refusal", async () => {
+    routeRequests({
+      [`GET ${BASE}/search/request-types`]: Object.assign(new Error('Server Error'), { status: 500, body: { message: 'You do not have permission to view this Portal.', 'status-code': 500 } }),
+      [`GET ${BASE}/structure/full`]: [],
+    });
+
+    const result = await setup().callJson('refined_findInPortal', { requestType: 'laptop' });
+
+    expect(result.error).toBe('Refined refused this: You do not have permission to view this Portal. It shows each person the sites, categories and request types they may view.');
+  });
+});
