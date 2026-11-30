@@ -24,7 +24,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Assets](#assets), the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Stable |
 | [Refined for Jira Service Management](#refined-for-jira-service-management), portal sites and categories | Jira | 4 | Beta, read-only |
 | [Time to SLA](#time-to-sla), SLAs and business calendars | Jira | 12 | Stable, read-only |
-| [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Beta, read-only |
+| [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Stable, read-only |
 | [STAGIL Tables and Checklists](#stagil-tables-and-checklists), tables and checklists on issues | Jira | 4 | Beta |
 | [Rich Filters for Jira Dashboards](#rich-filters-for-jira-dashboards), dashboard gadgets | Jira | 4 | Beta, read-only |
 | [Gantt Charts for Structure](#gantt-charts-for-structure), schedules, baselines and critical path | Jira | 5 | Beta, read-only |
@@ -1514,9 +1514,10 @@ Center instance has it. It was added after 0.48.0 from [#86](https://github.com/
 | Built from | The plugins bundled with Jira Software **11.3.13** (`atlassian-jira-software-11.3.13.tar.gz`): `portfolio-plugin-11.3.13.jar`, `team-management-plugin-11.3.13.jar` and `jira-portfolio-11.3.13.jar` |
 | Jira | Jira Software 11.3. The public APIs are older, so earlier 10.x and 11.x releases are likely to work, but they weren't checked |
 | REST API used | `/rest/teams-api/1.0` and `/rest/jpo-api/1.0`, the app's public APIs, which Atlassian's knowledge base points to for teams; and one read of `/rest/jpo/1.0`, the app's own API, for a plan's issue sources |
+| Run against | Advanced Roadmaps bundled with Jira Software Data Center **11.3.13**, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#advanced-roadmaps-live-run) |
 | Tools | 6, all read-only, in the toolsets `roadmaps_teams` and `roadmaps_plans` |
 | Detection | `GET /rest/teams-api/1.0/heartbeat` at startup. It answers any signed-in user, so only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
-| Status | Beta, read-only: not yet run against a live Jira Software instance |
+| Status | Stable, read-only: all 6 tools run against a live instance |
 
 **How the tools were built.** The plugin declares three REST modules: `teams-api` and `jpo-api` (both 1.0), and
 `jpo` 1.0, which its pages use. Running `javap` on the Jakarta resources gave the public routes. Every public
@@ -1602,8 +1603,32 @@ The answers:
 - A plan whose sources can't be read.
 - A missing plan.
 - The hierarchy from the top with issue type names, and without names when Jira refuses.
+- The plans list's 500 for a page past the last read as an empty page, for a page and a search; an error passed on with
+  its message and not its stack trace; a person found by username when the people list gives user keys only; and a
+  plan's board, project and filter named from Jira.
 
 Detection is tested with the other apps.
+
+<a id="advanced-roadmaps-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against the
+Advanced Roadmaps bundled with Jira Software 11.3.13, and every tool was called the way an MCP client calls it. A shared
+team was created through `/rest/teams-api/1.0` with three members, one a Jira user with an availability change and an
+absence, one a person with no Jira user, and a plan from a scrum board through the plan pages.
+
+- **Teams.** Teams were listed a page at a time and found by part of a name; a team gave its members' hours, the
+  availability change and the current weekly hours. An unknown team gave the 404 message.
+- **People.** You, a username, a user key and a person id each gave the person's absences and teams; a user in no team
+  and an unknown person were reported.
+- **Plans.** Plans were listed and searched, a page past the last gave an empty page, and the plan gave its board by
+  name and its team count. The issue hierarchy was read with its issue types.
+- **Ordinary user.** An ordinary user read the teams, people, plans and hierarchy; a board they can't see was left
+  unnamed.
+
+Four things came out of the run and were fixed in
+[#124](https://github.com/tekthar/atlassian-data-center-mcp/issues/124). The plans list answers 500, "Error trying to
+find Plans", for a page past the last, the first one too while there are no plans, so the tools read that 500 as an
+empty page. Errors came with the whole Java exception, about 75 KB, and are now its type and message. The people list
+gives a Jira user by user key only, so a username is looked up first. A plan's sources came as bare ids on 11.3, and are
+now named from Jira.
 
 **Not covered yet:**
 - the teams in a plan and their plan-specific velocity, capacity and sprints, which only the app's own `POST`
