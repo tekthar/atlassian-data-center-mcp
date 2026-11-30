@@ -57,6 +57,14 @@ describe('issue form links', () => {
     expect(titleFrom('Short task\nmore')).toBe('Short task');
     expect(titleFrom('word '.repeat(30), 30)).toBe('word word word word word…');
   });
+
+  it('masks addresses in linear time, however many + or dots the text has', () => {
+    const noise = '+'.repeat(50_000) + '.'.repeat(50_000);
+    const started = Date.now();
+
+    expect(forPublicIssue(`${noise} mail a.b+c@example.co.uk`)).toBe(`${noise} mail <email>`);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
 });
 
 describe('installed apps', () => {

@@ -63,7 +63,8 @@ export function featureIssueUrl({ title, server, problem, today, proposal }: Fea
   return issueFormUrl('feature_request.yml', { title, server, problem, today, proposal });
 }
 
-const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+/** An email address, each part bounded by the lengths addresses allow, so a long run of `+` or dots can't make it slow. */
+const EMAIL = /[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,8}/g;
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Text for a public issue: the instance's address, email addresses and registered secrets masked. */
