@@ -20,13 +20,13 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Zephyr Essential](#zephyr-essential), test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 | [Tempo Capacity Planner](#tempo-capacity-planner), resource planning | Jira | 20 | Beta |
 | [Git Integration for Jira](#git-integration-for-jira), commits, branches and pull requests | Jira | 6 | Beta, read-only |
-| [Inbox for Jira](#inbox-for-jira), in-app notifications and reminders | Jira | 6 | Beta |
+| [Inbox for Jira](#inbox-for-jira), in-app notifications and reminders | Jira | 6 | Stable |
 | [Assets](#assets), the JSM CMDB (formerly Insight) | Jira | 21, with JSM 11.3 | Stable |
-| [Refined for Jira Service Management](#refined-for-jira-service-management), portal sites and categories | Jira | 4 | Beta, read-only |
+| [Refined for Jira Service Management](#refined-for-jira-service-management), portal sites and categories | Jira | 4 | Stable, read-only |
 | [Time to SLA](#time-to-sla), SLAs and business calendars | Jira | 12 | Stable, read-only |
 | [Advanced Roadmaps](#advanced-roadmaps), teams and plans (bundled with Jira Software) | Jira | 11.3 | Stable, read-only |
 | [STAGIL Tables and Checklists](#stagil-tables-and-checklists), tables and checklists on issues | Jira | 4 | Stable |
-| [Rich Filters for Jira Dashboards](#rich-filters-for-jira-dashboards), dashboard gadgets | Jira | 4 | Beta, read-only |
+| [Rich Filters for Jira Dashboards](#rich-filters-for-jira-dashboards), dashboard gadgets | Jira | 4 | Stable, read-only |
 | [Gantt Charts for Structure](#gantt-charts-for-structure), schedules, baselines and critical path | Jira | 5 | Beta, read-only |
 | [Email This Issue](#email-this-issue), customer email on issues | Jira | 10 | Beta, read-only |
 | [WBS Gantt-Chart for Jira](#wbs-gantt-chart-for-jira), work breakdown and schedules | Jira | 9 | Beta, read-only |
@@ -1158,7 +1158,8 @@ Inbox for Jira by Rixter, Marketplace key `com.inboxforjira.inbox`, an in-app no
 | REST API used | `/rest/inbox/1.0`, the one Inbox's own menu calls; Rixter doesn't publish it |
 | Tools | 7 in the toolset `inbox_messages`: 3 read, 4 write |
 | Detection | `GET /rest/inbox/1.0/message/count/unread` at startup, which answers the user's unread count and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
-| Status | Beta: not yet run against a live Inbox instance |
+| Run against | Inbox for Jira **6.1.1** on Jira Software Data Center **11.3.13**, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#inbox-live-run) |
+| Status | Stable: all 7 tools run against a live instance |
 
 **How the tools were built.** `javap` on the plugin's five Jakarta REST resources gave 21 routes, more than the 14 in
 #90. Among them is the list the issue was looking for: `GET /message/list/{page}`, which Inbox's menu calls. The
@@ -1196,6 +1197,19 @@ What the bytecode shows, and the tools follow:
 **How they were checked.** Unit tests check each tool's request, the plain text of the cards, `markedAllRead` under
 both settings, the refused combinations of `inbox_markRead` and `inbox_setReminder`, a reminder in a while and at a
 time, an empty reminder answer, and the 403 message. Detection is tested with Inbox installed and not.
+
+<a id="inbox-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against Inbox 6.1.1, and
+every tool was called the way an MCP client calls it, with a notification that another user's change to an issue put in
+the administrator's inbox.
+
+- The unread count, the inbox, which marks everything read as opening it does, and an issue's messages were read.
+- A message was marked unread and the count went back to 1; marking all read brought it to 0.
+- A reminder was set in 2 hours with a note, and another for a date and time with its offset; both were read back
+  with their due time in UTC, one deleted, and an issue without one answered none. A reminder with neither `in` nor
+  `at` was refused before calling Inbox.
+- An ordinary user read their own count and reminders.
+
+No bug came out of the run.
 
 **Not covered yet:** starring messages, deleting messages, and voting on or watching an issue from a message. How
 Inbox serializes a stored reminder, a Jira Active Objects entity, needs a live run.
@@ -1338,7 +1352,8 @@ structure rather than JSM's portal groups.
 | REST API used | `/rest/refinedtheme-jsd/1.0`, the API Refined's own portal and admin pages use; Refined doesn't publish it |
 | Tools | 4, all read-only, in the toolset `refined_portal` |
 | Detection | `GET /rest/refinedtheme-jsd/1.0/site` at startup, which lists the sites the user may view; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
-| Status | Beta, read-only: not yet run against a live Refined instance |
+| Run against | Refined for JSM **4.0.13** on Jira Service Management **11.3.13**, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#refined-live-run) |
+| Status | Stable, read-only: all 4 tools run against a live instance |
 
 **How the tools were built.** The plugin declares one REST module, `/rest/refinedtheme-jsd/1.0`. `javap` on its Jakarta
 resources gave 155 routes, most of them for themes, layouts, images and settings. None carries a resource filter, so
@@ -1385,6 +1400,20 @@ administrators, or any other route that changes anything.
 - the 404 and 401 messages.
 
 Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+<a id="refined-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against Refined 4.0.13,
+and every tool was called the way an MCP client calls it, on the Help Center site with a service desk and two
+categories made through Refined's API.
+
+- The site was listed and read with its service desk, by key and by name; an unknown site was reported with the sites
+  there are. Refined lists a category only once it holds something, so the two empty categories were not listed.
+- Request types were found by words ("laptop", "new account") and by id, each with its service desk, groups and where
+  the portal shows it; words that match nothing gave none. Places were found by service desk id and by name.
+- An ordinary user saw the site, and Refined refused the request type search for a portal they may not view.
+
+[#128](https://github.com/tekthar/atlassian-data-center-mcp/issues/128) came out of the run and was fixed: Refined 4
+answers the request type search with a bare list, which the tool read as no results, and refuses a portal the user may
+not view with a 500, which the tool now explains as a refusal.
 
 **Not covered yet:** what customers see on a site's pages (layouts, announcements, recommended links), Refined's
 request lists, and changing sites, categories, themes or layouts, which is an administrator's design work.
@@ -1729,7 +1758,8 @@ Rich Filters for Jira Dashboards by Qotilabs, Marketplace key `com.qotilabs.jira
 | REST API used | `/rest/qoti-rich-filters/1.0`, the one the app's own pages and gadgets call; Qotilabs doesn't publish it |
 | Tools | 4, all read-only, in the toolset `richfilters_dashboards` |
 | Detection | `GET /rest/qoti-rich-filters/1.0/rich-filters/license-status` at startup, which answered `200 {"valid": true}` to a personal access token in #89 and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
-| Status | Beta, read-only: not yet run against a live Rich Filters instance |
+| Run against | Rich Filters **4.1.0-jira11** on Jira Software Data Center **11.3.13**, on 2026-11-30, as a Jira administrator and as an ordinary user, each with a personal access token. See [Live run](#rich-filters-live-run) |
+| Status | Stable, read-only: all 4 tools run against a live instance |
 
 **How the tools were built.** The REST module isn't in `atlassian-plugin.xml` but in `dynamic/modules/rest-jira11.xml`,
 over the packages `com.qoti.rf.web.rest.resource` and `com.qoti.rf.fieldindexer.reindex.web`. `javap` on their Jakarta
@@ -1774,6 +1804,17 @@ gadget shows from a gadget's preferences.
 - a valid and an invalid JQL clause;
 - the 404 message;
 - the page-size limit.
+
+<a id="rich-filters-live-run"></a>**Live run (2026-11-30).** The bundled server was started over stdio against Rich
+Filters 4.1.0-jira11, and every tool was called the way an MCP client calls it, on a rich filter made from a saved
+filter through the app's own page. Its dynamic, static and smart filters were not configured on the test instance.
+
+- The rich filter was found with and without a name, and read with its saved filter's JQL and owner; its dashboards
+  were listed, none yet. An unknown id gave the 404 message.
+- A JQL clause was checked as valid, and a broken one answered with Jira's own error.
+- An ordinary user found no rich filters, as the test filter is private, and the private filter gave the 404 message.
+
+No bug came out of the run.
 
 ## Gantt Charts for Structure
 

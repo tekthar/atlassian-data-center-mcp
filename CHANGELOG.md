@@ -7,6 +7,9 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Bug fixes
 
+* **jira:** `refined_findInPortal` never found a request type: Refined 4 answers the search with a bare list. It also
+  explains Refined's 500 for a portal the user may not view as a refusal
+  ([#128](https://github.com/tekthar/atlassian-data-center-mcp/issues/128)).
 * **jira:** STAGIL select cells couldn't be set: STAGIL 4.0.13 takes option names only as a list. They are sent as a
   list, matched to the column's options in any case, and an unknown option is refused with the options there are; a
   table whose checklist is switched off is explained
@@ -82,6 +85,9 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Documentation
 
+* Refined for Jira Service Management, Rich Filters for Jira Dashboards and Inbox for Jira are **Stable**: their tools
+  were run against Refined 4.0.13, Rich Filters 4.1.0-jira11 and Inbox 6.1.1 on Jira 11.3.13. See
+  [Supported apps](docs/supported-apps.md#refined-for-jira-service-management).
 * STAGIL Tables and Checklists is **Stable**: its 8 tools were run against STAGIL 4.0.13 on Jira 11.3.13. See
   [Supported apps](docs/supported-apps.md#stagil-tables-and-checklists).
 * Advanced Roadmaps is **Stable**: its 6 tools were run against the Advanced Roadmaps bundled with Jira Software
