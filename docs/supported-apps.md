@@ -31,6 +31,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Email This Issue](#email-this-issue), customer email on issues | Jira | 10 | Beta, read-only |
 | [WBS Gantt-Chart for Jira](#wbs-gantt-chart-for-jira), work breakdown and schedules | Jira | 9 | Beta, read-only |
 | [BigTemplate](#bigtemplate), BigPicture's export templates | Jira | 8 | Beta, read-only |
+| [BigGantt](#biggantt), BigPicture's Gantt module | Jira | 8 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2139,6 +2140,66 @@ with only some of them, and with `JIRA_APPS`.
 **Not covered yet:** the template files themselves (`GET .../{templateId}/file` answers the Word or Excel file), the
 templates a scope leaves out (`/excluded`), and everything that changes templates or exports a document.
 
+## BigGantt
+
+BigGantt by Appfire, formerly SoftwarePlant, Marketplace key `eu.softwareplant.biggantt`: BigPicture's Gantt module
+sold on its own. Added on 2026-12-01; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | BigGantt **8.70.11.6** for Data Center (Marketplace build 10020005815, released 2026-10-28), for Jira 11.0 to 11.3.14, the same version as BigPicture 8.70.11.6 |
+| REST API used | `/rest/softwareplant-biggantt/1.0/public`, BigPicture's public API, which BigGantt serves from BigPicture's own code; `GET /system/auth` for BigGantt's token and `GET /extplatform` for its id for Jira |
+| Tools | 6, all read-only, in the toolset `biggantt_schedules` |
+| Detection | `GET /rest/softwareplant-biggantt/1.0/system/auth` at startup, the token the other calls need, which any signed-in user may ask for; only a 404 means BigGantt isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live BigGantt instance |
+
+**How the tools were built.** BigGantt's jar is BigPicture's: the same `com.softwareplant` packages behind two REST
+modules, `/rest/softwareplant-biggantt/1.0` and its alias `/rest/biggantt/1.0`, and the same
+`JiraServerJwtAuthorizationResourceFilterV2` on every resource. `javap` on its `publicapi` resources gives the same 68
+routes as BigPicture 8.70.11.6's public API, route for route. So the tools are BigPicture's own reads (`PpmReads`,
+`TaskKeys` and the box issue reads), made against BigGantt's base path with BigGantt's own token, which the shared
+SoftwarePlant client keeps apart from BigPicture's.
+
+| Tool | Request |
+|---|---|
+| `biggantt_getBoxHierarchy` | `GET /public/ppm/box/box-hierarchy` |
+| `biggantt_getBox` | `GET /public/ppm/box/boxes/{boxId}` |
+| `biggantt_getBoxSchedule` | `POST /public/ppm/boxarea/task/scope`, then `POST /public/ppm/task/core/task/field/bulk` for a page of its tasks, with Key, Summary, Start Date and End Date unless other fields are named |
+| `biggantt_getIssuesScheduledBetween` | `GET /public/ppm/boxarea/tasks/date-range?startDate&endDate`, then the same bulk field read for a page of the task keys it answers |
+| `biggantt_getIssueFields` | Jira's issue id and `GET /extplatform`, then `GET /public/ppm/task/core/task/{taskKey}/field?fieldNames` |
+| `biggantt_getAvailableFields` | `GET /public/ppm/task/fields/available` |
+
+The answers:
+- **Scheduling fields.** `SchedulingTaskFieldDefinitions` names the fields a Gantt chart draws, among them Start Date,
+  End Date, Scheduling Mode, Duration Working Days, Overdue (Start Date), Overdue (End Date), Baseline Start Date
+  Discrepancy and Baseline End Date Discrepancy. The schedule tools read Key, Summary, Start Date and End Date by
+  default; whether an issue is overdue, or how far it moved from the baseline, is a field to name.
+- **Issues in a date range.** `TaskQueryServer.taskQuery` checks the dates, then asks the box scope reader for the Jira
+  tasks under the root box whose Start Date and End Date fall in the range, and answers their ext platform task keys
+  as `{ ids }`. The bulk field read takes those keys as they are.
+- As with BigPicture, every answer comes wrapped in `cargo`, which the client unwraps, and an unknown box answers 410,
+  told as not found.
+
+**Reading only reads.** The tools call GET routes and the two POSTs BigPicture's tools already read with
+(`task/scope` and `field/bulk`). `javap -c` on `TaskQueryServer` shows the date-range query validates its dates and
+reads the scope with `BoxScopeTaskReadComponent.queryTasks`.
+
+**How they were checked.** Unit tests check:
+- BigGantt's own token, fetched once from its `/system/auth` and sent with each call, never BigPicture's;
+- a new token and one retry after a 401;
+- the box hierarchy and a box, unwrapped from `cargo`;
+- a box's issues with their schedule by default, and with other fields named;
+- the issues in a date range, a page at a time by task key; an empty range; and a range that ends before it starts,
+  refused before calling;
+- an issue's fields by the task key BigGantt takes, with BigGantt's own id for Jira, and an issue no box plans;
+- the available fields and the 404 message.
+
+BigPicture's tests pass unchanged on the shared code. Detection is tested with every Jira app installed, with only
+some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** dependencies between tasks and the critical path, which BigGantt's own pages read through internal
+Gantt routes outside the public API; changing dates; and the date-range query for BigPicture, which serves it too.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -2491,6 +2552,17 @@ Apps are added in this order, each step in its own release-ready change.
        dependencies, the working calendar, and the link types the chart uses
      - [ ] Read: WBS Gantt boards, which no REST route lists
      - [ ] Write: change dates and progress, and add and remove dependencies
+   - **BigGantt** (`eu.softwareplant.biggantt`), by Appfire, formerly SoftwarePlant, chosen on 2026-12-01. It was the
+     next most installed Data Center app for Jira not yet supported (5,431), passed over on 2026-11-30 only because
+     SoftwarePlant's JWT filter refused a personal access token. The BigPicture fix for
+     [#114](https://github.com/tekthar/atlassian-data-center-mcp/issues/114) and the shared SoftwarePlant client now get
+     each app its own token. BigGantt turned out to serve BigPicture's whole public API from BigPicture's own code, so its
+     tools are BigPicture's reads made against BigGantt. Agents are asked what a plan has scheduled and when, and what
+     slipped from the baseline.
+     - [x] Read: boxes, the issues a box plans with their dates, the issues scheduled in a date range, and an issue's
+       Gantt fields
+     - [ ] Read: dependencies and the critical path, which only internal Gantt routes serve
+     - [ ] Write: change dates, as BigPicture's field write does (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

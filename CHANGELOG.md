@@ -119,6 +119,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** BigGantt, BigPicture's Gantt module sold on its own, the next popular Data Center app, read-only for now:
+  * `biggantt_getBoxHierarchy` and `biggantt_getBox` read the plan's boxes with their dates;
+  * `biggantt_getBoxSchedule` lists the issues a box plans with their start and end dates, or other fields such as how far they moved from the baseline;
+  * `biggantt_getIssuesScheduledBetween` finds the issues scheduled in a date range, across all boxes;
+  * `biggantt_getIssueFields` and `biggantt_getAvailableFields` read an issue's Gantt fields and list them.
+
+  BigGantt serves BigPicture's public API from BigPicture's own code, so these are BigPicture's reads made against BigGantt, with its own token. See [Supported apps](docs/supported-apps.md#biggantt).
 * **jira:** BigTemplate, BigPicture's document export templates, read-only for now ([#88](https://github.com/tekthar/atlassian-data-center-mcp/issues/88)):
   * `bigtemplate_getTemplates` lists the Word, Excel, MS Project and CSV templates for every project and program, one Jira project or one program box, with the BigPicture module each exports and whether it is turned on;
   * `bigtemplate_getTemplate` reads one;

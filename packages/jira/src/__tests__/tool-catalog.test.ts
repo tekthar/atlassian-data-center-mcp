@@ -13,6 +13,7 @@ import { GANTT_CATALOG } from '../apps/gantt/catalog.js';
 import { JETI_CATALOG } from '../apps/jeti/catalog.js';
 import { WBS_GANTT_CATALOG } from '../apps/wbsgantt/catalog.js';
 import { BIGTEMPLATE_CATALOG } from '../apps/bigtemplate/catalog.js';
+import { BIGGANTT_CATALOG } from '../apps/biggantt/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -199,6 +200,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Email This Issue', JETI_CATALOG, 'jeti_emails', 'jeti_getIssueEmails'],
     ['WBS Gantt-Chart for Jira', WBS_GANTT_CATALOG, 'wbsgantt_schedules', 'wbsgantt_getSchedule'],
     ['BigTemplate', BIGTEMPLATE_CATALOG, 'bigtemplate_templates', 'bigtemplate_getTemplates'],
+    ['BigGantt', BIGGANTT_CATALOG, 'biggantt_schedules', 'biggantt_getBoxSchedule'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 
