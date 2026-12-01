@@ -17,6 +17,9 @@ import { BIGPICTURE_CATALOG } from './bigpicture/catalog.js';
 import { startBigPictureAuth } from './bigpicture/client.js';
 import { registerBigPictureReadTools } from './bigpicture/read-tools.js';
 import { registerBigPictureWriteTools } from './bigpicture/write-tools.js';
+import { BIGTEMPLATE_CATALOG } from './bigtemplate/catalog.js';
+import { startBigTemplateAuth } from './bigtemplate/client.js';
+import { registerBigTemplateReadTools } from './bigtemplate/read-tools.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
 import { registerGapTools } from './gaps.js';
 import { startDrawioRequest } from './drawio/client.js';
@@ -331,6 +334,15 @@ export const JIRA_APPS: JiraApp[] = [
     // Jira's statuses as WBS Gantt-Chart lists them: any signed-in user may read them, and it changes nothing.
     probe: (timeoutMs) => withTimeout(startWbsGanttRequest({ method: 'GET', url: '/status' }), timeoutMs),
     register: registerWbsGanttReadTools,
+  },
+  {
+    id: 'bigtemplate',
+    name: 'BigTemplate',
+    catalog: BIGTEMPLATE_CATALOG,
+    pluginKeys: ['softwareplant.bigtemplate'],
+    // BigTemplate's token for the signed-in user, which every other call needs; any signed-in user may ask for it.
+    probe: (timeoutMs) => withTimeout(startBigTemplateAuth(), timeoutMs),
+    register: registerBigTemplateReadTools,
   },
 ];
 

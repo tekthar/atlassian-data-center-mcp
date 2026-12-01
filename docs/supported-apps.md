@@ -30,6 +30,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Gantt Charts for Structure](#gantt-charts-for-structure), schedules, baselines and critical path | Jira | 5 | Beta, read-only |
 | [Email This Issue](#email-this-issue), customer email on issues | Jira | 10 | Beta, read-only |
 | [WBS Gantt-Chart for Jira](#wbs-gantt-chart-for-jira), work breakdown and schedules | Jira | 9 | Beta, read-only |
+| [BigTemplate](#bigtemplate), BigPicture's export templates | Jira | 8 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2069,6 +2070,75 @@ Detection is tested with every Jira app installed, with only some of them, and w
 boards, which no REST route does (a board's id is in its address); ticket templates; resources; and the Microsoft
 Project and Excel exports.
 
+## BigTemplate
+
+BigTemplate by Appfire, formerly SoftwarePlant, Marketplace key `softwareplant.bigtemplate`, BigPicture's template
+companion. Added for [#88](https://github.com/tekthar/atlassian-data-center-mcp/issues/88), from the team's live testing.
+
+| | |
+|---|---|
+| Built from | BigTemplate **8.70.11.6** for Data Center (Marketplace build 100104264, released 2026-10-28), for Jira 11.0 to 11.3, the same build as BigPicture 8.70.11.6 |
+| REST API used | `/rest/softwareplant-bigtemplate/1.0/app/bigtemplate`, the one BigTemplate's own pages use; none of it is in a public package, and Appfire doesn't document it |
+| Tools | 3, all read-only, in the toolset `bigtemplate_templates` |
+| Detection | `GET /rest/softwareplant-bigtemplate/1.0/system/auth` at startup, the token every other call needs, which any signed-in user may ask for; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live BigTemplate instance |
+
+**What BigTemplate's templates are.** #88 took them for templates of a box structure with its issues, to set up a
+program the same way each time. The bytecode says otherwise: a template is a Word, Excel, MS Project or CSV file
+(`TemplateType`) that BigPicture fills when it exports one of its modules (`ContextType`: PROJECT, GANTT, BOARD,
+RISK, RESOURCE, OBJECTIVES, CALENDAR, SCOPE, REPORT, OVERVIEW, CHANGELOG, CRITICAL_PATH, TASK_TYPE) or an issue
+(`GET /app/bigtemplate/export/task/{taskKey}?fileFormat&templateId`). The import route #88 named,
+`POST /importapi/import/structure/cloneTemplates?sourceBoxId&targetBoxId`, copies which templates are turned on from
+one program box to another; it creates no boxes or issues.
+
+**Getting in.** BigTemplate bundles its own copy of SoftwarePlant's authentication: the same JWT filter
+(`JiraServerJwtAuthorizationResourceFilterV2`) in front of every route, and its own `GET /system/auth`, which the
+filter skips and which answers `{ authentication, refresh }` to a personal access token. Its signing secrets are its
+own (its storage namespace is `softwareplant-bigtemplate`), so the server fetches BigTemplate's token from BigTemplate
+and keeps it apart from BigPicture's. One `SoftwarePlantApi` client, shared with BigPicture, sends it as
+`bp-authorization: Bearer`, renews it a minute before it expires, and fetches a new one and tries once more when it is
+refused.
+
+**How the tools were built.** `javap` on the Jakarta resources under `/app/bigtemplate`. A scope's id is `0` for
+global templates (`ContextScope` refuses any other), the Jira project's numeric id for a project's (BigTemplate looks it
+up with `ProjectManager.getProjectObj`; the tools ask Jira for it from the key), and the BigPicture box id for a
+program's. The tools use these:
+
+| Tool | Request |
+|---|---|
+| `bigtemplate_getTemplates` | `GET /global/0/templates`, `GET /project/{projectId}/templates` or `GET /exportapi/program/{boxId}/templates` |
+| `bigtemplate_getTemplate` | The same, with `/{templateId}` |
+| `bigtemplate_getConfiguration` | `GET /configuration`, then `GET /global/config`, `/project/config` and `/program/config` |
+
+The answers:
+- A template is a `TemplateContextDTO`: `id`, `name`, `description`, `fileName`, `templateType`, `contextType`,
+  `isEnabled`, `isGlobalDefault`, `valid`, `internal` (one BigTemplate ships), `lastModifyTs` and an `imageBase64`
+  preview, which the tools leave out. A project's list comes as `{ status, templates }`, with `status` `BT_OK`,
+  `BT_NOT_FOUND`, `BT_NOT_INITIALIZED` or `BT_INVALID_LICENSE`; the tools pass on any status but `BT_OK`.
+- The configuration is a `TemplateConfigurationDTO`: the Jira project ids BigTemplate is turned on for (`catalogIds`)
+  or `isEnabledForAllCatalogs`. Each scope's `ScopeConfigDTO` lists the modules it can hold templates for, with their
+  file types, and the largest file it takes.
+
+**Who may read what.** Global templates need a Jira administrator (`@Secured("access.host_admin")`). A project's go
+through `CatalogTemplatesSecurityInvocationHandler`, which checks the project exists and BigTemplate's access to it. A
+program's are `@Secured("none")`. The configuration needs a BigTemplate user (`access.user`), and the scope
+configurations nothing.
+
+**Reading only reads.** `javap -c` on the handlers finds lookups only: `TemplateQueryFacade.getTemplates`,
+`TemplateService.getTemplateContext`, `TemplateConfigurationRepository.getGlobalConfiguration` and
+`ScopeConfigurationProvider`. The routes that upload, change, delete, initialize and copy templates, and the exports,
+aren't called.
+
+**How they were checked.** Unit tests check each scope's request, the project's id looked up from its key, the
+template shape without the preview image, a project status other than `BT_OK`, one template, a scope missing its
+project or box refused before any call, the configuration with each scope's modules, BigTemplate's own token on each
+call fetched once for calls made together, a new token and one more try after a 401, the refusal of global templates
+explained, and BigTemplate's token kept apart from BigPicture's. Detection is tested with every Jira app installed,
+with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the template files themselves (`GET .../{templateId}/file` answers the Word or Excel file), the
+templates a scope leaves out (`/excluded`), and everything that changes templates or exports a document.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -2459,10 +2529,13 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: rich filters with their saved, static, dynamic and smart filters, the dashboards that use them, and
        JQL checks
      - [ ] Read: what a gadget shows, from its preferences
-   - **BigTemplate** (`softwareplant.bigtemplate`, [#88](https://github.com/tekthar/atlassian-data-center-mcp/issues/88))
-     - [ ] Read and apply templates: **blocked on SoftwarePlant's own authentication.** Its routes sit behind the same
-       JWT filter as BigPicture's, which is why a personal access token gets a 500. They need the `/system/auth`
-       exchange described under [BigPicture](#bigpicture), to be checked live first.
+   - **BigTemplate** (`softwareplant.bigtemplate`, [#88](https://github.com/tekthar/atlassian-data-center-mcp/issues/88)),
+     unblocked by BigPicture's token exchange. Its templates turned out to be BigPicture's document export templates,
+     not box structures; see [BigTemplate](#bigtemplate)
+     - [x] Read: the templates of every scope, a Jira project or a program box, one template, and which projects and
+       modules use them
+     - [ ] Write: upload, change and delete templates, and copy a program's template choices to another box (opt-in)
+     - [ ] Export an issue or a module to a document with a template
    - **Power BI Connector for Jira** (`com.alphaserve.powerbi-connector-jira`, [#91](https://github.com/tekthar/atlassian-data-center-mcp/issues/91))
      - Dropped unless Alpha Serve offers a way in for API clients. Alpha Serve's `XsrfTokenFilter` on
        `/rest/alphaservebiconn/*` requires an `atl_token` on every request, GET included, checked against the

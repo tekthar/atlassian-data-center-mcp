@@ -7,6 +7,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Bug fixes
 
+* **jira:** BigPicture calls made at the same moment each fetched their own token from `/system/auth`; they now share
+  one fetch.
+* **jira:** a BigPicture call refused for its token was reported as refused without fetching a new token and trying
+  once more, as the client meant to; it now retries first.
 * **jira:** `refined_findInPortal` never found a request type: Refined 4 answers the search with a bare list. It also
   explains Refined's 500 for a portal the user may not view as a refusal
   ([#128](https://github.com/tekthar/atlassian-data-center-mcp/issues/128)).
@@ -115,6 +119,12 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** BigTemplate, BigPicture's document export templates, read-only for now ([#88](https://github.com/tekthar/atlassian-data-center-mcp/issues/88)):
+  * `bigtemplate_getTemplates` lists the Word, Excel, MS Project and CSV templates for every project and program, one Jira project or one program box, with the BigPicture module each exports and whether it is turned on;
+  * `bigtemplate_getTemplate` reads one;
+  * `bigtemplate_getConfiguration` says which Jira projects BigTemplate is turned on for and what each scope can hold.
+
+  BigPicture and BigTemplate share one client for SoftwarePlant's token, each app with its own token. See [Supported apps](docs/supported-apps.md#bigtemplate).
 * **jira:** Agents can ask for the tools they're missing ([#130](https://github.com/tekthar/atlassian-data-center-mcp/issues/130)).
   `jira_reportToolGap` drafts a GitHub issue for a task no tool can do, as a link to the app support or feature
   request form filled in with the task and the Jira and app versions; `jira_findAppGaps` lists the installed apps and
