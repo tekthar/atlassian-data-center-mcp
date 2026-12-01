@@ -1,5 +1,5 @@
 import type { AppRequest } from '../request.js';
-import { SoftwarePlantApi } from '../softwareplant.js';
+import { ppmClient, SoftwarePlantApi } from '../softwareplant.js';
 
 /*
  * BigPicture (Appfire, formerly SoftwarePlant) serves its public REST API at
@@ -13,6 +13,9 @@ const APP_PATH = '/softwareplant-bigpicture/1.0';
 const PUBLIC_PATH = `${APP_PATH}/public`;
 
 const bigPicture = new SoftwarePlantApi('BigPicture', APP_PATH);
+
+/** BigPicture's public API, for the operations BigPicture shares with BigGantt. */
+export const BIGPICTURE_PPM = ppmClient(bigPicture, APP_PATH);
 
 /** Starts GET /system/auth, BigPicture's token for the signed-in user; it also tells whether BigPicture is installed. */
 export const startBigPictureAuth = () => bigPicture.startAuth();

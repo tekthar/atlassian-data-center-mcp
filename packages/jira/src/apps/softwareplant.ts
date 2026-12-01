@@ -59,7 +59,7 @@ export class SoftwarePlantApi {
   private cached: Promise<Token> | undefined;
 
   constructor(
-    private readonly appName: string,
+    readonly appName: string,
     private readonly appPath: string,
     private readonly forbidden?: (status: number) => string,
   ) {}
@@ -114,4 +114,24 @@ export class SoftwarePlantApi {
     }
     return { value: authentication, expiresAt: expiryOf(authentication) };
   }
+}
+
+/**
+ * BigPicture's public API (/public/ppm/...) as one SoftwarePlant app serves it. BigPicture serves it, and so does
+ * BigGantt, BigPicture's Gantt module sold on its own, from the same code under its own base path.
+ */
+export interface PpmClient {
+  appName: string;
+  /** Calls a route under <app>/public. */
+  call<T = unknown>(options: AppRequest, subject: string): Promise<T>;
+  /** Calls a route under <app> outside the public API, such as /extplatform. */
+  callApp<T = unknown>(options: AppRequest, subject: string): Promise<T>;
+}
+
+export function ppmClient(api: SoftwarePlantApi, appPath: string): PpmClient {
+  return {
+    appName: api.appName,
+    call: <T>(options: AppRequest, subject: string) => api.call<T>(`${appPath}/public`, options, subject),
+    callApp: <T>(options: AppRequest, subject: string) => api.call<T>(appPath, options, subject),
+  };
 }
