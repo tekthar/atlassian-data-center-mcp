@@ -13,6 +13,9 @@ import { ASSETS_CATALOG } from './assets/catalog.js';
 import { startAssetsRequest } from './assets/client.js';
 import { registerAssetsReadTools } from './assets/read-tools.js';
 import { registerAssetsWriteTools } from './assets/write-tools.js';
+import { BIGGANTT_CATALOG } from './biggantt/catalog.js';
+import { startBigGanttAuth } from './biggantt/client.js';
+import { registerBigGanttReadTools } from './biggantt/read-tools.js';
 import { BIGPICTURE_CATALOG } from './bigpicture/catalog.js';
 import { startBigPictureAuth } from './bigpicture/client.js';
 import { registerBigPictureReadTools } from './bigpicture/read-tools.js';
@@ -343,6 +346,15 @@ export const JIRA_APPS: JiraApp[] = [
     // BigTemplate's token for the signed-in user, which every other call needs; any signed-in user may ask for it.
     probe: (timeoutMs) => withTimeout(startBigTemplateAuth(), timeoutMs),
     register: registerBigTemplateReadTools,
+  },
+  {
+    id: 'biggantt',
+    name: 'BigGantt',
+    catalog: BIGGANTT_CATALOG,
+    pluginKeys: ['eu.softwareplant.biggantt'],
+    // BigGantt's token for the signed-in user, which every other call needs; any signed-in user may ask for it.
+    probe: (timeoutMs) => withTimeout(startBigGanttAuth(), timeoutMs),
+    register: registerBigGanttReadTools,
   },
 ];
 
