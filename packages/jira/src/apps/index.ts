@@ -47,6 +47,9 @@ import { registerJmweReadTools } from './jmwe/read-tools.js';
 import { JSD_EXTENSION_CATALOG } from './jsdextension/catalog.js';
 import { startJsdExtensionRequest } from './jsdextension/client.js';
 import { registerJsdExtensionReadTools } from './jsdextension/read-tools.js';
+import { JWT_CATALOG } from './jwt/catalog.js';
+import { startJwtRequest } from './jwt/client.js';
+import { registerJwtReadTools } from './jwt/read-tools.js';
 import { REFINED_CATALOG } from './refined/catalog.js';
 import { startRefinedRequest } from './refined/client.js';
 import { registerRefinedReadTools } from './refined/read-tools.js';
@@ -367,6 +370,15 @@ export const JIRA_APPS: JiraApp[] = [
     // Whether the signed-in user may share portal links, which any licensed user may ask and which changes nothing.
     probe: (timeoutMs) => withTimeout(startJsdExtensionRequest({ method: 'GET', url: '/jsdextender/jsdextenerlinks/sharepermission' }), timeoutMs),
     register: registerJsdExtensionReadTools,
+  },
+  {
+    id: 'jwt',
+    name: 'Jira Workflow Toolbox',
+    catalog: JWT_CATALOG,
+    pluginKeys: ['com.fca.jira.plugins.workflowToolbox.workflow-toolbox'],
+    // The server time zone's name for calculated fields, which any signed-in user may read and which changes nothing.
+    probe: (timeoutMs) => withTimeout(startJwtRequest({ method: 'GET', url: '/timezone', query: { timezoneValue: 'SERVER_LOCAL' } }), timeoutMs),
+    register: registerJwtReadTools,
   },
 ];
 
