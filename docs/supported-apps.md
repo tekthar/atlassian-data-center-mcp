@@ -32,6 +32,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [WBS Gantt-Chart for Jira](#wbs-gantt-chart-for-jira), work breakdown and schedules | Jira | 9 | Beta, read-only |
 | [BigTemplate](#bigtemplate), BigPicture's export templates | Jira | 8 | Beta, read-only |
 | [BigGantt](#biggantt), BigPicture's Gantt module | Jira | 8 | Beta, read-only |
+| [Extension for Jira Service Management](#extension-for-jira-service-management), portal visibility and dynamic forms | Jira | 9 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2200,6 +2201,58 @@ some of them, and with `JIRA_APPS`.
 **Not covered yet:** dependencies between tasks and the critical path, which BigGantt's own pages read through internal
 Gantt routes outside the public API; changing dates; and the date-range query for BigPicture, which serves it too.
 
+## Extension for Jira Service Management
+
+Extension for Jira Service Management by Deviniti, formerly Intenso, Marketplace key
+`com.intenso.jira.plugins.jsd-extender`. It changes what customers see on the Jira Service Management portal: which
+groups see each portal and request type, which fields only some groups see, dynamic forms that show fields when an
+option is chosen, and which SLAs customers see. Added on 2026-12-02; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Extension for Jira Service Management **9.4.2** for Data Center (Marketplace build 1009481, released 2026-12-01), for Jira 11.0 to 11.3.14 |
+| REST API used | `/rest/sp4jsd/1.0`, the API the app's own settings pages use; Deviniti doesn't publish it |
+| Tools | 5, all read-only, in the toolset `jsdext_portal` |
+| Detection | `GET /rest/sp4jsd/1.0/jsdextender/jsdextenerlinks/sharepermission` at startup, which answers whether the user may share portal links and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Extension for JSM instance |
+
+**How the tools were built.** The plugin declares three REST modules, `/rest/sp4jsd/1.0`, `/rest/activitylog/1.0` and
+`/rest/jsdbundled/1.0`. `javap` on its Jakarta resources gave 167 routes in 34 classes. Its servlet filters cover
+customer portal pages and Service Management's own routes, not `/rest/sp4jsd`, and the resources the tools use carry
+no access annotation and check no permission, so any licensed Jira user may read them. The tools use these, each a
+query of the app's own tables (`javap -c`):
+
+| Tool | Request |
+|---|---|
+| `jsdext_getRequestTypeVisibility` | `GET /visibility/requesttype?projectId&withDetails=true` |
+| `jsdext_getPortalVisibility` | `GET /visibility/servicedesk`, kept to one project when asked |
+| `jsdext_getFieldVisibility` | `GET /jsdextender/FieldSecurityListForProject?projectId` |
+| `jsdext_getDynamicForms` | `GET /dynamicform?projectId` |
+| `jsdext_getSlaVisibility` | `GET /visibility/sla/{projectId}` |
+
+The routes take the project's numeric id, which the tools look up from its key. The answers:
+- Visibility rules are the app's `Visibility` rows, written out by Gson: `groups`, `projectId`, `serviceDeskId`, and
+  for a request type rule `requestTypesIds`. With `withDetails` the request type rule also carries the request types
+  those ids resolve to, which the tools give by name.
+- Field rules are `FieldSecurity` rows: the custom field, the request type, `groups` and `hideForAll`.
+  `FieldSecurityUtils` hides a field from a portal user when `hideForAll` is set or the user is in none of the groups,
+  so the tools give the groups as the only ones that see the field.
+- Dynamic forms are `FieldConfiguration`s: a trigger field with its project form and the global one, and
+  `isGlobalInUse` saying which applies. A form lists the trigger field's options, each with the related fields that
+  appear on the request form when the customer picks it, whether each is required, and for which request types.
+- SLA rules are `SLAVisibility` beans: the SLA's name and field, `groups`, and `showOnMyRequestsList`.
+
+**How they were checked.** Unit tests check each tool's request with the project id looked up, request types named
+from the details and by id without them, a Gson text answer and a parsed one, one portal's rule kept from the list,
+the SLA rules, a field shown only to a group and one hidden from everyone, the dynamic form that applies, global or the
+project's, with the fields each option shows and the options that show nothing, the 404 and 401 messages, and a
+project key checked before any call. Detection is tested with every Jira app installed, with only some of them, and
+with `JIRA_APPS`.
+
+**Not covered yet:** the activity log, bundled fields, portal links and the other portal settings, and changing any
+of them. Whether request type and portal rules, like field rules, name the only groups that see them hasn't been
+traced in the bytecode; the tools give the groups as the app stores them.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -2563,6 +2616,16 @@ Apps are added in this order, each step in its own release-ready change.
        Gantt fields
      - [ ] Read: dependencies and the critical path, which only internal Gantt routes serve
      - [ ] Write: change dates, as BigPicture's field write does (opt-in)
+   - **Extension for Jira Service Management** (`com.intenso.jira.plugins.jsd-extender`), by Deviniti, chosen on
+     2026-12-02. After BigGantt, the most installed Data Center apps for Jira not yet supported were Microsoft 365 for
+     Jira & JSM (5,307) and Extension for Jira Service Management (5,279). Microsoft 365 for Jira connects Jira to Teams
+     and Outlook and keeps its data there. Extension for JSM keeps the portal's visibility rules, field rules, dynamic
+     forms and SLA visibility in its own tables, which answer why a customer can't find a request type or a field,
+     and its REST API takes a personal access token.
+     - [x] Read: who sees each portal and request type, the fields shown only to some groups, dynamic forms, and the
+       SLAs customers see
+     - [ ] Read: the activity log and bundled fields
+     - [ ] Write: change portal and field rules (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

@@ -119,6 +119,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Extension for Jira Service Management by Deviniti, the next popular Data Center app, read-only for now:
+  * `jsdext_getRequestTypeVisibility` and `jsdext_getPortalVisibility` show which customer groups each request type and portal is restricted to;
+  * `jsdext_getFieldVisibility` shows the fields only some groups see on the portal, or that are hidden from everyone;
+  * `jsdext_getDynamicForms` shows which fields each option of a trigger field brings onto the request form;
+  * `jsdext_getSlaVisibility` shows which SLAs customers see.
+
+  See [Supported apps](docs/supported-apps.md#extension-for-jira-service-management).
 * **jira:** BigGantt, BigPicture's Gantt module sold on its own, the next popular Data Center app, read-only for now:
   * `biggantt_getBoxHierarchy` and `biggantt_getBox` read the plan's boxes with their dates;
   * `biggantt_getBoxSchedule` lists the issues a box plans with their start and end dates, or other fields such as how far they moved from the baseline;
