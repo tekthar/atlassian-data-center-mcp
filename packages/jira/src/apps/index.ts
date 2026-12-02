@@ -44,6 +44,9 @@ import { JMWE_CATALOG } from './jmwe/catalog.js';
 import { startJmweRequest } from './jmwe/client.js';
 import { registerJmweOptInTools } from './jmwe/opt-in-tools.js';
 import { registerJmweReadTools } from './jmwe/read-tools.js';
+import { JSD_EXTENSION_CATALOG } from './jsdextension/catalog.js';
+import { startJsdExtensionRequest } from './jsdextension/client.js';
+import { registerJsdExtensionReadTools } from './jsdextension/read-tools.js';
 import { REFINED_CATALOG } from './refined/catalog.js';
 import { startRefinedRequest } from './refined/client.js';
 import { registerRefinedReadTools } from './refined/read-tools.js';
@@ -355,6 +358,15 @@ export const JIRA_APPS: JiraApp[] = [
     // BigGantt's token for the signed-in user, which every other call needs; any signed-in user may ask for it.
     probe: (timeoutMs) => withTimeout(startBigGanttAuth(), timeoutMs),
     register: registerBigGanttReadTools,
+  },
+  {
+    id: 'jsdextension',
+    name: 'Extension for Jira Service Management',
+    catalog: JSD_EXTENSION_CATALOG,
+    pluginKeys: ['com.intenso.jira.plugins.jsd-extender'],
+    // Whether the signed-in user may share portal links, which any licensed user may ask and which changes nothing.
+    probe: (timeoutMs) => withTimeout(startJsdExtensionRequest({ method: 'GET', url: '/jsdextender/jsdextenerlinks/sharepermission' }), timeoutMs),
+    register: registerJsdExtensionReadTools,
   },
 ];
 

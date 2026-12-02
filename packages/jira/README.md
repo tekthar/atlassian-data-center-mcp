@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 43 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 209 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
+**Works with your Marketplace apps:** 214 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
 (ScriptRunner, JMWE), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt), code
-(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined), service levels (Time to SLA), tables and checklists on issues (STAGIL), dashboards (Rich Filters), customer email (Email This Issue) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL), dashboards (Rich Filters), customer email (Email This Issue) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -184,6 +184,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | WBS Gantt-Chart for Jira, work breakdown and schedules | 9 | Beta, read-only |
 | BigTemplate, BigPicture's export templates | 8 | Beta, read-only |
 | BigGantt, BigPicture's Gantt module | 8 | Beta, read-only |
+| Extension for Jira Service Management, portal visibility and dynamic forms | 9 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -465,6 +466,16 @@ so these tools read it the way the BigPicture tools read BigPicture, with BigGan
 Start Date and End Date; name fields such as `Overdue (End Date)` or `Baseline End Date Discrepancy` for more, as
 `biggantt_getAvailableFields` lists them.
 
+**Extension for Jira Service Management** tools, all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `jsdext_portal`: who sees each customer portal and request type, the fields shown only to some groups, the dynamic form rules that show fields when an option is chosen, and the SLAs customers see | `jsdext_getRequestTypeVisibility`, `jsdext_getPortalVisibility`, `jsdext_getFieldVisibility`, `jsdext_getDynamicForms`, `jsdext_getSlaVisibility` |
+
+These read the portal settings Extension for JSM keeps in its own tables, to answer why a customer can't find a
+request type or a field. Every tool takes the service desk's Jira project key. Any licensed Jira user may read the
+settings; Extension for JSM checks no permission of its own on these routes.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -494,7 +505,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 
