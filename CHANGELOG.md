@@ -119,6 +119,12 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Jira Workflow Toolbox by Decadis, the next popular Data Center app, read-only for now:
+  * `jwt_searchAuditLog` finds why one of its post-functions, conditions or validators failed or did something on an issue, optionally with the expressions it ran and what they evaluated to;
+  * `jwt_getAutomationRules` and `jwt_getAutomationRule` list its automation rules and read one, with its trigger, selectors, conditions and actions;
+  * `jwt_getConnections` and `jwt_getRemoteActions` list the web service connections and remote actions its functions call, without tokens or header values.
+
+  See [Supported apps](docs/supported-apps.md#jira-workflow-toolbox).
 * **jira:** Extension for Jira Service Management by Deviniti, the next popular Data Center app, read-only for now:
   * `jsdext_getRequestTypeVisibility` and `jsdext_getPortalVisibility` show which customer groups each request type and portal is restricted to;
   * `jsdext_getFieldVisibility` shows the fields only some groups see on the portal, or that are hidden from everyone;

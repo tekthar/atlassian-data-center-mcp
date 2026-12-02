@@ -33,6 +33,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [BigTemplate](#bigtemplate), BigPicture's export templates | Jira | 8 | Beta, read-only |
 | [BigGantt](#biggantt), BigPicture's Gantt module | Jira | 8 | Beta, read-only |
 | [Extension for Jira Service Management](#extension-for-jira-service-management), portal visibility and dynamic forms | Jira | 9 | Beta, read-only |
+| [Jira Workflow Toolbox](#jira-workflow-toolbox), workflow functions and automation | Jira | 3 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2253,6 +2254,73 @@ with `JIRA_APPS`.
 of them. Whether request type and portal rules, like field rules, name the only groups that see them hasn't been
 traced in the bytecode; the tools give the groups as the app stores them.
 
+## Jira Workflow Toolbox
+
+Jira Workflow Toolbox by Decadis, Marketplace key `com.fca.jira.plugins.workflowToolbox.workflow-toolbox`. It adds
+post-functions, conditions and validators to workflows, calculated fields, and automation rules, and it can call
+other services through web service connections. Added on 2026-12-02; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Jira Workflow Toolbox **3.5.13** for Data Center (Marketplace build 3005013011, released 2026-10-30), for Jira 11.0 to 11.3.15 |
+| REST API used | `/rest/decadis-jwt/1.0` and `/rest/toolbox-automation/1.0`, the APIs the app's own admin pages use; Decadis doesn't publish them |
+| Tools | 5, all read-only, in the toolset `jwt_automation` |
+| Detection | `GET /rest/decadis-jwt/1.0/timezone?timezoneValue=SERVER_LOCAL` at startup, which names the server time zone for calculated fields, answers any signed-in user and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Jira Workflow Toolbox instance |
+
+**How the tools were built.** The app ships as an OBR with the plugin `jira-workflow-toolbox-3.5.13.jar` and the
+`xapps-library` it uses. The plugin declares two REST modules and no servlet filter: `/rest/decadis-jwt/1.0` over
+`com.fca.jira.plugins.workflowToolbox.rest` and `/rest/toolbox-automation/1.0` over
+`com.fca.jira.plugins.automation.rest`. `javap` on their Jakarta resources gave 17 resource classes. The routes the
+tools use check Jira's Administer global permission in the handler (`AuthHelper.checkUserIsAdmin`) and answer 403
+otherwise, and `javap -c` shows each only reads the app's tables:
+
+| Tool | Request |
+|---|---|
+| `jwt_searchAuditLog` | `GET /rest/decadis-jwt/1.0/auditlog/logs?from&to&onlyErrors&searchTerms&searchCategories&page&maxResults&sort=-date` |
+| `jwt_getAutomationRules` | `GET /rest/toolbox-automation/1.0/rule/table?start&NAME&STATUS&TRIGGER_TYPE` |
+| `jwt_getAutomationRule` | `GET /rest/toolbox-automation/1.0/rule/export/{id}` |
+| `jwt_getConnections` | `GET /rest/decadis-jwt/1.0/connection/getAll?query` |
+| `jwt_getRemoteActions` | `GET /rest/decadis-jwt/1.0/action/getAll?query` |
+
+The answers:
+- **The audit log** (`AuditLogRest.searchLogEntries`) answers `{ entries, totalItems, maxResults, page }`, written by
+  Jackson, and also needs a valid JWT license. `page` counts from 0. `from` and `to` are parsed as
+  `yyyy-MM-dd HH:mm:ss Z`, which the tools send in UTC. `onlyErrors` keeps the ERROR status, and `searchCategories`
+  are `postFunction`, `condition` and `validator`. Search terms are matched against the user key, the issue key and
+  the function's label and category, and a username is first turned into its key. Each entry has its id, time,
+  status, the function's name and kind, the issue, the user, the error, the context it ran in, and its
+  `configuration`: the expressions it ran and what they evaluated to. The tools give that only when asked, and cut
+  long text at 2,000 characters.
+- **The rule list** has no JSON form. `GET /rule/table` answers `{ html }`, the table the admin page shows, 20 rules
+  a page, drawn from the app's own `row.vm` and `footer.vm`. The tools read each row's id, name, description, state
+  (active, inactive, error, no actions, or manual), trigger, event, creator and dates from that markup, and the total
+  and next page from the footer. `GET /rule/runRuleNow/{id}`, a GET that runs a rule, is never called.
+- **One rule** is the `RuleExportBean` the app's export writes: name, description, creator, status, trigger type
+  and data, the trigger's configuration, and its children in order, each a selector, condition or action with its
+  configuration and its own children.
+- **Connections and remote actions** are `ConnectionBean`s and `ActionBean`s. A connection also carries a `token`
+  and custom headers, so the tools give only its name, type, base URL without credentials, authentication method,
+  run-as user, application link and header names. A remote action is given with its connection, method, path and
+  parameter names, not its JSON body.
+
+**How they were checked.** Unit tests cover:
+- the audit log's filters, times and page, with each entry read and its configuration only when asked;
+- long text cut;
+- the rule table read from rows built like the app's template, with active, inactive, error and manual rules, and
+  a scheduled rule whose dropdown has a run-now link but reads as active;
+- the total and next page, the filters by the app's names, and the empty table;
+- one rule's selectors and actions, never calling run-now;
+- connections without their token, header values or URL credentials, and remote actions without their body;
+- the 403 and 404 messages.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** which workflow transitions use which Jira Workflow Toolbox functions. That configuration lives
+in the workflow definitions, which these REST routes don't read; the audit log names the function and its
+configuration id for each run. Also not covered: calculated field settings, and changing, running or deleting
+anything.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -2626,6 +2694,17 @@ Apps are added in this order, each step in its own release-ready change.
        SLAs customers see
      - [ ] Read: the activity log and bundled fields
      - [ ] Write: change portal and field rules (opt-in)
+   - **Jira Workflow Toolbox** (`com.fca.jira.plugins.workflowToolbox.workflow-toolbox`), by Decadis, chosen on
+     2026-12-02. After Extension for JSM (5,265), the most installed Data Center apps for Jira not yet supported were
+     Worklogs (5,226), Time in Status (5,129), Jira Calendar Plugin (4,821) and Jira Workflow Toolbox (4,777).
+     Worklogs reports on Jira's own worklogs, which the Jira server already reads; its only tables of its own hold its
+     roles, working days and holidays. Time in Status works out time in each status from issue history, and the
+     Jira Calendar Plugin shows Jira's own dates on a calendar. Jira Workflow Toolbox keeps an audit log of what its
+     post-functions, conditions and validators did, automation rules and web service connections in its own tables.
+     Like JMWE's, its log answers why a workflow function did or didn't work on an issue.
+     - [x] Read: the audit log, automation rules, connections and remote actions
+     - [ ] Read: which transitions use which functions, and calculated field settings
+     - [ ] Write: run a manual rule, or switch a rule on or off (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
