@@ -378,9 +378,10 @@ tests run on every pull request, on Ubuntu and on Windows:
 
 ## Status and roadmap
 
-This is **0.48**, the Marketplace release: tools for 11 apps across test management, automation, time tracking,
-planning and diagrams, in the Jira and Confluence servers. The [changelog](CHANGELOG.md) lists every change and what to
-do when upgrading. Until 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
+This is **0.49**: tools for 28 apps in the Jira and Confluence servers. 11 of them, and Jira Service Management's
+service desk tools, are **Stable** after running against a live Jira 11. The [changelog](CHANGELOG.md) lists every
+change and what to do when upgrading. Until 1.0, minor versions may include breaking changes, and the changelog
+describes them. Coming next:
 
 - more apps, one at a time, chosen from the Marketplace's most popular Data Center apps;
   [Supported apps](docs/supported-apps.md#roadmap) records each choice and why

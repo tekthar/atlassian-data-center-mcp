@@ -974,7 +974,7 @@ attachments, and the execution workflow (starting, completing and reopening an e
 ## Tempo Capacity Planner
 
 Capacity Planner by Tempo Software, formerly Tempo Planner, Marketplace key `com.tempoplugin.tempo-planner`. Added
-after 0.48.0. It was the seventh app chosen from the Marketplace's most popular Data Center apps; see the
+in 0.49.0. It was the seventh app chosen from the Marketplace's most popular Data Center apps; see the
 [roadmap](#roadmap) for why.
 
 | | |
@@ -1071,7 +1071,7 @@ customer or Jira filter (`POST /plan/search`).
 ## Git Integration for Jira
 
 Git Integration for Jira by GitKraken, formerly by BigBrassBand, Marketplace key `com.xiplink.jira.git.jira_git_plugin`.
-Added after 0.48.0. It was the eighth app chosen from the Marketplace's most popular Data Center apps; see the
+Added in 0.49.0. It was the eighth app chosen from the Marketplace's most popular Data Center apps; see the
 [roadmap](#roadmap) for why.
 
 | | |
@@ -1227,7 +1227,7 @@ Inbox serializes a stored reminder, a Jira Active Objects entity, needs a live r
 ## Assets
 
 Assets, the configuration management database (CMDB) that comes with Jira Service Management Data Center, formerly
-Insight by Riada. Plugin key `com.riadalabs.jira.plugins.insight`. Added after 0.48.0 for
+Insight by Riada. Plugin key `com.riadalabs.jira.plugins.insight`. Added in 0.49.0 for
 [#82](https://github.com/tekthar/atlassian-data-center-mcp/issues/82), from the team's live testing.
 
 | | |
@@ -1430,7 +1430,7 @@ request lists, and changing sites, categories, themes or layouts, which is an ad
 
 ## Time to SLA
 
-Time to SLA by Appfire, formerly by Snapbytes, Marketplace key `plugin.tts`. Added after 0.48.0, for
+Time to SLA by Appfire, formerly by Snapbytes, Marketplace key `plugin.tts`. Added in 0.49.0, for
 [#84](https://github.com/tekthar/atlassian-data-center-mcp/issues/84); see the [roadmap](#roadmap) for why.
 
 | | |
@@ -1546,7 +1546,7 @@ SLA reports.
 
 Advanced Roadmaps for Jira, also called Plans, by Atlassian: plugin keys `com.atlassian.jpo` (plans) and
 `com.atlassian.teams` (teams). It has shipped with Jira Software Data Center since 8.15, so every Jira Software Data
-Center instance has it. It was added after 0.48.0 from [#86](https://github.com/tekthar/atlassian-data-center-mcp/issues/86); see the [roadmap](#roadmap) for why.
+Center instance has it. It was added in 0.49.0 from [#86](https://github.com/tekthar/atlassian-data-center-mcp/issues/86); see the [roadmap](#roadmap) for why.
 
 | | |
 |---|---|
@@ -1847,7 +1847,7 @@ No bug in the tools came out of either run. The docs had said Rich Filters flags
 
 Gantt Charts for Structure by Tempo, formerly Structure.Gantt, Marketplace key `com.almworks.structure.gantt`. It adds
 a Gantt chart to a structure and schedules its rows: dates, dependencies, the critical path, baselines and resource
-leveling. Added after 0.48.0; see the [roadmap](#roadmap) for why it was chosen.
+leveling. Added in 0.49.0; see the [roadmap](#roadmap) for why it was chosen.
 
 | | |
 |---|---|
