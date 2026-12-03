@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## Unreleased
+
+### Features
+
+* **jira:** Issue Templates for Jira by Intenso, read-only for now:
+  * `issuetemplates_getTemplates` lists the templates by category, project or issue type, optionally only enabled or disabled ones;
+  * `issuetemplates_getAvailableTemplates` lists the templates offered when creating an issue of a type in a project, or on an existing issue, as the create dialog's picker shows them;
+  * `issuetemplates_getDefaultTemplates` gives a project's default template for each issue type and request type, with the transitions it runs;
+  * `issuetemplates_getCategories` lists the template categories, or one category's templates.
+
+  See [Supported apps](docs/supported-apps.md#issue-templates-for-jira).
+
 ## [0.49.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.49.0) (2026-12-03)
 
 **The app tools, run for real.** Eleven apps and Jira Service Management's service desk tools are now
