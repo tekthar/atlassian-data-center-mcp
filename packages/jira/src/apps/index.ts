@@ -37,6 +37,9 @@ import { INBOX_CATALOG } from './inbox/catalog.js';
 import { startInboxRequest } from './inbox/client.js';
 import { registerInboxReadTools } from './inbox/read-tools.js';
 import { registerInboxWriteTools } from './inbox/write-tools.js';
+import { ISSUE_TEMPLATES_CATALOG } from './issuetemplates/catalog.js';
+import { startIssueTemplatesRequest } from './issuetemplates/client.js';
+import { registerIssueTemplatesReadTools } from './issuetemplates/read-tools.js';
 import { JETI_CATALOG } from './jeti/catalog.js';
 import { startJetiRequest } from './jeti/client.js';
 import { registerJetiReadTools } from './jeti/read-tools.js';
@@ -391,6 +394,15 @@ export const JIRA_APPS: JiraApp[] = [
     // Smart Checklists' feature flags, which any signed-in user may read and which change nothing.
     probe: (timeoutMs) => withTimeout(startSmartChecklistRequest({ method: 'GET', url: '/features' }), timeoutMs),
     register: registerSmartChecklistReadTools,
+  },
+  {
+    id: 'issuetemplates',
+    name: 'Issue Templates for Jira',
+    catalog: ISSUE_TEMPLATES_CATALOG,
+    pluginKeys: ['com.intenso.jira.issue-templates'],
+    // The template categories, which any signed-in user may read and which change nothing.
+    probe: (timeoutMs) => withTimeout(startIssueTemplatesRequest({ method: 'GET', url: '/template/category/all' }), timeoutMs),
+    register: registerIssueTemplatesReadTools,
   },
 ];
 

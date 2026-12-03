@@ -35,6 +35,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Extension for Jira Service Management](#extension-for-jira-service-management), portal visibility and dynamic forms | Jira | 9 | Beta, read-only |
 | [Jira Workflow Toolbox](#jira-workflow-toolbox), workflow functions and automation | Jira | 3 | Beta, read-only |
 | [Smart Checklists for Jira](#smart-checklists-for-jira), checklists on issues | Jira | 7 | Beta, read-only |
+| [Issue Templates for Jira](#issue-templates-for-jira), templates offered when creating issues | Jira | 8 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2387,6 +2388,65 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** changing checklists (checking items, adding, editing and deleting them, applying a template),
 tab and template administration, and the app's custom field settings.
 
+## Issue Templates for Jira
+
+Issue Templates for Jira by Intenso, Marketplace key `com.intenso.jira.issue-templates`. It turns Jira issues into
+templates, with their sub-tasks and child issues, and offers them when people create issues, by project, issue type,
+service desk request type, user and group. Added on 2026-12-03; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Issue Templates for Jira **8.9.2** for Data Center (Marketplace build 2002681, released 2026-12-03), for Jira 11.0 to 11.3.15 |
+| REST API used | `/rest/it/1.0`, the API the app's own pages use, and `/rest/api/it/1.0`, its public API, for default templates |
+| Tools | 4, all read-only, in the toolset `issuetemplates_templates` |
+| Detection | `GET /rest/it/1.0/template/category/all` at startup, the template categories, which any signed-in user may read and which change nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Issue Templates instance |
+
+**How the tools were built.** The plugin declares 14 REST modules; the tools use two. `javap` on their Jakarta
+resources gave the routes. The app keeps which issues are templates, their categories, where they are offered, the
+defaults and their variables in its own Active Objects tables (`TemplateDetail`, `TemplateContext`,
+`TemplateCategory`, `Default`, `Transition`, `UserVariable` and others). Its two servlet filters only wrap the clone
+page and clear a thread-local, so a personal access token isn't refused, and the resources the tools use check no
+permission of their own. The tools use:
+
+| Tool | Request |
+|---|---|
+| `issuetemplates_getTemplates` | `GET /rest/it/1.0/navigator?grouping&jiraStatus&portalStatus&subTasks` |
+| `issuetemplates_getAvailableTemplates` | `GET /rest/it/1.0/template/options?projectId&issueTypeId` or `?issueId`, with `term`, `page` and `pageSize`; an issue key is looked up to its id first |
+| `issuetemplates_getDefaultTemplates` | `GET /rest/api/it/1.0/default-template/project/{projectIdOrKey}` |
+| `issuetemplates_getCategories` | `GET /rest/it/1.0/template/category/all`, or `GET /rest/it/1.0/template/category/templates?name` |
+
+The answers, written by Jackson:
+- **The template list** (`TemplateGroupsGenerator.generate`) is `{ groups }` by `CATEGORY`, `PROJECT` or
+  `ISSUE_TYPE`, each with an `id`, a `name` and `items`: the template issues with their `id`, `name`, whether each is
+  `disabled`, and a `tooltipMsg` saying why. It can keep only templates `ENABLED`, `DISABLED` or with
+  `EMPTY_REQUIRED_FIELDS`, for Jira or the customer portal, and include sub-task templates.
+- **The templates offered** (`TemplateOptionsService.buildOptions`) are what the create dialog's picker shows:
+  `{ results: [{ text, children }], pagination: { more } }`, by category, each option the app's own template `id`, its
+  `text`, and whether it is an `epic` or `hasSubtask`. For a project and issue type the handler builds an unsaved issue
+  with `IssueFactory` to ask which templates apply; for an existing issue it reads the issue. Pages are 50 templates
+  from page 1 unless `pageSize` says otherwise.
+- **Default templates** (`DefaultTemplateApi`) are, per issue type or service desk request type, the `templateId`,
+  its `templateIssueId`, and the workflow `transitions` the app runs after creating the issue.
+- **Categories** are names, and a category's templates are their issue `key` and `summary`.
+
+`javap -c` shows every handler the tools use only reads the app's tables. `GET /rest/it/1.0/panel/details/{issueKey}`
+creates a template record when it reads one that has none, so the tools don't use it.
+
+**How they were checked.** Unit tests cover:
+- the template list by category and by issue type, with the state and sub-task filters, and the not-grouped group;
+- the templates offered for a project and issue type, with search and paging, and for an issue looked up by key;
+- the checks for a project or an issue, not both, and an issue type only with a project;
+- a project's default templates with the transitions they run;
+- categories and one category's templates;
+- the 404 message.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** creating issues from a template, applying a template to an issue, and managing templates,
+categories, availability and variables, all of which change data; template variables and where each template is
+offered, user by user and group by group.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -2779,6 +2839,18 @@ Apps are added in this order, each step in its own release-ready change.
      done and who owns what's left.
      - [x] Read: an issue's checklists, their history, items assigned to someone, statuses and templates
      - [ ] Write: check and uncheck items, add and change items, apply a template (opt-in)
+   - **Issue Templates for Jira** (`com.intenso.jira.issue-templates`), by Intenso, chosen on 2026-12-03. After Smart
+     Checklists (4,723), the most installed Data Center apps for Jira not yet supported were JXL (4,603), Zeplin for
+     Jira (4,602), Checklists for Jira by HeroCoders (4,576), Charting for Jira (4,398) and Issue Templates (4,340). JXL
+     shows Jira's own fields as sheets, with sums and hierarchies; its only data of its own, the sheet layouts, sit in
+     Jira project properties, and its REST API only writes them. Zeplin keeps its designs in Zeplin's service. HeroCoders
+     Checklists keeps items in a Jira custom field whose structured value Jira's own issue API already gives and takes
+     (`RestAwareCustomFieldType`), so the Jira tools read it. Charting for Jira charts Jira's own data. Issue Templates
+     keeps which issues are templates, where they are offered, the defaults and the transitions they run in its own
+     tables; agents are asked which template to use when creating an issue.
+     - [x] Read: templates by category, project or issue type, the templates offered for a project and issue type,
+       default templates and categories
+     - [ ] Write: create an issue from a template, or apply one to an issue (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

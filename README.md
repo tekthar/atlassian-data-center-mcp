@@ -31,8 +31,8 @@ more when it needs them, and a sandbox where it can combine many reads into one 
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  231 of them for 28 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
-  service portals, service levels, tables and checklists, dashboards, customer email and diagrams. See
+  235 of them for 29 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
+  service portals, service levels, tables and checklists, dashboards, customer email, issue templates and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's own MCP server doesn't cover.
@@ -72,7 +72,7 @@ Cloud. These servers are for Data Center and Server.
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 76 tools in 20 toolsets, plus 224 tools for 27 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 76 tools in 20 toolsets, plus 228 tools for 28 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 26 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -97,6 +97,7 @@ it, and every write or delete is marked as one.
 | **Service portals** | Refined for Jira Service Management, Extension for Jira Service Management | Read the portal's sites and categories, and find where customers raise a request type, a service desk or a project; see who sees each portal, request type and field, and what dynamic forms show |
 | **Service levels** | Time to SLA | Check whether an issue is about to breach its SLA, report breached and at-risk SLAs across a JQL search, explain an SLA's timeline, and read SLA goals and business calendars |
 | **Tables and checklists** | STAGIL Tables and Checklists, Smart Checklists for Jira | Read the tables and checklists on an issue with their sums and history, add, change and copy rows, and tick checklist items; read whether an issue's checklists are done, who owns the open items, and their templates |
+| **Issue templates** | Issue Templates for Jira | See which templates are offered when creating an issue of a type in a project, each project's default templates and the transitions they run, and the templates by category |
 | **Dashboards** | Rich Filters for Jira Dashboards | Explain a dashboard number: read the rich filter behind a gadget, with the JQL of its saved, static and smart filters, the dashboards that use it, and check JQL |
 | **Customer email** | Email This Issue | Read the emails sent from and received on an issue, to see whether a customer was emailed and what they replied, and the templates and sender addresses that apply to the issue |
 | **Diagrams** | draw.io (Jira and Confluence), Gliffy | Find diagrams and read them as shapes and connections an agent can explain, with their history |
@@ -134,6 +135,7 @@ Every app's version and status:
 | Extension for Jira Service Management, portal visibility and dynamic forms | Jira | 9 | Beta, read-only |
 | Jira Workflow Toolbox, workflow functions and automation | Jira | 3 | Beta, read-only |
 | Smart Checklists for Jira, checklists on issues | Jira | 7 | Beta, read-only |
+| Issue Templates for Jira, templates offered when creating issues | Jira | 8 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
