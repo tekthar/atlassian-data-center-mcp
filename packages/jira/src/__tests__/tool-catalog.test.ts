@@ -16,6 +16,7 @@ import { BIGTEMPLATE_CATALOG } from '../apps/bigtemplate/catalog.js';
 import { BIGGANTT_CATALOG } from '../apps/biggantt/catalog.js';
 import { JSD_EXTENSION_CATALOG } from '../apps/jsdextension/catalog.js';
 import { JWT_CATALOG } from '../apps/jwt/catalog.js';
+import { SMART_CHECKLIST_CATALOG } from '../apps/smartchecklist/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -205,6 +206,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['BigGantt', BIGGANTT_CATALOG, 'biggantt_schedules', 'biggantt_getBoxSchedule'],
     ['Extension for Jira Service Management', JSD_EXTENSION_CATALOG, 'jsdext_portal', 'jsdext_getRequestTypeVisibility'],
     ['Jira Workflow Toolbox', JWT_CATALOG, 'jwt_automation', 'jwt_searchAuditLog'],
+    ['Smart Checklists for Jira', SMART_CHECKLIST_CATALOG, 'smartchecklist_checklists', 'smartchecklist_getChecklists'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

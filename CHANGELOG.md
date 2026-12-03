@@ -119,6 +119,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Smart Checklists for Jira by Railsware, the next popular Data Center app, read-only for now:
+  * `smartchecklist_getChecklists` reads an issue's checklists, one per tab, with each item's status, assignees and mandatory flag, and how many items are done and how many mandatory ones are still open;
+  * `smartchecklist_getHistory` reads who changed an issue's checklists and how, newest first;
+  * `smartchecklist_getAssignedItems` lists the items assigned to you or someone else across issues;
+  * `smartchecklist_getStatuses` and `smartchecklist_getTemplates` list the item statuses and a project's or the global templates.
+
+  See [Supported apps](docs/supported-apps.md#smart-checklists-for-jira).
 * **jira:** Jira Workflow Toolbox by Decadis, the next popular Data Center app, read-only for now:
   * `jwt_searchAuditLog` finds why one of its post-functions, conditions or validators failed or did something on an issue, optionally with the expressions it ran and what they evaluated to;
   * `jwt_getAutomationRules` and `jwt_getAutomationRule` list its automation rules and read one, with its trigger, selectors, conditions and actions;
