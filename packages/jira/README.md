@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 43 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 219 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
+**Works with your Marketplace apps:** 224 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
 (ScriptRunner, JMWE, Jira Workflow Toolbox), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt), code
-(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL), dashboards (Rich Filters), customer email (Email This Issue) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -186,6 +186,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | BigGantt, BigPicture's Gantt module | 8 | Beta, read-only |
 | Extension for Jira Service Management, portal visibility and dynamic forms | 9 | Beta, read-only |
 | Jira Workflow Toolbox, workflow functions and automation | 3 | Beta, read-only |
+| Smart Checklists for Jira, checklists on issues | 7 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -487,6 +488,17 @@ settings; Extension for JSM checks no permission of its own on these routes.
 on an issue, with the expressions it ran when asked. Jira Workflow Toolbox answers all five to Jira administrators
 only. Connections are listed without their tokens or header values, and remote actions without their request bodies.
 
+**Smart Checklists for Jira** tools, all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `smartchecklist_checklists`: an issue's checklists with each item's status, assignees and mandatory flag, their change history, the items assigned to someone across issues, item statuses, and checklist templates | `smartchecklist_getChecklists`, `smartchecklist_getHistory`, `smartchecklist_getAssignedItems`, `smartchecklist_getStatuses`, `smartchecklist_getTemplates` |
+
+`smartchecklist_getChecklists` gives every checklist of an issue, one per tab, with how many items are done and how
+many mandatory ones are still open. Like opening the issue in Jira, it gives an issue with no checklist an empty one.
+Smart Checklists checks Jira's permissions itself; the history tool also checks the issue in Jira first, because the
+app's history route doesn't.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -516,7 +528,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

@@ -63,6 +63,9 @@ import { SCRIPTRUNNER_CATALOG } from './scriptrunner/catalog.js';
 import { startScriptRunnerRequest } from './scriptrunner/client.js';
 import { registerScriptRunnerReadTools } from './scriptrunner/read-tools.js';
 import { registerScriptRunnerOptInTools } from './scriptrunner/opt-in-tools.js';
+import { SMART_CHECKLIST_CATALOG } from './smartchecklist/catalog.js';
+import { startSmartChecklistRequest } from './smartchecklist/client.js';
+import { registerSmartChecklistReadTools } from './smartchecklist/read-tools.js';
 import { STAGIL_CATALOG } from './stagil/catalog.js';
 import { startStagilRequest } from './stagil/client.js';
 import { registerStagilReadTools } from './stagil/read-tools.js';
@@ -379,6 +382,15 @@ export const JIRA_APPS: JiraApp[] = [
     // The server time zone's name for calculated fields, which any signed-in user may read and which changes nothing.
     probe: (timeoutMs) => withTimeout(startJwtRequest({ method: 'GET', url: '/timezone', query: { timezoneValue: 'SERVER_LOCAL' } }), timeoutMs),
     register: registerJwtReadTools,
+  },
+  {
+    id: 'smartchecklist',
+    name: 'Smart Checklists for Jira',
+    catalog: SMART_CHECKLIST_CATALOG,
+    pluginKeys: ['rw-smart-checklist-biz'],
+    // Smart Checklists' feature flags, which any signed-in user may read and which change nothing.
+    probe: (timeoutMs) => withTimeout(startSmartChecklistRequest({ method: 'GET', url: '/features' }), timeoutMs),
+    register: registerSmartChecklistReadTools,
   },
 ];
 

@@ -34,6 +34,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [BigGantt](#biggantt), BigPicture's Gantt module | Jira | 8 | Beta, read-only |
 | [Extension for Jira Service Management](#extension-for-jira-service-management), portal visibility and dynamic forms | Jira | 9 | Beta, read-only |
 | [Jira Workflow Toolbox](#jira-workflow-toolbox), workflow functions and automation | Jira | 3 | Beta, read-only |
+| [Smart Checklists for Jira](#smart-checklists-for-jira), checklists on issues | Jira | 7 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2321,6 +2322,71 @@ in the workflow definitions, which these REST routes don't read; the audit log n
 configuration id for each run. Also not covered: calculated field settings, and changing, running or deleting
 anything.
 
+## Smart Checklists for Jira
+
+Smart Checklists for Jira by Railsware, Marketplace key `rw-smart-checklist-biz`. It adds checklists to issues: items
+with statuses, assignees and mandatory flags, several checklists per issue in tabs, and templates that projects apply
+automatically. Added on 2026-12-03; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Smart Checklists for Jira **7.9.5-11** for Data Center (Marketplace build 2007961, released 2026-09-03), for Jira 11.0 to 11.3.15 |
+| REST API used | `/rest/railsware/1.0`, Railsware's public API, and `/rest/railsware/1.internal`, which the app's issue panel uses, for every checklist of an issue |
+| Tools | 5, all read-only, in the toolset `smartchecklist_checklists` |
+| Detection | `GET /rest/railsware/1.0/features` at startup, the app's feature flags, which any signed-in user may read and which change nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Smart Checklists instance |
+
+**How the tools were built.** The plugin declares two REST modules over the same resources, `/rest/railsware/1.0`
+(`com.railsware.rest.v1`) and `/rest/railsware/1.internal` (`com.railsware.rest.internal`), and no servlet filter on
+them. `javap` on their Jakarta resources gave the routes. Checklists live in the app's own Active Objects tables
+(`ChecklistAO`, `ItemAO`, `AssigneeAO`, `StatusAO`, `HistoryAO`); the checklist custom field is a copy the app keeps
+in step. The app checks Jira's permissions itself (`PermissionsValidator`), answers a refusal with 400 "You don't have
+permissions to do this action.", which the tools explain, and an unknown issue with 404. The tools use:
+
+| Tool | Request |
+|---|---|
+| `smartchecklist_getChecklists` | `GET /rest/railsware/1.internal/checklist?issueKey` |
+| `smartchecklist_getHistory` | Jira's `GET /rest/api/2/issue/{issueKey}`, then `GET /rest/railsware/1.0/history?issueKey` |
+| `smartchecklist_getAssignedItems` | `GET /rest/railsware/1.0/gadget?user&page&num&projects`, with project ids looked up from the keys |
+| `smartchecklist_getStatuses` | `GET /rest/railsware/1.0/status?issueKey` or `?projectId` |
+| `smartchecklist_getTemplates` | `GET /rest/railsware/1.0/template/project/{projectId}?page&global` |
+
+The answers, written by Jackson:
+- **An issue's checklists.** The public `GET /checklist` answers only the first checklist, so the tool uses the
+  route the issue panel calls, which answers every checklist with its `tab`. Each item has a `label`, a `value` (the
+  line as written), a `type` (`HEADING`, `ITEM`, `QUOTE` or `RAW`), an indent `level`, a `status` with its
+  `statusState` (`CHECKED`, `UNCHECKED` or `DISABLED`, crossed out), `assignees`, `mandatory`, a `description` and
+  `quotes`. The tool counts the items that aren't headings, how many are checked or crossed out, and how many
+  mandatory ones are still open. Every checklist read goes through `ChecklistServiceImpl.getChecklistsForIssue`,
+  which creates an empty checklist, or one from the custom field's text, for an issue that has none. The issue panel
+  calls the same route, so opening the issue in Jira does the same.
+- **History** (`HistoryService.getHistoryEventsForChecklist`) is a list of events, newest first: `category` (such as
+  `STATUS_CHANGED`, `ITEM_CREATED` or `TEMPLATE_AUTO_APPLIED`), `createdAt`, `performerName`, and the items `from`
+  and `to`. The route checks no permission of its own, so the tool first reads the issue from Jira as the user.
+- **Assigned items** (`AssigneeGadgetService`) are the issues with items assigned to a user, `currentUser` for the
+  signed-in user or a username, `num` issues a page from page 1, up to 50. It checks Browse Projects on each issue
+  and gives each item's text as HTML, which the tool reads as plain text.
+- **Statuses** are each status's name, state, colour, and whether it is the default or global.
+- **Templates** are a project's own templates, or with `global=true` the templates shared with every project, a page
+  at a time from page 1, each with its items, whether it is enabled and how often it has been used. They need the
+  app's permission to view templates in the project.
+
+`javap -c` shows the handlers only read, apart from the empty checklist described above.
+
+**How they were checked.** Unit tests cover:
+- an issue's checklists from the panel route, with headings, nested items, notes, assignees, crossed-out items,
+  progress, and an empty tab left out;
+- the app's 400 refusal and its 404;
+- history newest first and cut to the limit, read only after Jira shows the issue;
+- assigned items with their HTML read as text, the project filter and paging;
+- statuses by project, and the check for exactly one of issue or project;
+- project and global templates with their items.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** changing checklists (checking items, adding, editing and deleting them, applying a template),
+tab and template administration, and the app's custom field settings.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -2705,6 +2771,14 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: the audit log, automation rules, connections and remote actions
      - [ ] Read: which transitions use which functions, and calculated field settings
      - [ ] Write: run a manual rule, or switch a rule on or off (opt-in)
+   - **Smart Checklists for Jira** (`rw-smart-checklist-biz`), by Railsware, chosen on 2026-12-03. After Jira Workflow
+     Toolbox (4,777), the most installed Data Center app for Jira not yet supported or passed over was Smart
+     Checklists (4,712), ahead of JXL (4,615), Zeplin for Jira (4,602) and Checklists for Jira by HeroCoders (4,582).
+     It keeps checklists in its own tables, with each item's status, assignees and mandatory flag, several checklists
+     per issue and templates, which Jira's own data doesn't have; agents are asked whether an issue's checklist is
+     done and who owns what's left.
+     - [x] Read: an issue's checklists, their history, items assigned to someone, statuses and templates
+     - [ ] Write: check and uncheck items, add and change items, apply a template (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
