@@ -3,7 +3,30 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## Unreleased
+## [0.49.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.49.0) (2026-12-03)
+
+**The app tools, run for real.** Eleven apps and Jira Service Management's service desk tools are now
+**Stable**: their tools were run against a live Jira 11.3.13, and the bugs those runs found are fixed below. Seventeen
+more apps have tools, for 231 tools across 28 apps. When no tool can do a task, the agent drafts a GitHub issue asking
+for one, for you to review and submit.
+
+| What your teams use | Stable | New in 0.49.0 |
+|---|---|---|
+| Service management | Jira Service Management, Assets, Refined for JSM, Time to SLA | Assets (with creating and updating objects), Refined for JSM, Time to SLA, Extension for JSM, and JSM requests, approvals and participants |
+| Planning | BigPicture, Advanced Roadmaps | Advanced Roadmaps, Tempo Capacity Planner, Gantt Charts for Structure, WBS Gantt-Chart, BigGantt, BigTemplate |
+| Test management and automation | Zephyr, ScriptRunner 10, JMWE | Jira Workflow Toolbox |
+| Tables, checklists and dashboards | STAGIL Tables and Checklists, Rich Filters | STAGIL Tables and Checklists, Smart Checklists, Rich Filters |
+| Code, notifications and email | Inbox for Jira | Git Integration for Jira, Inbox for Jira, Email This Issue |
+
+The other apps' tools are still beta: built from each app's newest Data Center build, not yet run against a live
+instance. [Supported apps](docs/supported-apps.md) records each app's status and how it was checked.
+
+On Jira 11, the servers no longer offer tools for apps that aren't installed: Jira 11 answers an unknown REST path with
+its login page, which the servers now read as a 404 ([#67](https://github.com/tekthar/atlassian-data-center-mcp/issues/67)).
+
+### Dependencies
+
+* `@inquirer/prompts` 8.8.1.
 
 ### Bug fixes
 
