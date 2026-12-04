@@ -36,6 +36,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Jira Workflow Toolbox](#jira-workflow-toolbox), workflow functions and automation | Jira | 3 | Beta, read-only |
 | [Smart Checklists for Jira](#smart-checklists-for-jira), checklists on issues | Jira | 7 | Beta, read-only |
 | [Issue Templates for Jira](#issue-templates-for-jira), templates offered when creating issues | Jira | 8 | Beta, read-only |
+| [Configuration Manager for Jira](#configuration-manager-for-jira), configuration snapshots and deployments | Jira | 9 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2447,6 +2448,69 @@ Detection is tested with every Jira app installed, with only some of them, and w
 categories, availability and variables, all of which change data; template variables and where each template is
 offered, user by user and group by group.
 
+## Configuration Manager for Jira
+
+Configuration Manager for Jira (CMJ) by Appfire, formerly Botron, Marketplace key
+`com.botronsoft.jira.configurationmanager`. Administrators use it to move configuration between Jira instances: they
+take a snapshot of a project's or the whole system's configuration, and deploy it on another instance, which CMJ
+records in its audit log. Added on 2026-12-04; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Configuration Manager for Jira **9.2.0-jira11** for Data Center (Marketplace build 900200003, released 2026-11-18), for Jira 11.0 to 11.3.15 |
+| REST API used | `/rest/configuration-manager/api/1.7`, CMJ's documented public API, and `/rest/configuration-manager/1.0`, the API its admin pages use, for the audit log |
+| Tools | 4, all read-only, in the toolset `cmj_configuration` |
+| Detection | `GET /rest/configuration-manager/api/1.7/snapshots` at startup, the snapshot list, which changes nothing. CMJ answers it to Jira administrators only; a 401 or 403 leaves CMJ out without a warning, as for an app that isn't installed, because every tool would be refused. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live CMJ instance |
+
+**How the tools were built.** The plugin, an OBR bundle, declares nine REST modules: the public API in versions 1.0
+to 1.7 and the admin pages' API. `javap` on their Jakarta resources gave the routes. Every resource sits behind
+CMJ's `PermissionResourceFilterRest`, which answers 403 to anyone without Jira's Administer or System administer
+global permission, and carries `@WebSudoRequired`. Appfire documents the public API for scripts that authenticate with
+basic auth (`curl -u`), and the admin routes sit behind the same two checks. The tools use:
+
+| Tool | Request |
+|---|---|
+| `cmj_getSnapshots` | `GET /rest/configuration-manager/api/1.7/snapshots` |
+| `cmj_getAuditLog` | `GET /rest/configuration-manager/1.0/audit?sEcho&iDisplayStart&iDisplayLength&sortColumn&sSortDir_0` |
+| `cmj_getAuditLogEntry` | `GET /rest/configuration-manager/1.0/audit/{id}?sSearch&sEcho&iDisplayStart&iDisplayLength&sortColumn&sSortDir_0` |
+| `cmj_getDeploymentStatus` | `GET /rest/configuration-manager/api/1.7/deployments/{id}` |
+
+The answers:
+- **Snapshots** come as `{ snapshotsMetadata }` (`GetSnapshotsMetadataResponse`): each snapshot's `id`, `name`,
+  `creationDate`, `type`, Jira version, object and issue counts, `snapshotStatus`, what it includes (all or project
+  filters, boards and dashboards, automation rules, global app data, attachment files), its `snapshotProjects`, issue
+  `filter` and app data. They also carry the instance's server id and license SEN, which the tool leaves out. The tool
+  filters by project, type and name, and lists the newest first.
+- **The audit log** is CMJ's EMF audit model, written with emfjson-jackson, in DataTables form: `iTotalRecords`,
+  `iTotalDisplayRecords` and `auditEntries`, each with an `id`, `message`, `type` (a system, project or project with
+  issues snapshot created or deployed), `severity` (`INFO`, `WARNING` or `ERROR`), `date` and `user` (display name and
+  username). `AuditResource` sorts by `date`, `severity`, `type` or `user`; a missing or unknown `sortColumn` is an
+  error and a missing `iDisplayLength` asks for no entries, so the tools always send both. The log ignores `sSearch`.
+- **One entry** is the same entry with its `detailEntries`, each a `message`, `severity` and `date`, the steps of the
+  snapshot or deployment. `sSearch` filters them by message. Messages are given as plain text.
+- **A deployment's status** is `{ id, status, reason }`: running, succeeded or failed. CMJ keeps the operations started
+  through its API while they run.
+
+`javap -c` shows every handler the tools use only reads: `SnapshotService.getSnapshotsMetadata`, `AuditService`'s
+queries and `PublicDeploymentService.getOperation`. The tools don't use `GET /snapshots/{id}/details`, which unpacks
+and loads the whole snapshot file on each call, or the snapshot downloads.
+
+**How they were checked.** Unit tests cover:
+- the snapshot list newest first, with what each includes, and without the server id or license;
+- the project, type and name filters and the limit;
+- the audit log's paging and sort sent as CMJ needs them, with messages as plain text and the next page;
+- one entry's details searched and paged;
+- a deployment's status with its failure reason;
+- the 403 and 404 messages;
+- detection: found, left out quietly on a 401 or 403, and a warning for any other failure.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** creating snapshots and running deployments, which change Jira's configuration; a snapshot's
+contents and a deployment's analysis and conflicts; Integrity Check, which ships with CMJ, and its results, which
+need a check to be run first.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -2851,6 +2915,18 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: templates by category, project or issue type, the templates offered for a project and issue type,
        default templates and categories
      - [ ] Write: create an issue from a template, or apply one to an issue (opt-in)
+   - **Configuration Manager for Jira** (`com.botronsoft.jira.configurationmanager`), by Appfire, formerly Botron,
+     chosen on 2026-12-04. After Issue Templates (4,340), the most installed Data Center apps for Jira not yet supported
+     were Timepiece (4,265) and Configuration Manager (4,244). Timepiece works out time in status from issue history,
+     which the Jira server already reads. CMJ keeps the configuration snapshots administrators move between instances,
+     and an audit log of every snapshot created and deployed with what each deployment changed; agents are asked what
+     was deployed, when and by whom, and why a deployment warned. Appfire documents its public API for scripts. The
+     next were Better Excel Exporter (4,124) and Better PDF Exporter (4,089), which turn Jira data into files, Toolkit
+     for Jira (3,943), JQL Search Extensions (3,822), Xporter (3,719), Exalate (3,639) and Planning Poker (3,497).
+     - [x] Read: snapshots, the audit log of snapshot creations and deployments with each one's details, and a
+       deployment's status
+     - [ ] Read: a snapshot's contents, a deployment's analysis and conflicts, and Integrity Check results
+     - [ ] Write: create snapshots and run deployments (opt-in, destructive)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
