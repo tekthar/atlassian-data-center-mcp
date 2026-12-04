@@ -23,6 +23,9 @@ import { registerBigPictureWriteTools } from './bigpicture/write-tools.js';
 import { BIGTEMPLATE_CATALOG } from './bigtemplate/catalog.js';
 import { startBigTemplateAuth } from './bigtemplate/client.js';
 import { registerBigTemplateReadTools } from './bigtemplate/read-tools.js';
+import { CMJ_CATALOG } from './cmj/catalog.js';
+import { probeCmj } from './cmj/client.js';
+import { registerCmjReadTools } from './cmj/read-tools.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
 import { registerGapTools } from './gaps.js';
 import { startDrawioRequest } from './drawio/client.js';
@@ -403,6 +406,15 @@ export const JIRA_APPS: JiraApp[] = [
     // The template categories, which any signed-in user may read and which change nothing.
     probe: (timeoutMs) => withTimeout(startIssueTemplatesRequest({ method: 'GET', url: '/template/category/all' }), timeoutMs),
     register: registerIssueTemplatesReadTools,
+  },
+  {
+    id: 'cmj',
+    name: 'Configuration Manager for Jira',
+    catalog: CMJ_CATALOG,
+    pluginKeys: ['com.botronsoft.jira.configurationmanager'],
+    // The snapshot list, which changes nothing; CMJ answers administrators only, and a refusal leaves it out quietly.
+    probe: probeCmj,
+    register: registerCmjReadTools,
   },
 ];
 

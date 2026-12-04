@@ -7,6 +7,14 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Configuration Manager for Jira (CMJ) by Appfire, read-only for now:
+  * `cmj_getSnapshots` lists the configuration snapshots, newest first, with their projects, type, status, counts and what each includes;
+  * `cmj_getAuditLog` reads the audit log of snapshot creations and deployments: when, by whom, and whether each succeeded, warned or failed;
+  * `cmj_getAuditLogEntry` reads one entry's details, the steps of a deployment and what it changed, searchable by an object's name;
+  * `cmj_getDeploymentStatus` checks a deployment started through CMJ's API.
+
+  CMJ answers Jira administrators only, so for anyone else detection leaves its tools out. See [Supported apps](docs/supported-apps.md#configuration-manager-for-jira).
+
 * **jira:** Issue Templates for Jira by Intenso, read-only for now:
   * `issuetemplates_getTemplates` lists the templates by category, project or issue type, optionally only enabled or disabled ones;
   * `issuetemplates_getAvailableTemplates` lists the templates offered when creating an issue of a type in a project, or on an existing issue, as the create dialog's picker shows them;
