@@ -7,6 +7,15 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Exalate, read-only for now:
+  * `exalate_getIssueSyncStatus` tells whether an issue is synced, on which connections, and where its twin is, with its key, summary and link;
+  * `exalate_getErrors` and `exalate_getError` read the sync errors, for a connection or an issue, with a stack trace when asked;
+  * `exalate_getSyncQueue` reads the outgoing and incoming sync queue, to see why a change hasn't arrived;
+  * `exalate_getConnections` lists the connections with their status, the remote side, what they have under sync and whether they have errors, never their credentials;
+  * `exalate_getTriggers` lists the JQL triggers that put issues under sync.
+
+  Anyone who may browse an issue can check its sync status; Exalate answers the other tools to Jira administrators only. See [Supported apps](docs/supported-apps.md#exalate).
+
 * **jira:** Configuration Manager for Jira (CMJ) by Appfire, read-only for now:
   * `cmj_getSnapshots` lists the configuration snapshots, newest first, with their projects, type, status, counts and what each includes;
   * `cmj_getAuditLog` reads the audit log of snapshot creations and deployments: when, by whom, and whether each succeeded, warned or failed;

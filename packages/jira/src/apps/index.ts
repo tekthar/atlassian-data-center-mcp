@@ -30,6 +30,9 @@ import { DRAWIO_CATALOG } from './drawio/catalog.js';
 import { registerGapTools } from './gaps.js';
 import { startDrawioRequest } from './drawio/client.js';
 import { registerDrawioReadTools } from './drawio/read-tools.js';
+import { EXALATE_CATALOG } from './exalate/catalog.js';
+import { probeExalate } from './exalate/client.js';
+import { registerExalateReadTools } from './exalate/read-tools.js';
 import { GANTT_CATALOG } from './gantt/catalog.js';
 import { startGanttRequest } from './gantt/client.js';
 import { registerGanttReadTools } from './gantt/read-tools.js';
@@ -415,6 +418,15 @@ export const JIRA_APPS: JiraApp[] = [
     // The snapshot list, which changes nothing; CMJ answers administrators only, and a refusal leaves it out quietly.
     probe: probeCmj,
     register: registerCmjReadTools,
+  },
+  {
+    id: 'exalate',
+    name: 'Exalate',
+    catalog: EXALATE_CATALOG,
+    pluginKeys: ['com.exalate.jiranode'],
+    // GET /isauthenticated, which answers any signed-in user with 204 and changes nothing.
+    probe: probeExalate,
+    register: registerExalateReadTools,
   },
 ];
 

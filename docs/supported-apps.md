@@ -37,6 +37,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Smart Checklists for Jira](#smart-checklists-for-jira), checklists on issues | Jira | 7 | Beta, read-only |
 | [Issue Templates for Jira](#issue-templates-for-jira), templates offered when creating issues | Jira | 8 | Beta, read-only |
 | [Configuration Manager for Jira](#configuration-manager-for-jira), configuration snapshots and deployments | Jira | 9 | Beta, read-only |
+| [Exalate](#exalate), issue sync with other trackers | Jira | 5 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2511,6 +2512,76 @@ Detection is tested with every Jira app installed, with only some of them, and w
 contents and a deployment's analysis and conflicts; Integrity Check, which ships with CMJ, and its results, which
 need a check to be run first.
 
+## Exalate
+
+Exalate, by the vendor of the same name, Marketplace key `com.exalate.jiranode`. It syncs issues between this Jira
+and other trackers, such as another Jira, ServiceNow, Azure DevOps, Zendesk or Salesforce: each side keeps a twin of the
+issue, and Exalate sends changes both ways through connections and the triggers that pick the issues to sync. Added
+on 2026-12-04; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Exalate **5.38.0** for Data Center (Marketplace version 5.38.0-java21-java21-j11, build 9400603632, released 2026-12-01), for Jira 11.0 to 11.3.15 |
+| REST API used | `/rest/issuehub/4.0`, the API Exalate's own console and issue panel call |
+| Tools | 6, all read-only, in the toolset `exalate_sync` |
+| Detection | `GET /rest/issuehub/4.0/isauthenticated` at startup, which answers any signed-in user with 204 and changes nothing. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Exalate instance |
+
+**How the tools were built.** The plugin declares thirteen REST modules at `/rest/issuehub`, versions 1.0 to 5.1.
+`javap` on their Jakarta resources gave 170 routes; the console's scripts call 4.0. The only resource filter is a CORS
+filter. The connections, errors, sync queue and triggers handlers check `ICompatibilityService.isAdminLoggedIn` and
+answer 403 to anyone who isn't a Jira administrator. The sync status route the issue panel calls checks no
+permission, so `exalate_getIssueSyncStatus` reads the issue from Jira first and asks Exalate only if Jira lets the
+caller see it. The tools use:
+
+| Tool | Request |
+|---|---|
+| `exalate_getConnections` | `GET /rest/issuehub/4.0/connections?offset&limit` |
+| `exalate_getErrors` | `GET /rest/issuehub/4.0/errors?offset&limit&connectionId&localIssueKey&remoteIssueKey` |
+| `exalate_getError` | `GET /rest/issuehub/4.0/errors/{id}` |
+| `exalate_getSyncQueue` | `GET /rest/issuehub/4.0/syncevents` (outgoing) and `GET /rest/issuehub/4.0/syncrequests` (incoming), with the errors' query |
+| `exalate_getIssueSyncStatus` | `GET /rest/api/2/issue/{key}?fields=summary`, then `GET /rest/issuehub/4.0/syncstatuses/issue/id/{issueId}` |
+| `exalate_getTriggers` | `GET /rest/issuehub/4.0/triggers` |
+
+The answers:
+- **Connections, errors and the queue** come a page at a time, as `{ offset, limit, total, results }`.
+- **A connection** has its `name`, `description`, `status`, invitation status, `mode`, the remote side's node type
+  and address, and `stats`: whether it has errors, the issues, comments and attachments under sync, and the last
+  issue synced. Its `communication` settings hold the proxy username and password, which the tool never returns.
+- **An error** has the root cause's type and details, what it was raised on, the action, when, the local and remote
+  issue keys, the connection, the remote instance, the trigger and the sync request. `exalate_getError` adds the stack
+  trace, cut at 4,000 characters, only when asked. The connection and the remote instance carry the proxy password,
+  and the connection its sync scripts; the tools keep only their id, name, status and the remote side's name.
+- **A queue item** (`SyncEventValue` going out, `SyncRequestValue` coming in) has its event number, status, local
+  issue, connection and any error. Each also holds whole copies of the issue on both sides, which the tool leaves out.
+- **An issue's sync status** is `{ statuses }`, one for each connection the issue is synced on: the status
+  (synchronized, in progress, waiting for the remote side, an error and so on), the connection's name, the twin's
+  trace id, and the remote issue's key, summary and link. An issue that isn't synced has no statuses.
+- **A trigger** has its JQL, the entity type, notes, its status (`ACTIVE` or `DEACTIVATED`) and its connection. The
+  tool filters by connection and status itself, since `GET /triggers` takes no query.
+
+`javap -c` shows every handler the tools use only reads: `IConnectionService.findAllSimplified`,
+`IErrorRepository.findAllPaginated` and `getError`, `ISyncEventRepository.findSyncEvents`,
+`ISyncRequestRepository.findSyncRequests`, `ISyncStatusService.getSyncStatusesForIssue` and
+`ITriggerRepository.findTriggers`. The tools don't use the routes that show an error's issue replicas, a connection's
+scripts, or the remote side's options.
+
+**How they were checked.** Unit tests cover:
+- connections with their health, without their communication settings;
+- errors filtered by connection and issue, without stack traces or replicas;
+- one error with its stack trace cut when asked, without the connection's secrets;
+- the outgoing and incoming queue, or one direction, without replicas;
+- an issue's sync status after Jira lets the caller see the issue, an issue that isn't synced, and Jira's refusal
+  stopping the call;
+- triggers filtered by connection and status;
+- the message for Exalate's 403.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** syncing, unsyncing and bulk-syncing issues, retrying or skipping errors, and changing
+connections and triggers, which change what Exalate sends; a connection's sync scripts and settings; the issues a
+trigger selects.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -2927,6 +2998,20 @@ Apps are added in this order, each step in its own release-ready change.
        deployment's status
      - [ ] Read: a snapshot's contents, a deployment's analysis and conflicts, and Integrity Check results
      - [ ] Write: create snapshots and run deployments (opt-in, destructive)
+   - **Exalate** (`com.exalate.jiranode`), by Exalate, chosen on 2026-12-04. After Configuration Manager
+     (4,247) and Timepiece (4,227), the most installed Data Center apps for Jira not yet supported were Better
+     Excel Exporter (4,109), Better PDF Exporter (4,070), Toolkit for Jira (3,921), JQL Search Extensions (3,783),
+     Xporter (3,707) and Exalate (3,639). Better Excel Exporter, Better PDF Exporter and Xporter turn Jira's own issues
+     into Excel, PDF and Word files from templates; the data is what the Jira tools already read. Toolkit for Jira adds
+     custom fields worked out from Jira's own data, such as participants and the last commenter, which Jira's issue API
+     already gives. JQL Search Extensions adds JQL keywords, which the Jira tools' JQL search already runs. Exalate
+     keeps its connections, sync errors, sync queue, triggers and each issue's sync status in its own tables; agents
+     are asked whether an issue is synced, where its twin is, and why a change didn't arrive. Its REST API has no
+     filter that refuses a personal access token. The next is Planning Poker (3,488).
+     - [x] Read: connections and their health, sync errors, the outgoing and incoming sync queue, triggers, and an
+       issue's sync status with its twin
+     - [ ] Read: a connection's sync rules, and the issues a trigger selects
+     - [ ] Write: sync or unsync an issue, and retry or skip an error (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
