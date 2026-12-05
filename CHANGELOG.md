@@ -7,6 +7,16 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** AIO Tests, read-only for now:
+  * `aiotests_getRequirementCoverage` finds the cases that cover a Jira issue, with their newest runs and how their latest results add up;
+  * `aiotests_getTestCases` lists a project's test cases, a page at a time;
+  * `aiotests_getTestCase` opens a case: its steps with data and expected results, custom fields, data set parameters and, when asked, comments;
+  * `aiotests_getTestCycles` lists a project's test cycles;
+  * `aiotests_getTestCycle` opens a cycle with its totals: cases, runs, effort, and how many cases stand at each run status;
+  * `aiotests_getCycleRuns` reads a cycle's runs: each case's assignee, latest status and newest runs, with step results and the defects raised.
+
+  The tools read only projects that have AIO Tests turned on and that you may browse. See [Supported apps](docs/supported-apps.md#aio-tests).
+
 * **jira:** Planning Poker, read-only for now:
   * `planningpoker_findIssueEstimates` finds how an issue was estimated: the games that have it, and its rounds with every vote and the accepted estimate;
   * `planningpoker_getGames` lists the estimation games, by state, name or the days they were updated;

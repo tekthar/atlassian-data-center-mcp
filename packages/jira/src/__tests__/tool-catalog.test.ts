@@ -21,6 +21,7 @@ import { ISSUE_TEMPLATES_CATALOG } from '../apps/issuetemplates/catalog.js';
 import { CMJ_CATALOG } from '../apps/cmj/catalog.js';
 import { EXALATE_CATALOG } from '../apps/exalate/catalog.js';
 import { PLANNING_POKER_CATALOG } from '../apps/planningpoker/catalog.js';
+import { AIO_TESTS_CATALOG } from '../apps/aiotests/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -215,6 +216,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Configuration Manager for Jira', CMJ_CATALOG, 'cmj_configuration', 'cmj_getAuditLog'],
     ['Exalate', EXALATE_CATALOG, 'exalate_sync', 'exalate_getErrors'],
     ['Planning Poker', PLANNING_POKER_CATALOG, 'planningpoker_estimation', 'planningpoker_getGames'],
+    ['AIO Tests', AIO_TESTS_CATALOG, 'aiotests_testing', 'aiotests_getTestCases'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

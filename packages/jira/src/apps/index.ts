@@ -9,6 +9,9 @@ import {
   type ToolPolicy,
 } from '@atlassian-dc-mcp/common';
 import type { JiraToolContext } from '../tools/context.js';
+import { AIO_TESTS_CATALOG } from './aiotests/catalog.js';
+import { probeAioTests } from './aiotests/client.js';
+import { registerAioTestsReadTools } from './aiotests/read-tools.js';
 import { ASSETS_CATALOG } from './assets/catalog.js';
 import { startAssetsRequest } from './assets/client.js';
 import { registerAssetsReadTools } from './assets/read-tools.js';
@@ -439,6 +442,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /game/last, the signed-in user's latest game or nothing, which changes nothing.
     probe: probePlanningPoker,
     register: registerPlanningPokerReadTools,
+  },
+  {
+    id: 'aiotests',
+    name: 'AIO Tests',
+    catalog: AIO_TESTS_CATALOG,
+    pluginKeys: ['com.kaanha.jira.tcms'],
+    // GET /rest/aio-tcms/1.0/user/keep-alive, 200 with no body for any signed-in user, which changes nothing.
+    probe: probeAioTests,
+    register: registerAioTestsReadTools,
   },
 ];
 
