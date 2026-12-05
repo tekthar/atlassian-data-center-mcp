@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 43 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 238 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
+**Works with your Marketplace apps:** 242 more tools for test management (Xray, Zephyr, Zephyr Essential), automation
 (ScriptRunner, JMWE, Jira Workflow Toolbox), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt), code
-(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates), configuration management (Configuration Manager), issue sync (Exalate) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates), configuration management (Configuration Manager), issue sync (Exalate), estimation (Planning Poker) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -190,6 +190,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Issue Templates for Jira, templates offered when creating issues | 8 | Beta, read-only |
 | Configuration Manager for Jira, configuration snapshots and deployments | 9 | Beta, read-only |
 | Exalate, issue sync with other trackers | 5 | Beta, read-only |
+| Planning Poker, estimation games and votes | 4 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -530,6 +531,16 @@ Anyone who may browse an issue can check its sync status with `exalate_getIssueS
 others to Jira administrators only. To find out why a change didn't arrive on the other side, start with
 `exalate_getErrors` for the issue, then `exalate_getSyncQueue`.
 
+**Planning Poker** tools, all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `planningpoker_estimation`: estimation games, the issues each still has to estimate, the current round, finished rounds with every player's vote and the accepted estimate, and how an issue was estimated | `planningpoker_getGames`, `planningpoker_getGame`, `planningpoker_getRounds`, `planningpoker_findIssueEstimates` |
+
+The tools read only the games Planning Poker shows you, as its own game list does: it leaves out private games and
+games restricted to groups you aren't in. Votes in a round still being played stay hidden until the game shows the
+cards. To find how an issue was estimated, start with `planningpoker_findIssueEstimates`.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -559,7 +570,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

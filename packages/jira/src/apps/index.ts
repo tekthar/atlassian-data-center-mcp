@@ -59,6 +59,9 @@ import { registerJsdExtensionReadTools } from './jsdextension/read-tools.js';
 import { JWT_CATALOG } from './jwt/catalog.js';
 import { startJwtRequest } from './jwt/client.js';
 import { registerJwtReadTools } from './jwt/read-tools.js';
+import { PLANNING_POKER_CATALOG } from './planningpoker/catalog.js';
+import { probePlanningPoker } from './planningpoker/client.js';
+import { registerPlanningPokerReadTools } from './planningpoker/read-tools.js';
 import { REFINED_CATALOG } from './refined/catalog.js';
 import { startRefinedRequest } from './refined/client.js';
 import { registerRefinedReadTools } from './refined/read-tools.js';
@@ -427,6 +430,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /isauthenticated, which answers any signed-in user with 204 and changes nothing.
     probe: probeExalate,
     register: registerExalateReadTools,
+  },
+  {
+    id: 'planningpoker',
+    name: 'Planning Poker',
+    catalog: PLANNING_POKER_CATALOG,
+    pluginKeys: ['agile.estimation.3.0_private'],
+    // GET /game/last, the signed-in user's latest game or nothing, which changes nothing.
+    probe: probePlanningPoker,
+    register: registerPlanningPokerReadTools,
   },
 ];
 

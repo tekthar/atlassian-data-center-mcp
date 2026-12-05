@@ -31,9 +31,9 @@ more when it needs them, and a sandbox where it can combine many reads into one 
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  245 of them for 31 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
+  249 of them for 32 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
   service portals, service levels, tables and checklists, dashboards, customer email, issue templates, configuration
-  management, issue sync and diagrams. See
+  management, issue sync, estimation and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's own MCP server doesn't cover.
@@ -73,7 +73,7 @@ Cloud. These servers are for Data Center and Server.
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 76 tools in 20 toolsets, plus 238 tools for 30 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 76 tools in 20 toolsets, plus 242 tools for 31 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 26 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -103,6 +103,7 @@ it, and every write or delete is marked as one.
 | **Customer email** | Email This Issue | Read the emails sent from and received on an issue, to see whether a customer was emailed and what they replied, and the templates and sender addresses that apply to the issue |
 | **Configuration management** | Configuration Manager for Jira | See which configuration snapshots exist, read the audit log of what was deployed, when and by whom, and what a deployment changed or warned about |
 | **Issue sync** | Exalate | Check whether an issue is synced with another tracker and where its twin is, find out why a change didn't arrive from the sync errors and queue, and see each connection's health and triggers |
+| **Estimation** | Planning Poker | Find how an issue was estimated, with every player's vote and the estimate the team accepted, and see which issues a game still has to estimate and who has voted in the current round |
 | **Diagrams** | draw.io (Jira and Confluence), Gliffy | Find diagrams and read them as shapes and connections an agent can explain, with their history |
 
 Every app's version and status:
@@ -141,6 +142,7 @@ Every app's version and status:
 | Issue Templates for Jira, templates offered when creating issues | Jira | 8 | Beta, read-only |
 | Configuration Manager for Jira, configuration snapshots and deployments | Jira | 9 | Beta, read-only |
 | Exalate, issue sync with other trackers | Jira | 5 | Beta, read-only |
+| Planning Poker, estimation games and votes | Jira | 4 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
