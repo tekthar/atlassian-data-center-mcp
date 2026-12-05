@@ -39,6 +39,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Configuration Manager for Jira](#configuration-manager-for-jira), configuration snapshots and deployments | Jira | 9 | Beta, read-only |
 | [Exalate](#exalate), issue sync with other trackers | Jira | 5 | Beta, read-only |
 | [Planning Poker](#planning-poker), estimation games and votes | Jira | 4 | Beta, read-only |
+| [AIO Tests](#aio-tests), test cases, cycles and runs | Jira | 4 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2639,6 +2640,72 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** creating, changing and deleting games, starting rounds, voting and accepting estimates, which
 change the game and can write the estimate to the issue; the game chat; the export file.
 
+## AIO Tests
+
+AIO Tests: QA Testing and Test Management for Jira, by Navarambh Software, Marketplace key `com.kaanha.jira.tcms`.
+Teams write test cases with steps in their Jira projects, group them into test cycles, record a run of each case in
+a cycle with its result, and link cases to the Jira issues they cover. Added on 2026-12-05; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | AIO Tests **4.9.9.6.11** for Data Center (Marketplace build 1004740, released 2026-11-06), for Jira 11.0.0 to 11.3.15 |
+| REST API used | `/rest/aio-tcms-api/1.0`, AIO Tests' documented public API |
+| Tools | 6, all read-only, in the toolset `aiotests_testing` |
+| Detection | `GET /rest/aio-tcms/1.0/user/keep-alive` at startup, which AIO Tests' own pages call to keep a session going; it answers 200 with no body to any signed-in user and does nothing else. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live AIO Tests instance |
+
+**How the tools were built.** `javap` on the Jakarta resources in `aio.jira.tcms.api` gave the routes, and the
+OpenAPI description bundled in the app (`api-docs/openapi.json`, written for the Cloud API at `/api/v1`) the fields;
+the Data Center beans carry the same JSON names. Every route sits under `/project/{jiraProjectIdOrKey}`. Two servlet
+filters guard the module. `HostedPublicApiAuthenticationFilter` takes the signed-in Jira user from a Basic or Bearer
+Authorization header, so a personal access token works, as AIO Tests' own documentation says; it also checks AIO's
+license and the groups AIO lets in, and records the AIO tenant and user the first time a user calls.
+`HostedPublicApiPermissionFilter` checks the user may browse the project and that AIO Tests is turned on for it. Both
+answer 401 when they refuse. No public route works without a project, so detection calls the API AIO's own pages use,
+which takes the same signed-in user. The tools use:
+
+| Tool | Request |
+|---|---|
+| `aiotests_getTestCases` | `GET /rest/aio-tcms-api/1.0/project/{project}/testcase`, with `startAt` and `maxResults` |
+| `aiotests_getTestCase` | `GET /rest/aio-tcms-api/1.0/project/{project}/testcase/{keyOrId}/detail`, with `version` when given, and `.../comment` when comments are asked for |
+| `aiotests_getTestCycles` | `GET /rest/aio-tcms-api/1.0/project/{project}/testcycle`, with `startAt` and `maxResults` |
+| `aiotests_getTestCycle` | `GET .../testcycle/{keyOrId}/detail` and `.../summary`, and `GET .../project/{project}/config/testrun/status` to name the run statuses |
+| `aiotests_getCycleRuns` | `GET .../testcycle/{keyOrId}/testrun`, with `startAt` and `maxResults` |
+| `aiotests_getRequirementCoverage` | `GET .../project/{project}/traceability/requirement/{issueKeyOrId}`, with `maxRunCount`, `runCreatedSinceDays` and `includeAllVersions` |
+
+The answers:
+- **Pages** are `{ items, startAt, maxResults, isLast }`. AIO Tests turns a page size under 10 or over 100 into 100,
+  so the tools take 10 to 100.
+- **A case** has its `ID`, `key`, `version`, `title`, status, priority, type, automation status, folder, owner, tags,
+  steps (text, a referenced case, or a BDD step), custom fields, data set parameters, and `jiraRequirementIDs`, the
+  Jira issues it covers. People are Jira user keys and issues are Jira issue ids. The tools ask for rich text without
+  its HTML (`needDataInRTF` off), and count attachments without reading them.
+- **A cycle's summary** counts the cycle's cases by run status id in `testRunDistribution`, which the tools name from
+  the project's run statuses, and gives the estimated and actual effort in seconds.
+- **A run** has its status, who ran it, the effort, the Jira defects raised, comments, and each step's status, which
+  the tools count.
+- **Coverage** looks the issue up in Jira as the signed-in user, and answers 400 for an issue they may not browse.
+  AIO Tests gives each case's runs newest first.
+
+AIO Tests documents its dates as epoch seconds, while the Data Center beans hold Java dates, which are written as
+milliseconds, so the tools read both.
+
+**How they were checked.** Unit tests cover:
+- the probe, and a page of cases with where the next page starts;
+- a page size AIO Tests would turn into 100, and a project that isn't a key or an id, refused before any request;
+- a case with its steps, custom fields, data sets and comments, its attachments counted, and its comments read only
+  when asked;
+- the cycle list, and a cycle with its totals and its run statuses named, an unknown status id kept;
+- a cycle's runs newest first, with step results, defects and comments;
+- the cases covering an issue with their latest results added up, and a case AIO Tests holds back from the user;
+- the messages for a 404 and a 401.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** test sets, folders, the project's configuration lists and a single run's step-by-step detail;
+creating and changing cases, cycles and runs, and importing automation results, which write.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -3079,6 +3146,19 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: games, a game's issues still to estimate and its current round, finished rounds with every vote and
        the accepted estimate, and how an issue was estimated across games
      - [ ] Write: create a game, start rounds and accept estimates (opt-in)
+   - **AIO Tests** (`com.kaanha.jira.tcms`), by Navarambh Software, chosen on 2026-12-05. After Planning Poker
+     (3,481), the most installed Data Center apps for Jira not yet supported were Activity Timeline (3,403) and AIO
+     Tests (3,375); BigTemplate (3,456) and Time to SLA (3,338) are supported already. Activity Timeline's listing key
+     names a Connect app, but it has a Data Center build (13.9.0-jira11): an embedded app behind its own proxy
+     servlet, whose REST API takes only Activity Timeline's own API key, one for the whole instance that an
+     administrator turns on, so a Jira personal access token is refused. AIO Tests keeps test cases, cycles, runs and
+     their links to Jira issues in its own tables; agents are asked which tests cover a story, how a cycle is going
+     and why a case failed. Its public API takes the signed-in Jira user, so a personal access token works. The next
+     are Easy Agile TeamRhythm (3,313), Connector for Salesforce & Jira (3,221) and Jira Misc Custom Fields (3,158).
+     - [x] Read: test cases with their steps, cycles with run status totals, a cycle's runs, and the cases covering a
+       Jira issue with their latest results
+     - [ ] Read: test sets, folders, and a run's step-by-step detail
+     - [ ] Write: create and change cases, cycles and runs, and import automation results (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

@@ -31,7 +31,7 @@ more when it needs them, and a sandbox where it can combine many reads into one 
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  249 of them for 32 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
+  255 of them for 33 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
   service portals, service levels, tables and checklists, dashboards, customer email, issue templates, configuration
   management, issue sync, estimation and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
@@ -73,7 +73,7 @@ Cloud. These servers are for Data Center and Server.
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 76 tools in 20 toolsets, plus 242 tools for 31 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 76 tools in 20 toolsets, plus 248 tools for 32 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 26 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -88,7 +88,7 @@ it, and every write or delete is marked as one.
 
 | What your teams use | Apps | What the agent can do |
 |---|---|---|
-| **Test management** | Xray, Zephyr, Zephyr Essential | Find tests, runs and executions with JQL, ZQL or filters, read steps and results, check which tests cover a story, record results, and create test cases, cycles and plans |
+| **Test management** | Xray, Zephyr, Zephyr Essential, AIO Tests | Find tests, runs and executions with JQL, ZQL or filters, read steps and results, check which tests cover a story, record results, and create test cases, cycles and plans |
 | **Automation** | ScriptRunner, JMWE, Jira Workflow Toolbox | Read script files, built-in scripts, listeners, jobs, REST endpoints, behaviours, workflow extensions and automation rules, and why they did or didn't run. Running or saving code is off unless you turn it on |
 | **Time tracking** | Tempo Timesheets, Timesheet Tracking | Search worklogs with totals, log and change time, submit and review timesheets, and read planned work and running timers |
 | **Planning** | Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts for Structure, WBS Gantt-Chart for Jira, BigTemplate, BigGantt | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals; read teams and their members' hours, people's absences, and what is in a plan; read a Gantt chart's schedule, critical path, slack and scheduling errors, and how it moved against a baseline; read a WBS Gantt-Chart's work breakdown with dates, baselines, progress, alerts and dependencies, and its working calendar; list the Word, Excel and MS Project templates BigPicture exports with; read BigGantt's boxes and the start and end dates of the issues they plan or that fall in a date range |
@@ -143,6 +143,7 @@ Every app's version and status:
 | Configuration Manager for Jira, configuration snapshots and deployments | Jira | 9 | Beta, read-only |
 | Exalate, issue sync with other trackers | Jira | 5 | Beta, read-only |
 | Planning Poker, estimation games and votes | Jira | 4 | Beta, read-only |
+| AIO Tests, test cases, cycles and runs | Jira | 4 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
