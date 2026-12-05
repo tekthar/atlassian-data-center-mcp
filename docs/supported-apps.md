@@ -38,6 +38,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Issue Templates for Jira](#issue-templates-for-jira), templates offered when creating issues | Jira | 8 | Beta, read-only |
 | [Configuration Manager for Jira](#configuration-manager-for-jira), configuration snapshots and deployments | Jira | 9 | Beta, read-only |
 | [Exalate](#exalate), issue sync with other trackers | Jira | 5 | Beta, read-only |
+| [Planning Poker](#planning-poker), estimation games and votes | Jira | 4 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2582,6 +2583,62 @@ Detection is tested with every Jira app installed, with only some of them, and w
 connections and triggers, which change what Exalate sends; a connection's sync scripts and settings; the issues a
 trigger selects.
 
+## Planning Poker
+
+Planning Poker ®, listed by Appfire, Marketplace key `agile.estimation.3.0_private`. Teams estimate issues in games:
+a game takes its issues from a JQL query, the players vote with cards in a round for each issue, the votes stay hidden
+until the cards are shown, and the team accepts an estimate. Added on 2026-12-05; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Planning Poker **4.0.5** for Data Center (Marketplace build 104000510, released 2026-09-29), for Jira 11.0.0 to 11.3.15 |
+| REST API used | `/rest/agile.estimation.3.0_private/1.0`, the API Planning Poker's own game pages call |
+| Tools | 4, all read-only, in the toolset `planningpoker_estimation` |
+| Detection | `GET /rest/agile.estimation.3.0_private/1.0/game/last` at startup, the signed-in user's latest game or nothing, which changes nothing. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live Planning Poker instance |
+
+**How the tools were built.** `javap` on the Jakarta resources in `lizardbrain.planning_poker.rest` gave the routes.
+The REST module has no resource filter; its only servlet filter covers the game chat. `GET /game` lists the games the
+signed-in user may see: Planning Poker leaves out private games and games restricted to groups the user isn't in.
+`GET /game/{id}` checks nothing, so the tools only open a game that list shows. The tools use:
+
+| Tool | Request |
+|---|---|
+| `planningpoker_getGames` | `GET /rest/agile.estimation.3.0_private/1.0/game`, with `fromDate` and `toDate` (yyyy-mm-dd) when both update days are given |
+| `planningpoker_getGame` | `GET /rest/agile.estimation.3.0_private/1.0/game`, then `GET /rest/agile.estimation.3.0_private/1.0/game/{id}` |
+| `planningpoker_getRounds` | the same two requests |
+| `planningpoker_findIssueEstimates` | `GET /rest/agile.estimation.3.0_private/1.0/game`, then `GET /game/{id}` for each of the most recently updated games, 10 by default and up to 25 |
+
+The answers:
+- **The game list** is `{ games, gamesCount }`: the games the user may see and how many games are active on the
+  instance. A game has its `name`, `state` (`active` or `finished`), the `jql` its issues come from, its admin and
+  creator (Jira user keys), whether it is private, when it was created and updated (epoch milliseconds) and its link.
+- **A game** is Planning Poker's `GameBean`, written by Jackson. Its players, current round, finished rounds
+  (`archiveRounds`), issues to estimate, cards, other admins and group restrictions are JSON held in strings, which
+  the tools parse. It also carries the game's `adminPassword`, which the tools never return: every answer names the
+  fields it keeps.
+- **A round** has its `issue` (`key`, `issue_name`, `issue_link`), its `players` with each one's `estimate`, the
+  `estimate` the team accepted, and `startedAt` and `finishedAt`. Its state is `new`, `partial` once someone has
+  voted, `discussion` once the cards are shown, and `finished`. `planningpoker_getGame` shows who has voted in the
+  current round, and their votes only from `discussion` on, as Planning Poker's own page does.
+
+Several GETs on the same resource change data (`/game/fix-encoding`, `/game/fix-issues-indexing` and
+`/game/{id}/ping-session-changes`), and the tools never call them. `GET /game/{id}/export`, which Planning Poker allows
+the game's admins only, isn't used either: the finished rounds in `GET /game/{id}` hold the same votes.
+
+**How they were checked.** Unit tests cover:
+- the game list filtered by state and name, and the update days sent together, one alone refused;
+- a game without its admin password, with the current round's votes hidden until the cards are shown, and shown after;
+- a game the list doesn't show refused without reading it;
+- finished rounds with every vote, who didn't vote, the accepted estimate and the round's duration;
+- an issue found across the most recently updated games, with the number of games searched;
+- the message for a 404.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** creating, changing and deleting games, starting rounds, voting and accepting estimates, which
+change the game and can write the estimate to the issue; the game chat; the export file.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -3012,6 +3069,16 @@ Apps are added in this order, each step in its own release-ready change.
        issue's sync status with its twin
      - [ ] Read: a connection's sync rules, and the issues a trigger selects
      - [ ] Write: sync or unsync an issue, and retry or skip an error (opt-in)
+   - **Planning Poker** (`agile.estimation.3.0_private`), listed by Appfire, chosen on 2026-12-05. It was the most
+     installed Data Center app for Jira not yet supported after Exalate (3,639), with 3,488 installs. Its estimation
+     games, rounds and votes are its own data, kept in its own tables; agents are asked how an issue was estimated,
+     who voted what, and which issues a game still has to estimate. Its REST API has no filter that refuses a personal
+     access token. The next are BigTemplate (3,471) and Time to SLA (3,329), already supported; Activity Timeline
+     (3,405), whose listing is a Connect app; then AIO Tests (3,381), Easy Agile TeamRhythm (3,317), Connector for
+     Salesforce & Jira (3,224) and Jira Misc Custom Fields (3,161).
+     - [x] Read: games, a game's issues still to estimate and its current round, finished rounds with every vote and
+       the accepted estimate, and how an issue was estimated across games
+     - [ ] Write: create a game, start rounds and accept estimates (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

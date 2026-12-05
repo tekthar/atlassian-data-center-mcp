@@ -7,6 +7,14 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Planning Poker, read-only for now:
+  * `planningpoker_findIssueEstimates` finds how an issue was estimated: the games that have it, and its rounds with every vote and the accepted estimate;
+  * `planningpoker_getGames` lists the estimation games, by state, name or the days they were updated;
+  * `planningpoker_getGame` opens a game: its players, the issues it still has to estimate, and who has voted in the current round, with the votes only once the cards are shown;
+  * `planningpoker_getRounds` reads a game's finished rounds, with every vote, who didn't vote, the accepted estimate and how long each took.
+
+  The tools read only the games Planning Poker shows you, and never a game's admin password. See [Supported apps](docs/supported-apps.md#planning-poker).
+
 * **jira:** Exalate, read-only for now:
   * `exalate_getIssueSyncStatus` tells whether an issue is synced, on which connections, and where its twin is, with its key, summary and link;
   * `exalate_getErrors` and `exalate_getError` read the sync errors, for a connection or an issue, with a stack trace when asked;
