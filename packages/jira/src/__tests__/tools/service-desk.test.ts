@@ -221,25 +221,39 @@ describe('jira service desk tools', () => {
     });
   });
 
+  const REQUEST_TYPES = '/servicedeskapi/servicedesk/{serviceDeskId}/requesttype';
+  const GROUPS = '/servicedeskapi/servicedesk/{serviceDeskId}/requesttypegroup';
+  const itHelp = {
+    id: '23', name: 'Get IT help', description: 'Ask the IT team', helpText: '', issueTypeId: '10004',
+    serviceDeskId: '4', groupIds: ['12', '13'], icon: { id: '1', _links: { iconUrls: {} } }, _links: links,
+  };
+
   describe('jira_getRequestTypes', () => {
-    it('lists request types without icons or links', async () => {
-      mockedRequest.mockResolvedValue(page([{
-        id: '23', name: 'Get IT help', description: 'Ask the IT team', helpText: '', issueTypeId: '10004',
-        serviceDeskId: '4', groupIds: ['12'], icon: { id: '1', _links: { iconUrls: {} } }, _links: links,
-      }]));
+    it('lists request types without icons or links, naming the portal groups each is under', async () => {
+      routeRequests({ [REQUEST_TYPES]: page([itHelp]), [GROUPS]: page([{ id: '12', name: 'Hardware' }, { id: '13', name: 'Access' }]) });
 
       const result = await setup().callJson('jira_getRequestTypes', { serviceDeskId: '4', start: 0, limit: 20 });
 
       expect(mockedRequest).toHaveBeenCalledWith(OpenAPI, {
         method: 'GET',
-        url: '/servicedeskapi/servicedesk/{serviceDeskId}/requesttype',
+        url: REQUEST_TYPES,
         path: { serviceDeskId: '4' },
         query: { start: 0, limit: 20 },
         mediaType: 'application/json',
       });
       expect(result.data.requestTypes).toEqual([
-        { id: '23', name: 'Get IT help', description: 'Ask the IT team', issueTypeId: '10004', groupIds: ['12'] },
+        { id: '23', name: 'Get IT help', description: 'Ask the IT team', issueTypeId: '10004', groupIds: ['12', '13'], groups: ['Hardware', 'Access'] },
       ]);
+    });
+
+    it('still lists the request types, with group ids only, when the groups cannot be read', async () => {
+      routeRequests({ [REQUEST_TYPES]: page([itHelp]), [GROUPS]: apiError(412, 'Precondition Failed', 'This API is experimental.') });
+
+      const result = await setup().callJson('jira_getRequestTypes', { serviceDeskId: '4' });
+
+      expect(result.success).toBe(true);
+      expect(result.data.requestTypes[0]).toMatchObject({ id: '23', groupIds: ['12', '13'] });
+      expect(result.data.requestTypes[0]).not.toHaveProperty('groups');
     });
 
     it('explains a 404 for an unknown service desk', async () => {
@@ -252,6 +266,31 @@ describe('jira service desk tools', () => {
 
     it('rejects a negative start', async () => {
       await expect(setup().call('jira_getRequestTypes', { serviceDeskId: '4', start: -1 })).rejects.toThrow();
+    });
+  });
+
+  describe('jira_getRequestTypeGroups', () => {
+    it('lists the portal groups with their ids and names, opting in to experimental APIs', async () => {
+      mockedRequest.mockResolvedValue(page([{ id: '12', name: 'Hardware', _links: links }], { isLastPage: false }));
+
+      const result = await setup(10).callJson('jira_getRequestTypeGroups', { serviceDeskId: '4' });
+
+      expect(mockedRequest).toHaveBeenCalledTimes(1);
+      expect(callOptions()).toEqual({
+        method: 'GET', url: GROUPS, path: { serviceDeskId: '4' }, query: { start: 0, limit: 10 },
+        headers: { 'X-ExperimentalApi': 'opt-in' }, mediaType: 'application/json',
+      });
+      expect(result.data).toEqual({
+        serviceDeskId: '4', start: 0, limit: 50, size: 1, isLastPage: false, groups: [{ id: '12', name: 'Hardware' }],
+      });
+    });
+
+    it('explains a 404 for an unknown service desk', async () => {
+      mockedRequest.mockRejectedValue(notFound);
+
+      const result = await setup().callJson('jira_getRequestTypeGroups', { serviceDeskId: '404' });
+
+      expect(result.error).toContain('Service desk 404 was not found (404)');
     });
   });
 

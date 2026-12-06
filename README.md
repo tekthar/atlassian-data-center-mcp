@@ -22,7 +22,7 @@ npx -y mcp-jira-dc setup                    # ← saves your Jira address and to
 claude mcp add jira -- npx -y mcp-jira-dc   # ← connects Claude Code
 ```
 
-Claude now sees 14 Jira tools: the everyday ones for issues, comments and transitions, plus a search that reaches 43
+Claude now sees 14 Jira tools: the everyday ones for issues, comments and transitions, plus a search that reaches 48
 more when it needs them, and a sandbox where it can combine many reads into one answer.
 
 > A community project. Not affiliated with or endorsed by Atlassian. Jira, Confluence and Bitbucket are trademarks of
@@ -38,7 +38,7 @@ more when it needs them, and a sandbox where it can combine many reads into one 
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's own MCP server doesn't cover.
 - **A small tool list, with nothing out of reach**: every listed tool costs tokens in every request, so the everyday
-  tools are listed and the rest wait behind a search. The agent sees 14 Jira tools instead of 74, and can still use all
+  tools are listed and the rest wait behind a search. The agent sees 14 Jira tools instead of 80, and can still use all
   of them.
 - **Answers, not pages of JSON**: for a question that takes many calls, the agent writes a short script that makes the
   calls in a sandbox and returns only the answer. One example below returns 226 characters instead of 1,215.
@@ -73,7 +73,7 @@ Cloud. These servers are for Data Center and Server.
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, fields and users. 76 tools in 20 toolsets, plus 253 tools for 33 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users. 80 tools in 21 toolsets, plus 253 tools for 33 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 26 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -380,7 +380,7 @@ tests run on every pull request, on Ubuntu and on Windows:
 
 | Guide | What it covers |
 |---|---|
-| [Jira server](packages/jira/README.md) | Settings, the 20 toolsets, the permission filter, attachments, deleting versions |
+| [Jira server](packages/jira/README.md) | Settings, the 21 toolsets, the permission filter, attachments, deleting versions |
 | [Confluence server](packages/confluence/README.md) | Settings, the 11 toolsets, attachments |
 | [Bitbucket server](packages/bitbucket/README.md) | Settings, the tools, allowing merges for named repositories |
 | [Supported apps](docs/supported-apps.md) | The apps with tools, the exact versions they were built from, and how they were checked |

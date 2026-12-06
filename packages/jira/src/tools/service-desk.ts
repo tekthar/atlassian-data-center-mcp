@@ -26,6 +26,7 @@ export const SERVICE_DESK_CATALOG: ToolCatalog = {
     jira_getServiceDeskQueues: { toolset: TOOLSET, access: 'read' },
     jira_getQueueIssues: { toolset: TOOLSET, access: 'read' },
     jira_getRequestTypes: { toolset: TOOLSET, access: 'read' },
+    jira_getRequestTypeGroups: { toolset: TOOLSET, access: 'read' },
     jira_getRequestTypeFields: { toolset: TOOLSET, access: 'read' },
     jira_createCustomerRequest: { toolset: TOOLSET, access: 'write' },
   },
@@ -34,7 +35,10 @@ export const SERVICE_DESK_CATALOG: ToolCatalog = {
 export const MAX_PAGE_SIZE = 50;
 /** Bounds the service desk scan in case a server never reports its last page. */
 const MAX_SERVICE_DESK_PAGES = 20;
-/** Customer request creation is an experimental JSM API on Data Center (sooperset sends this too). */
+/**
+ * Customer request creation is an experimental JSM API on Data Center (sooperset sends this too). JSM only checks the
+ * header on routes it marks experimental, so sending it elsewhere changes nothing.
+ */
 export const EXPERIMENTAL_API_HEADERS = { 'X-ExperimentalApi': 'opt-in' };
 const SELECT_SCHEMA_MARKERS = ['select', 'radiobutton', 'checkbox'];
 /** Jira-schema types whose values JSM lists in validValues and takes only as {id} or {name} objects. */
@@ -84,8 +88,9 @@ function shapeQueueIssue(value: unknown) {
   return { id: issue.id, key: issue.key, fields: stripNoise(issue.fields) };
 }
 
-function shapeRequestType(value: unknown) {
+function shapeRequestType(value: unknown, groupNames: ReadonlyMap<string, unknown>) {
   const type = asRecord(value);
+  const groups = asArray(type.groupIds).map((id) => groupNames.get(String(id))).filter((name) => name !== undefined);
   return {
     id: type.id,
     name: type.name,
@@ -93,7 +98,13 @@ function shapeRequestType(value: unknown) {
     helpText: type.helpText || undefined,
     issueTypeId: type.issueTypeId,
     groupIds: nonEmpty(type.groupIds),
+    groups: nonEmpty(groups),
   };
+}
+
+function shapeRequestTypeGroup(value: unknown) {
+  const group = asRecord(value);
+  return { id: group.id, name: group.name };
 }
 
 function shapeRequestTypeField(value: unknown) {
@@ -172,14 +183,45 @@ async function getQueueIssues({ serviceDeskId, queueId, start, limit }: PageArgs
   return { serviceDeskId, queueId, queue: queue && shapeQueue(queue), ...shapePage(page, 'issues', shapeQueueIssue) };
 }
 
-async function getRequestTypes({ serviceDeskId, start, limit }: PageArgs) {
-  const page = await callServiceDeskApi({
+/*
+ * Request type groups are the portal's categories. JSM 11.3.13 doesn't mark the route experimental; older versions
+ * may, so the call opts in.
+ */
+function fetchRequestTypeGroups({ serviceDeskId, start, limit }: PageArgs): Promise<JsonRecord> {
+  return callServiceDeskApi({
     method: 'GET',
-    url: '/servicedeskapi/servicedesk/{serviceDeskId}/requesttype',
+    url: '/servicedeskapi/servicedesk/{serviceDeskId}/requesttypegroup',
     path: { serviceDeskId },
     query: { start, limit },
+    headers: EXPERIMENTAL_API_HEADERS,
   }, `Service desk ${serviceDeskId}`);
-  return { serviceDeskId, ...shapePage(page, 'requestTypes', shapeRequestType) };
+}
+
+async function getRequestTypeGroups(args: PageArgs) {
+  return { serviceDeskId: args.serviceDeskId, ...shapePage(await fetchRequestTypeGroups(args), 'groups', shapeRequestTypeGroup) };
+}
+
+/** Group names by id, so request types can name their groups; none when the groups can't be read. */
+async function requestTypeGroupNames(serviceDeskId: string): Promise<Map<string, unknown>> {
+  try {
+    const page = await fetchRequestTypeGroups({ serviceDeskId, start: 0, limit: MAX_PAGE_SIZE });
+    return new Map(asArray(page.values).map(asRecord).map((group) => [String(group.id), group.name]));
+  } catch {
+    return new Map();
+  }
+}
+
+async function getRequestTypes({ serviceDeskId, start, limit }: PageArgs) {
+  const [page, groupNames] = await Promise.all([
+    callServiceDeskApi({
+      method: 'GET',
+      url: '/servicedeskapi/servicedesk/{serviceDeskId}/requesttype',
+      path: { serviceDeskId },
+      query: { start, limit },
+    }, `Service desk ${serviceDeskId}`),
+    requestTypeGroupNames(serviceDeskId),
+  ]);
+  return { serviceDeskId, ...shapePage(page, 'requestTypes', (value) => shapeRequestType(value, groupNames)) };
 }
 
 function fetchRequestTypeFields(serviceDeskId: string, requestTypeId: string): Promise<JsonRecord> {
@@ -308,6 +350,7 @@ export const serviceDeskToolSchemas = {
     ...pagingSchema,
   },
   getRequestTypes: { serviceDeskId: serviceDeskIdSchema, ...pagingSchema },
+  getRequestTypeGroups: { serviceDeskId: serviceDeskIdSchema, ...pagingSchema },
   getRequestTypeFields: { serviceDeskId: serviceDeskIdSchema, requestTypeId: requestTypeIdSchema },
   createCustomerRequest: {
     serviceDeskId: serviceDeskIdSchema,
@@ -372,16 +415,29 @@ function registerQueueTools(tools: PolicyRegistrar, context: JiraToolContext): v
   );
 }
 
-function registerRequestTypeTools(tools: PolicyRegistrar, context: JiraToolContext): void {
+function registerRequestTypeListTool(tools: PolicyRegistrar, context: JiraToolContext): void {
   tools.registerTool(
     'jira_getRequestTypes',
     {
-      description: `List the request types customers can raise in a Jira Service Management service desk in the ${context.instanceType}.`,
+      description: `List the request types customers can raise in a Jira Service Management service desk in the ${context.instanceType}, with the portal groups each is listed under.`,
       inputSchema: z.object(serviceDeskToolSchemas.getRequestTypes),
     },
     async (args) => respond(() => getRequestTypes(pageArgs(context, args)), 'Error fetching request types'),
   );
+}
 
+function registerRequestTypeGroupTool(tools: PolicyRegistrar, context: JiraToolContext): void {
+  tools.registerTool(
+    'jira_getRequestTypeGroups',
+    {
+      description: `List the portal groups of a Jira Service Management service desk in the ${context.instanceType}: the categories its customer portal lists request types under, with their ids and names.`,
+      inputSchema: z.object(serviceDeskToolSchemas.getRequestTypeGroups),
+    },
+    async (args) => respond(() => getRequestTypeGroups(pageArgs(context, args)), 'Error fetching request type groups'),
+  );
+}
+
+function registerRequestTypeFieldsTool(tools: PolicyRegistrar, context: JiraToolContext): void {
   tools.registerTool(
     'jira_getRequestTypeFields',
     {
@@ -414,6 +470,8 @@ function registerCreateCustomerRequestTool(tools: PolicyRegistrar, context: Jira
 export function registerServiceDeskTools(tools: PolicyRegistrar, context: JiraToolContext): void {
   registerServiceDeskLookupTool(tools, context);
   registerQueueTools(tools, context);
-  registerRequestTypeTools(tools, context);
+  registerRequestTypeListTool(tools, context);
+  registerRequestTypeGroupTool(tools, context);
+  registerRequestTypeFieldsTool(tools, context);
   registerCreateCustomerRequestTool(tools, context);
 }

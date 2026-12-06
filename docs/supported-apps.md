@@ -3293,3 +3293,10 @@ Apps are added in this order, each step in its own release-ready change.
        caller's browser XSRF cookie or session, and ignores `X-Atlassian-Token: no-check`; 9.6.8-jira11 and
        9.7.2-jira11 are the same. A personal access token reaches only the OData export, not the data source
        definitions or export history the issue asked for.
+   - **Workflows and portal groups** ([#147](https://github.com/tekthar/atlassian-data-center-mcp/issues/147)), from
+     Jira and Jira Service Management themselves rather than an app
+     - [x] Read: statuses with their categories, a project's workflow scheme, and a workflow's statuses and
+       transitions, in the `jira_workflows` toolset. The workflow designer and project settings routes were read from
+       Jira Software 11.3.13
+     - [x] Read: a service desk's portal groups, and the groups each request type is listed under
+     - [x] Detection: no bug found; the Jira README now says how to check which apps were found

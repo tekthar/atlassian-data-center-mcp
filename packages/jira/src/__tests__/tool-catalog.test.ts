@@ -119,6 +119,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     expect(gatewayBy({})).toEqual(expected);
     expect(gatewayBy({})).toContain('jira_getProjectVersions');
     expect(gatewayBy({})).not.toContain('jira_deleteIssue');
+    expect(gatewayBy({})).toEqual(expect.arrayContaining(['jira_getStatuses', 'jira_getProjectWorkflowScheme', 'jira_getWorkflow']));
   });
 
   it('lists a toolset directly, not through the gateway, once TOOLSETS names it', () => {
@@ -131,6 +132,8 @@ describe('JIRA_TOOL_CATALOG', () => {
 
   it('keeps service desk tools out of the gateway but lists them when selected', () => {
     expect(allowedBy({ TOOLSETS: 'default,jira_service_desk' })).toContain('jira_getServiceDeskQueues');
+    expect(allowedBy({ TOOLSETS: 'default,jira_service_desk' })).toContain('jira_getRequestTypeGroups');
+    expect(gatewayBy({})).not.toContain('jira_getRequestTypeGroups');
     expect(allowedBy({ TOOLSETS: 'default,jira_service_desk_requests' })).toContain('jira_getRequestSlas');
     expect(gatewayBy({ TOOLSETS: 'all' })).toEqual([]);
   });

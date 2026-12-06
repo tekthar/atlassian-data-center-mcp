@@ -3,7 +3,7 @@
 **Connect Claude, Cursor and any other MCP client to Jira Data Center and Jira Server, signed in as you.**
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
-your personal access token, lists the everyday issue tools, and keeps 43 more one search away, plus the tools of
+your personal access token, lists the everyday issue tools, and keeps 48 more one search away, plus the tools of
 supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
@@ -127,15 +127,38 @@ the engine, only that run fails.
 | `jira_users`: look up user profiles and assignable users | gateway | `jira_getUserProfile`, `jira_searchAssignableUsers` |
 | `jira_fields`: find fields, issue-type create schemas and allowed values | gateway | `jira_searchFields`, `jira_getFieldOptions`, `jira_getCreateFields`, `jira_getProjectIssueTypes`, `jira_getProjectFields` |
 | `jira_projects`: list and search projects, list components, create versions in bulk | gateway | `jira_getAllProjects`, `jira_searchProjects`, `jira_getProjectComponents`, `jira_batchCreateVersions` |
+| `jira_workflows`: statuses and their categories, a project's workflow scheme, a workflow's statuses and transitions | gateway | `jira_getStatuses`, `jira_getProjectWorkflowScheme`, `jira_getWorkflow` |
 | `jira_agile`: boards and sprints, their issues, sprint planning | gateway | `jira_getAgileBoards`, `jira_getBoardIssues`, `jira_getSprintsFromBoard`, `jira_getSprintIssues`, `jira_createSprint`, `jira_updateSprint`, `jira_addIssuesToSprint`, `jira_moveIssuesToBacklog` |
 | `jira_worklog`: read and log work time | gateway | `jira_getWorklog`, `jira_addWorklog` |
 | `jira_remote_links`: add web links to issues and move issues into epics | gateway | `jira_createRemoteIssueLink`, `jira_linkToEpic` |
 | `jira_gaps`: ask for tools that don't exist yet | gateway | `jira_reportToolGap`, `jira_findAppGaps` |
 | `jira_analytics`: issue timelines, SLAs, epic hierarchy, cross-project links, development info in bulk | gateway | `jira_getIssueDates`, `jira_getIssueSla`, `jira_getProjectEpicHierarchy`, `jira_getCrossProjectDependencies`, `jira_getIssuesDevelopmentInfo` |
-| `jira_service_desk`: Jira Service Management desks, queues, request types and requests | off | `jira_getServiceDeskForProject`, `jira_getServiceDeskQueues`, `jira_getQueueIssues`, `jira_getRequestTypes`, `jira_getRequestTypeFields`, `jira_createCustomerRequest` |
+| `jira_service_desk`: Jira Service Management desks, queues, request types and requests | off | `jira_getServiceDeskForProject`, `jira_getServiceDeskQueues`, `jira_getQueueIssues`, `jira_getRequestTypes`, `jira_getRequestTypeGroups`, `jira_getRequestTypeFields`, `jira_createCustomerRequest` |
 | `jira_service_desk_requests`: work Jira Service Management requests: search them, read SLAs, comment in public or internally, answer approvals, manage participants, take customer transitions, list organizations | off | `jira_searchCustomerRequests`, `jira_getRequestSlas`, `jira_getRequestComments`, `jira_addRequestComment`, `jira_getRequestApprovals`, `jira_answerApproval`, `jira_getRequestParticipants`, `jira_updateRequestParticipants`, `jira_getCustomerTransitions`, `jira_performCustomerTransition`, `jira_getOrganizations` |
 
 The tool search never offers a destructive tool. To use one, turn on its toolset with `TOOLSETS`.
+
+The two Jira Service Management toolsets, `jira_service_desk` and `jira_service_desk_requests`, are never offered
+through `jira_searchTools` either, even when Jira Service Management is installed. Name them in `TOOLSETS` to use them,
+for example `TOOLSETS=default,jira_service_desk,jira_service_desk_requests`.
+
+### Workflows
+
+`jira_workflows` reads how a project's workflows run, so they can be written up without the admin pages:
+
+- `jira_getStatuses` lists every status with its category (To Do, In Progress or Done), or with `projectKey` a
+  project's statuses and which ones each issue type uses. Anyone who can browse the project may read them.
+- `jira_getProjectWorkflowScheme` names the workflow each of a project's issue types uses. Jira serves the workflow
+  scheme to the project's administrators and to Jira administrators. Anyone else gets the statuses each issue type uses,
+  with a note saying why.
+- `jira_getWorkflow` reads a workflow from the workflow designer behind Jira's diagram editor: its statuses with their
+  categories, and each transition with its id, name, source statuses, target status and screen. Initial, global
+  ("from any status") and looped transitions are marked as such. Jira shows a workflow to Jira administrators, and to
+  the administrators of a project that uses it (or users with the View Read-Only Workflow permission there).
+
+The workflow designer and the project settings route that `jira_getProjectWorkflowScheme` falls back to are Jira's own
+internal REST APIs, which Atlassian doesn't document. Their routes and responses were read from the plugins bundled with
+Jira Software 11.3.13, so a later Jira release could change them.
 
 ## Asking for missing tools
 
@@ -157,7 +180,8 @@ The server also works with Jira apps from the Atlassian Marketplace. An app's to
 installed: at startup the server makes one request per app to check, and leaves out the apps that aren't there. Their
 toolsets are off by default, so their tools are reached through `jira_searchTools` and cost nothing until used. Jira
 Service Management's tools are the `jira_service_desk` and `jira_service_desk_requests` toolsets in
-[Toolsets](#toolsets), which you turn on with `TOOLSETS`.
+[Toolsets](#toolsets). They aren't found by detection or offered through `jira_searchTools`: turn them on with
+`TOOLSETS`.
 
 | App | Versions | Status |
 |---|---|---|
@@ -199,6 +223,28 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
 checked, but not yet run against a live instance of the app. [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists the
 exact versions each app's tools were built from and how they were checked.
+
+### Checking which apps were found
+
+When the MCP client starts the server, the server sends one request to each app it has tools for, and offers the tools
+of the apps that answer. A 404 means the app isn't installed, and the app is left out without a word. Any other failure,
+such as no answer within 5 seconds, a 401 or a 403, also leaves the app out, with a warning on the server's stderr.
+Detection runs only at startup, so restart the server after installing an app (in Claude Desktop, quit and reopen it).
+
+If `jira_searchTools` lists only Jira's own toolsets although apps are installed:
+
+1. Run `npx -y mcp-jira-dc doctor`. It starts the server as your client does and prints the server's startup warnings,
+   such as `Could not check whether ScriptRunner is installed (no answer within 5000 ms), so its tools are left out`,
+   and how many tools the tool search reaches.
+2. In Claude Desktop, the same warnings go to the server's log, not to the chat: `~/Library/Logs/Claude/mcp-server-<name>.log`
+   on macOS and `%APPDATA%\Claude\logs\mcp-server-<name>.log` on Windows, where `<name>` is the server's name in
+   Claude Desktop's configuration.
+3. As a Jira administrator, ask the agent to run `jira_findAppGaps`. It lists the installed apps this server has tools
+   for, with `toolsOffered: false` for any that detection left out.
+4. To offer an app's tools without the check, name the app in `JIRA_APPS`, for example `JIRA_APPS=scriptrunner,jmwe`.
+   If the app isn't there after all, its tools fail with the app's own error.
+
+Jira Service Management is not detected this way: turn on its toolsets with `TOOLSETS` (see [Toolsets](#toolsets)).
 
 **Xray** tools:
 

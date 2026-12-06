@@ -7,6 +7,7 @@ import { ISSUE_MANAGEMENT_CATALOG, registerIssueManagementTools } from './issue-
 import { SERVICE_DESK_CATALOG, registerServiceDeskTools } from './service-desk.js';
 import { SERVICE_DESK_REQUESTS_CATALOG, registerServiceDeskRequestTools } from './service-desk-requests.js';
 import { USERS_CATALOG, registerUserTools } from './users.js';
+import { WORKFLOWS_CATALOG, registerWorkflowsTools } from './workflows.js';
 import { WORKLOG_LINKS_CATALOG, registerWorklogLinksTools } from './worklog-links.js';
 
 interface JiraToolModule {
@@ -19,6 +20,7 @@ const MODULES: JiraToolModule[] = [
   { catalog: ISSUE_MANAGEMENT_CATALOG, register: registerIssueManagementTools },
   { catalog: USERS_CATALOG, register: registerUserTools },
   { catalog: FIELDS_PROJECTS_CATALOG, register: registerFieldsProjectsTools },
+  { catalog: WORKFLOWS_CATALOG, register: registerWorkflowsTools },
   { catalog: AGILE_CATALOG, register: registerAgileTools },
   { catalog: WORKLOG_LINKS_CATALOG, register: registerWorklogLinksTools },
   { catalog: SERVICE_DESK_CATALOG, register: registerServiceDeskTools },
