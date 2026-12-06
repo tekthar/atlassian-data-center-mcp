@@ -7,6 +7,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** a `jira_workflows` toolset, reached through the tool search, for writing up how a project's workflows run ([#147](https://github.com/tekthar/atlassian-data-center-mcp/issues/147)):
+  * `jira_getStatuses` lists every status with its category, or a project's statuses and which ones each issue type uses;
+  * `jira_getProjectWorkflowScheme` names the workflow each of a project's issue types uses. Jira serves the scheme to the project's administrators and to Jira administrators; anyone else gets the statuses each issue type uses, with a note saying why;
+  * `jira_getWorkflow` reads a workflow's statuses with their categories, and each transition with its name, source statuses, target status and screen, marking initial, global and looped transitions. It uses the workflow designer's own REST API, which Atlassian doesn't document; the route and its response were read from Jira Software 11.3.13.
+
+* **jira:** `jira_getRequestTypeGroups` lists a service desk's portal groups, and `jira_getRequestTypes` now names the groups each request type is listed under, next to their ids ([#147](https://github.com/tekthar/atlassian-data-center-mcp/issues/147)).
+
 * **jira:** Easy Agile TeamRhythm, read-only for now:
   * `teamrhythm_getActionItems` finds the action items a board's retrospectives raised, open, complete or all, with their assignees and linked Jira issues;
   * `teamrhythm_getRetros` lists a board's retrospectives, newest first;
@@ -58,6 +65,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   * `issuetemplates_getCategories` lists the template categories, or one category's templates.
 
   See [Supported apps](docs/supported-apps.md#issue-templates-for-jira).
+
+### Documentation
+
+* the Jira README says plainly that the Jira Service Management toolsets are never offered through `jira_searchTools` and must be named in `TOOLSETS`, and explains how to check which apps detection found: `doctor`, Claude Desktop's server log, `jira_findAppGaps` and `JIRA_APPS`. A report that only Jira's own toolsets were offered on an instance with apps turned up no bug in detection: the toolsets it listed match a version before 0.49.0, and detection leaves out an app whose check fails, warning only on stderr, which Claude Desktop keeps in its log ([#147](https://github.com/tekthar/atlassian-data-center-mcp/issues/147)).
 
 ## [0.49.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.49.0) (2026-12-03)
 
