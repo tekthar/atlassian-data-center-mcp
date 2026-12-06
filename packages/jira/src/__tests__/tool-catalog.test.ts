@@ -70,7 +70,7 @@ const sourceFilesIn = (dir: string): string[] =>
     .map((entry) => path.join(entry.parentPath, entry.name));
 
 const registeredInSource = (): string[] => {
-  const files = [path.join(SOURCE_DIR, 'index.ts'), ...sourceFilesIn(path.join(SOURCE_DIR, 'tools')), ...sourceFilesIn(path.join(SOURCE_DIR, 'apps'))];
+  const files = [path.join(SOURCE_DIR, 'index.ts'), ...['tools', 'apps', 'admin'].flatMap((dir) => sourceFilesIn(path.join(SOURCE_DIR, dir)))];
   return files.flatMap((file) =>
     [...fs.readFileSync(file, 'utf8').matchAll(/registerTool\(\s*['"]([A-Za-z_]+)['"]/g)].map((match) => match[1]),
   );
@@ -90,6 +90,8 @@ const gatewayBy = (env: Record<string, string>) => exposedBy(isGatewayTool, env)
 
 const DEFAULT_DIRECT_TOOLSETS = ['jira_issues', 'jira_comments', 'jira_transitions', 'jira_attachments'];
 const SERVICE_DESK_TOOLSETS = ['jira_service_desk', 'jira_service_desk_requests'];
+/** Toolsets kept out of the tool search: service desk, and the administrator session and the tools that need it. */
+const OUT_OF_GATEWAY = Object.entries(JIRA_TOOL_CATALOG.toolsets).filter(([, toolset]) => toolset.gateway === false).map(([name]) => name);
 
 describe('JIRA_TOOL_CATALOG', () => {
   it('has an entry for every tool the server registers, and nothing else', () => {
@@ -111,16 +113,30 @@ describe('JIRA_TOOL_CATALOG', () => {
     expect(allowedBy({})).toEqual(expected);
   });
 
-  it('offers every other non-destructive tool through the gateway by default, except service desk', () => {
+  it('offers every other non-destructive tool through the gateway by default, except service desk and administration', () => {
+    expect(OUT_OF_GATEWAY).toEqual(expect.arrayContaining([...SERVICE_DESK_TOOLSETS, 'jira_admin', 'jira_admin_workflows']));
     const expected = Object.entries(JIRA_TOOL_CATALOG.tools)
       .filter(([, entry]) => !DEFAULT_DIRECT_TOOLSETS.includes(entry.toolset))
-      .filter(([, entry]) => !SERVICE_DESK_TOOLSETS.includes(entry.toolset) && entry.access !== 'destructive')
+      .filter(([, entry]) => !OUT_OF_GATEWAY.includes(entry.toolset) && entry.access !== 'destructive')
       .map(([name]) => name);
 
     expect(gatewayBy({})).toEqual(expected);
     expect(gatewayBy({})).toContain('jira_getProjectVersions');
     expect(gatewayBy({})).not.toContain('jira_deleteIssue');
     expect(gatewayBy({})).toEqual(expect.arrayContaining(['jira_getStatuses', 'jira_getProjectWorkflowScheme', 'jira_getWorkflow']));
+  });
+
+  it('offers the administration tools only when TOOLSETS names them, and never through the gateway', () => {
+    const adminTools = Object.entries(JIRA_TOOL_CATALOG.tools).filter(([, entry]) => entry.toolset.startsWith('jira_admin')).map(([name]) => name);
+    expect(adminTools).toContain('jira_requestAdminAccess');
+    const settings: Record<string, string>[] = [{}, { TOOLSETS: 'default,jira_agile' }];
+    for (const env of settings) {
+      expect(allowedBy(env).filter((name) => adminTools.includes(name))).toEqual([]);
+      expect(gatewayBy(env).filter((name) => adminTools.includes(name))).toEqual([]);
+    }
+    expect(allowedBy({ TOOLSETS: 'default,jira_admin,jira_admin_workflows' })).toEqual(expect.arrayContaining(adminTools));
+    expect(allowedBy({ TOOLSETS: 'default,jira_admin,jira_admin_workflows', READ_ONLY_MODE: 'true' }).filter((name) => adminTools.includes(name)).sort())
+      .toEqual(['jira_getAdminAccess', 'jira_getWorkflowDefinition', 'jira_getWorkflowRuleTypes']);
   });
 
   it('lists a toolset directly, not through the gateway, once TOOLSETS names it', () => {
