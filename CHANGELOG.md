@@ -7,6 +7,15 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** Easy Agile TeamRhythm, read-only for now:
+  * `teamrhythm_getActionItems` finds the action items a board's retrospectives raised, open, complete or all, with their assignees and linked Jira issues;
+  * `teamrhythm_getRetros` lists a board's retrospectives, newest first;
+  * `teamrhythm_getRetro` opens a retrospective: its columns and cards with vote totals, reactions and comments, its groups, participants and mood survey, without who wrote anonymous cards;
+  * `teamrhythm_getRetroTemplates` lists the retro templates a board can use;
+  * `teamrhythm_getStoryMap` reads how a board's story map is set up: its saved views and filters, its third level and the fields its cards show.
+
+  The tools read only boards you may view. See [Supported apps](docs/supported-apps.md#easy-agile-teamrhythm).
+
 * **jira:** AIO Tests, read-only for now:
   * `aiotests_getRequirementCoverage` finds the cases that cover a Jira issue, with their newest runs and how their latest results add up;
   * `aiotests_getTestCases` lists a project's test cases, a page at a time;

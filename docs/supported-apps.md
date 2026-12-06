@@ -40,6 +40,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Exalate](#exalate), issue sync with other trackers | Jira | 5 | Beta, read-only |
 | [Planning Poker](#planning-poker), estimation games and votes | Jira | 4 | Beta, read-only |
 | [AIO Tests](#aio-tests), test cases, cycles and runs | Jira | 4 | Beta, read-only |
+| [Easy Agile TeamRhythm](#easy-agile-teamrhythm), retrospectives and story maps | Jira | 16 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2706,6 +2707,77 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** test sets, folders, the project's configuration lists and a single run's step-by-step detail;
 creating and changing cases, cycles and runs, and importing automation results, which write.
 
+## Easy Agile TeamRhythm
+
+Easy Agile TeamRhythm: Story Map, Insights & Retrospectives, by Easy Agile, Marketplace key
+`com.kretar.jira.plugin.user-story-map`. Teams plan on a story map built from a Jira Software board's epics, stories
+and versions, and hold retrospectives on the board: cards in columns, grouped and voted on, with comments, reactions,
+a mood survey, and action items that can link to Jira issues. Added on 2026-12-06; see the [roadmap](#roadmap) for
+why.
+
+| | |
+|---|---|
+| Built from | TeamRhythm **16.8.1** for Data Center (Marketplace build 160000080440, released 2026-11-23), for Jira 11.0.0 to 11.3.15. TeamRhythm 15.8.1, released the same day for Jira 9.4.0 to 10.7.4, was not checked |
+| REST API used | `/rest/eausm/1.0`, the API TeamRhythm's own pages call |
+| Tools | 5, all read-only, in the toolset `teamrhythm_retros` |
+| Detection | `GET /rest/eausm/1.0/user/properties` at startup, which answers the signed-in user's own TeamRhythm settings, a list that may be empty, and changes nothing. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live TeamRhythm instance |
+
+**How the tools were built.** `javap` on the Jakarta resources in
+`com.arijea.plugins.easyagile.userstorymaps.resource` gave the routes and the beans' fields. No servlet filter guards
+the REST module: each resource takes the signed-in Jira user, so a personal access token works, and answers 403
+without one. The board routes check through Jira Software that the user may view the board, and a retro is read only
+once its board is checked. TeamRhythm keeps a retro's cards and groups back from someone it doesn't count as taking
+part, who then sees only its action items. Two GET routes are left alone because they write: the sprint retro route
+(`/retro/board/{boardId}/sprint/{sprintId}`) creates a retro when the sprint has none, and the action list
+(`/actionItems`) saves each linked action item's status to match its Jira issue before answering. The tools use:
+
+| Tool | Request |
+|---|---|
+| `teamrhythm_getRetros` | `GET /rest/eausm/1.0/retro`, with `boardId` and `maxResults` |
+| `teamrhythm_getRetro` | `GET /rest/eausm/1.0/retro/{retroId}`, and `.../moods` when the retro runs a mood survey |
+| `teamrhythm_getActionItems` | `GET /rest/eausm/1.0/retro`, with `boardId` and `maxResults`, then `GET .../retro/{retroId}` for each retro, four at a time |
+| `teamrhythm_getRetroTemplates` | `GET /rest/eausm/1.0/retro/board/{boardId}/templates`, with `page` and `pageSize` |
+| `teamrhythm_getStoryMap` | `GET /rest/eausm/1.0/views/board/{boardId}` and `GET .../settings/board/{boardId}` |
+
+The answers:
+- **A retro** lists its `columns`, `items`, `groups` and `participants`; retros come newest first. Each card has its
+  column and group, its text, its author as a Jira user key, its `votes` ({ createdBy, value }), `comments` and
+  `reactions`. The tools add up the votes and count the reactions by emoji, leaving out who voted or reacted, and
+  never pass on who wrote an anonymous card or comment.
+- **Action items** are the cards in the column flagged `isActionColumn`, with an `assignee`, a `status` (Open or
+  Complete) and a `relatedIssueKey`. As the tools don't call TeamRhythm's action list, a linked item's status can lag
+  its Jira issue until someone opens that list in TeamRhythm.
+- **The mood survey** answers each participant's mood value. The tools give the number of answers, the average and
+  how many chose each value, not who chose what. TeamRhythm refuses it to someone who doesn't take part, and the
+  tools then leave it out.
+- **Templates** are those saved for the board and those shared across the site, newest first, as `{ results, meta:
+  { total, totalPages, size, page, hasNext } }`. TeamRhythm takes pages 1 to 100 and up to 200 templates a page. Its
+  built-in templates aren't stored, so they aren't listed.
+- **The story map** has its saved views, each with its owner and filters (`field`, `level`, `value`), and its
+  settings: the issue type and link that form its third level, and the extra fields on its cards. The settings route
+  answers 404 when none are saved, and the tools then say the story map uses TeamRhythm's defaults. The story map's
+  epics, stories and versions are the board's Jira issues, read with `jira_getBoardIssues`.
+
+Dates are Java dates, written as epoch milliseconds, except a comment's date and a retro's start and end, which are
+strings; the tools read both.
+
+**How they were checked.** Unit tests cover:
+- the probe, and a board's retros with the default count;
+- a retro with its columns, cards, groups, participants, action items and mood added up, HTML turned into text, and
+  no anonymous author, voter or reactor in the answer;
+- the mood left out when TeamRhythm refuses it, and not asked for when the retro has no survey;
+- action items read from the board's retros and filtered by status, with whether older retros may hold more, and no
+  request to the action list or the sprint retro route;
+- a page of templates;
+- a story map's views and settings, and a board with no settings saved;
+- the messages for a 404 and a 403.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the planning poker TeamRhythm adds to issues, and creating, changing and closing retros, cards,
+votes, comments, action items, story map views, templates and settings, which write.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -3159,6 +3231,17 @@ Apps are added in this order, each step in its own release-ready change.
        Jira issue with their latest results
      - [ ] Read: test sets, folders, and a run's step-by-step detail
      - [ ] Write: create and change cases, cycles and runs, and import automation results (opt-in)
+   - **Easy Agile TeamRhythm** (`com.kretar.jira.plugin.user-story-map`), by Easy Agile, chosen on 2026-12-06. After
+     AIO Tests (3,375), the most installed Data Center app for Jira not yet supported was Easy Agile TeamRhythm
+     (3,313); Time to SLA (3,338) is supported already. TeamRhythm keeps retrospectives with their cards, votes,
+     comments and mood, the action items they raise, retro templates, and story map views and settings in its own
+     tables; agents are asked what a team's last retro raised and which action items are still open. Its REST API
+     takes the signed-in Jira user, so a personal access token works. The next are Connector for Salesforce & Jira
+     (3,221), Jira Misc Custom Fields (3,158) and Dashboard Hub Pro (2,943).
+     - [x] Read: a board's retros with their cards, votes, comments and mood, the action items they raised, retro
+       templates, and how its story map is set up
+     - [ ] Read: the planning poker TeamRhythm adds to issues
+     - [ ] Write: create and run retros, add cards, votes and action items, and save story map views (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

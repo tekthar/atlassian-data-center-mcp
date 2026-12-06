@@ -89,6 +89,9 @@ import { STRUCTURE_CATALOG } from './structure/catalog.js';
 import { startStructureRequest } from './structure/client.js';
 import { registerStructureReadTools } from './structure/read-tools.js';
 import { registerStructureWriteTools } from './structure/write-tools.js';
+import { TEAMRHYTHM_CATALOG } from './teamrhythm/catalog.js';
+import { probeTeamRhythm } from './teamrhythm/client.js';
+import { registerTeamRhythmReadTools } from './teamrhythm/read-tools.js';
 import { TEMPO_CATALOG } from './tempo/catalog.js';
 import { startTempoRequest } from './tempo/client.js';
 import { registerTempoReadTools } from './tempo/read-tools.js';
@@ -451,6 +454,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/aio-tcms/1.0/user/keep-alive, 200 with no body for any signed-in user, which changes nothing.
     probe: probeAioTests,
     register: registerAioTestsReadTools,
+  },
+  {
+    id: 'teamrhythm',
+    name: 'Easy Agile TeamRhythm',
+    catalog: TEAMRHYTHM_CATALOG,
+    pluginKeys: ['com.kretar.jira.plugin.user-story-map'],
+    // GET /rest/eausm/1.0/user/properties, the signed-in user's own TeamRhythm settings, which changes nothing.
+    probe: probeTeamRhythm,
+    register: registerTeamRhythmReadTools,
   },
 ];
 
