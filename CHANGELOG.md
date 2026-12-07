@@ -7,6 +7,15 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira:** The Scheduler, read-only for now:
+  * `thescheduler_getRunHistory` reads what scheduled issues did when they ran: the issue each run created and its status, any subtasks, who or what triggered it, and why a run failed. It takes a scheduled issue or a project, the latest runs or those since a day, and only failures if asked;
+  * `thescheduler_getUpcomingRuns` sees when scheduled issues will next create issues, and what each run is expected to do;
+  * `thescheduler_getScheduledIssues` lists a project's scheduled issues with their state, triggers, calendar, next and last run and any problems that stop them;
+  * `thescheduler_getScheduledIssue` reads one in full: the fields it sets, its due date rule, priority and link options, its calendar's days off and who it is shared with;
+  * `thescheduler_getProjects` lists the projects whose scheduled issues you may browse.
+
+  The tools read only projects that have The Scheduler switched on, where you have access to it and may browse the project. See [Supported apps](docs/supported-apps.md#the-scheduler).
+
 * **jira:** a `jira_workflows` toolset, reached through the tool search, for writing up how a project's workflows run ([#147](https://github.com/tekthar/atlassian-data-center-mcp/issues/147)):
   * `jira_getStatuses` lists every status with its category, or a project's statuses and which ones each issue type uses;
   * `jira_getProjectWorkflowScheme` names the workflow each of a project's issue types uses. Jira serves the scheme to the project's administrators and to Jira administrators; anyone else gets the statuses each issue type uses, with a note saying why;

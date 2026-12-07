@@ -41,6 +41,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Planning Poker](#planning-poker), estimation games and votes | Jira | 4 | Beta, read-only |
 | [AIO Tests](#aio-tests), test cases, cycles and runs | Jira | 4 | Beta, read-only |
 | [Easy Agile TeamRhythm](#easy-agile-teamrhythm), retrospectives and story maps | Jira | 16 | Beta, read-only |
+| [The Scheduler](#the-scheduler), recurring scheduled issues | Jira | 6 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2778,6 +2779,89 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** the planning poker TeamRhythm adds to issues, and creating, changing and closing retros, cards,
 votes, comments, action items, story map views, templates and settings, which write.
 
+## The Scheduler
+
+The Scheduler, by Transition Technologies PSC, Marketplace key `pl.com.tt.jira.plugin.theschedulerpro`. Teams set
+up issues that Jira creates on a schedule: on a cron expression, an interval, a single date or a workflow transition,
+each with the fields the new issue gets, a working calendar whose days off skip a run, and options to raise the last
+issue's priority instead of creating a new one or to link each new issue to the last. The Scheduler keeps a history of
+every run. Added on 2026-12-07; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | The Scheduler **6.18.0.11** for Data Center (Marketplace build 600180000011, released 2026-11-05), for Jira 11.0.0 to 11.3.15. The Scheduler 6.18.0, released the same day for Jira 8.20.0 to 10.7.4, was not checked |
+| REST API used | `/rest/thescheduler/1.0`, the API The Scheduler's own pages call. TTPSC doesn't publish it |
+| Tools | 5, all read-only, in the toolset `thescheduler_schedules` |
+| Detection | `GET /rest/thescheduler/1.0/users/user-timezone` at startup, which answers the signed-in user's time zone and changes nothing. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live The Scheduler instance |
+
+**How the tools were built.** `javap` on the Jakarta resources in `pl.com.tt.thescheduler.rest` gave the routes, and
+on `pl.com.tt.thescheduler.beans` the beans' fields. No servlet filter guards the REST module: each resource takes
+the signed-in Jira user, so a personal access token works. A project's routes check that The Scheduler is switched on
+for the project, that the user has access to The Scheduler there and that they may browse the project, answering 400
+for an unknown project or one The Scheduler is switched off for, and 403 otherwise; the routes that cover every
+project at once answer Jira administrators only. `javap -c` on the routes the tools call found one write: reading a project's scheduled issues or runs moves one
+project setting, whether workflow-triggered scheduled issues run on calendar days off, from the key older versions of
+The Scheduler saved it under to its current key, when the reader may change the project's properties. The Scheduler's
+own pages do the same whenever they open, and it happens once per project. Field values are applied to an issue built
+in memory to render them and to work out the next issue's priority and due date; nothing is saved. The tools use:
+
+| Tool | Request |
+|---|---|
+| `thescheduler_getProjects` | `GET /rest/thescheduler/1.0/project/permissions/browse` |
+| `thescheduler_getScheduledIssues` | `GET /rest/api/2/project/{projectKey}`, then `GET /rest/thescheduler/1.0/scheduled-issue/project/{projectId}` with `offset`, `limit` and `min=true`; without a project, `GET .../scheduled-issue` |
+| `thescheduler_getScheduledIssue` | `GET /rest/thescheduler/1.0/scheduled-issue/{scheduledIssueId}` |
+| `thescheduler_getUpcomingRuns` | `GET /rest/thescheduler/1.0/execution/upcoming/amount-limit` with `projectId` and `limit`, or `.../date-limit` with `date` and `projectId`; for one scheduled issue, `POST .../amount-limit/selected` or `.../date-limit/selected` with its id in the body |
+| `thescheduler_getRunHistory` | `GET /rest/thescheduler/1.0/execution/history/amount-limit` with `projectId` and `limit`, or `.../date-limit` with `projectId` and `date`; failed runs from `.../history/failed/amount-limit` with `limit` or `.../failed/date-limit` with `dateSince`, each with `/project/{projectId}` for a project; for one scheduled issue, `POST .../history/selected/amount-limit` or `.../selected/date-limit` with its id in the body |
+
+The answers:
+- **A scheduled issue** (`ScheduledIssueMinBean`, or `ScheduledIssueFullBean` for one) has its name, its state
+  (ACTIVE, INACTIVE, INVALID, EXPIRED, PENDING, CALENDAR_DAY_OFF or SKIPPING), the issue it creates (project, type,
+  summary, priority, assignee and reporter), its owner, triggers and calendar, the previous and next fire time, the
+  fire count, the last result, and a validation result whose errors say what stops it. The full one adds the issue's
+  description, labels and initial status, the due date rule, `params` (the value it sets for each field), the
+  increase-priority and link-to-previous options, and who it is shared with. Pages come by name as `{ data, total }`.
+  A project can hide the scheduled issues a reader can't manage; The Scheduler drops them from the page after counting,
+  so a page can be short. The single route answers any scheduled issue in a project the reader may use The Scheduler
+  in, as The Scheduler's own pages do.
+- **A trigger** is CRON, INTERVAL (DAILY, WEEKLY, MONTHLY or YEARLY, every so many), RUN_ONCE or WORKFLOW (on a
+  transition from one status to another), with The Scheduler's own summary of it, its time zone, start and end, and
+  next fire time.
+- **A calendar** names its weekdays off and its dated days off; the tools give up to 100 dates.
+- **Upcoming runs** (`FutureFireBean`) come as `{ entries, limitReached }`, soonest first, each with its time, the
+  scheduled issue, the issue it would create, the trigger and the expected result (CREATE_ISSUE, INCREASE_PRIORITY,
+  CALENDAR_DAY_OFF or SKIPPED). Without a project they cover every project the reader may browse scheduled issues
+  in. The date route reads the day in the reader's Jira time zone and caps the count with The Scheduler's own setting.
+- **Past runs** (`FireHistoryEntryBean`) come the same way, newest first, each with its time, how it was triggered
+  (SCHEDULED, MANUAL, WORKFLOW or POST_FUNCTION) and by whom, the issue whose transition triggered a workflow run,
+  its result, the issue it created with its status, the other issues it created such as subtasks, and an error
+  message when it failed. Failed runs are FAILED or INCOMPLETE, where the issue was created but a subtask, transition
+  or link wasn't. Each run also carries a Java stack trace, which the tools leave out. Without a project, the history
+  answers Jira administrators only. The failed-run date route takes epoch milliseconds, which the tools send as the
+  day's start in UTC.
+
+Dates are Java timestamps, written as epoch milliseconds, each with a twin in the reader's own date format, which the
+tools leave out. Avatars, icons and the reader's permission flags are left out too.
+
+**How they were checked.** Unit tests cover:
+- the probe, and the projects whose scheduled issues you may browse;
+- a project's scheduled issues, looked up by its key, with their triggers, calendar, runs and validation problems, and
+  no avatar, icon, permission flag or user key in the answer; and every project's without a key;
+- one scheduled issue in full, with its description as text, field values, priority and link options, calendar dates
+  and sharing;
+- upcoming runs for a project, up to a day, and for one scheduled issue through its POST route, without looking the
+  project up;
+- a project's run history with subtasks and a failure's message, and no stack trace in the answer;
+- failed runs since a day for a project and for every project, and one scheduled issue's failures among its latest
+  runs;
+- the messages for a 404 and a 403.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** calendars on their own, whose routes answer project and Jira administrators only (a scheduled
+issue's calendar comes with it), The Scheduler's project and global settings, and creating, changing, running,
+cloning, pausing and deleting scheduled issues, which write.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -3242,6 +3326,26 @@ Apps are added in this order, each step in its own release-ready change.
        templates, and how its story map is set up
      - [ ] Read: the planning poker TeamRhythm adds to issues
      - [ ] Write: create and run retros, add cards, votes and action items, and save story map views (opt-in)
+   - **The Scheduler** (`pl.com.tt.jira.plugin.theschedulerpro`), by Transition Technologies PSC, chosen on
+     2026-12-07. After Easy Agile TeamRhythm (3,311), the most installed Data Center apps for Jira not yet supported
+     were Connector for Salesforce & Jira (3,216), Jira Misc Custom Fields (3,143), Dashboard Hub Pro (2,938), Issue
+     History for Jira (2,935) and The Scheduler (2,903). Connector for Salesforce & Jira keeps its records in
+     Salesforce, as Zendesk's tickets stay in Zendesk; what it keeps in Jira is which records each issue is linked to,
+     which it also writes to an issue property (`com.servicerocket.jira.cloud.issue.salesforce.associations`) that
+     Jira's issue API and JQL already read, and the bindings between projects and Salesforce. JMCF works out custom
+     field values from Jira's own data, such as transition dates and formulas, and Jira's issue API already gives
+     them. Dashboard Hub Pro draws dashboards and charts over Jira data the Jira server already reads, as Easy Reports
+     and Custom Charts do; its own tables hold only dashboard layouts and gadget settings. Issue History reports on
+     Jira's own change history; its tables hold report views and filters. The Scheduler keeps the issues Jira creates
+     on a schedule in its own tables, with their triggers, calendars and field values, and a history of every run
+     with what it created or why it failed; agents are asked why a recurring issue wasn't created and when the next
+     one is due. Its REST API takes the signed-in Jira user, so a personal access token works. The next are Project
+     Management, Resource Planning & Gantt Chart for Jira (2,853), Easy Reports (2,787) and Backbone Work Sync
+     (2,754).
+     - [x] Read: scheduled issues with their triggers, calendars and field values, upcoming runs, and the run
+       history with its failures
+     - [ ] Read: calendars on their own, and The Scheduler's project and global settings
+     - [ ] Write: run a scheduled issue now, and pause and resume it (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
