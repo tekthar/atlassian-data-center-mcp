@@ -100,6 +100,9 @@ import { TEMPO_PLANNER_CATALOG } from './tempoplanner/catalog.js';
 import { startTempoPlannerRequest } from './tempoplanner/client.js';
 import { registerTempoPlannerReadTools } from './tempoplanner/read-tools.js';
 import { registerTempoPlannerWriteTools } from './tempoplanner/write-tools.js';
+import { THE_SCHEDULER_CATALOG } from './thescheduler/catalog.js';
+import { probeTheScheduler } from './thescheduler/client.js';
+import { registerTheSchedulerReadTools } from './thescheduler/read-tools.js';
 import { TIMESHEET_TRACKING_CATALOG } from './timesheettracking/catalog.js';
 import { startTimesheetTrackingRequest } from './timesheettracking/client.js';
 import { registerTimesheetTrackingReadTools } from './timesheettracking/read-tools.js';
@@ -463,6 +466,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/eausm/1.0/user/properties, the signed-in user's own TeamRhythm settings, which changes nothing.
     probe: probeTeamRhythm,
     register: registerTeamRhythmReadTools,
+  },
+  {
+    id: 'thescheduler',
+    name: 'The Scheduler',
+    catalog: THE_SCHEDULER_CATALOG,
+    pluginKeys: ['pl.com.tt.jira.plugin.theschedulerpro'],
+    // GET /rest/thescheduler/1.0/users/user-timezone, the signed-in user's time zone, which changes nothing.
+    probe: probeTheScheduler,
+    register: registerTheSchedulerReadTools,
   },
 ];
 
