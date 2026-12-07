@@ -7,3 +7,4 @@ export { EnvFileSource, ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR } from './sources/e
 export { HomeFileSource, getHomeFilePath, HOME_DIR_NAME } from './sources/home-file.js';
 export { OsKeychainSource, KEYCHAIN_ENV_VAR } from './sources/os-keychain.js';
 export { KEYCHAIN_SERVICE } from './sources/keychain-backend.js';
+export * from './settings-files.js';

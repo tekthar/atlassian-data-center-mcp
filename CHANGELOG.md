@@ -7,6 +7,34 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 ### Features
 
+* **jira, confluence:** Attaching files works with no settings. Each server keeps a folder, **Jira files** or
+  **Confluence files** in the person's Documents folder (the one Windows Explorer shows, even when OneDrive moved it),
+  and uploads come from it and saved downloads go to it.
+  * `jira_requestFile` / `confluence_requestFile` gets a file from anywhere on the computer: the server checks its type
+    and size, asks the person itself (in the chat through MCP elicitation, or on a one-time page in their browser), and
+    on Allow copies it into the folder. The copy is removed once it's attached. With no path, the page offers a file
+    picker. The client's own "always allow" never answers this question.
+  * Only documents, images, videos, audio, logs and zip files are copied in; `.json`, `.env`, `.pem`, scripts and
+    files with no extension are refused, with the steps to allow a type (`JIRA_FILES_TYPES=default,json`). Files the
+    person puts in the folder themselves can always be attached.
+  * Before asking, Jira's own attachment limit is checked, so "Jira accepts files up to 10 MB; this one is 54 MB"
+    comes back at once instead of a failed upload.
+  * `jira_listFiles` / `confluence_listFiles` list the folder. `save: true` on a download is always offered and saves
+    under the issue key or page id; a taken name gets " (2)", and large files are written to disk as they arrive.
+    Since a download can now write to disk, `jira_downloadAttachment` and `confluence_downloadAttachment` are marked
+    as writing tools: the client asks before them as for other writes, and `jira_runCode` no longer calls the Jira one.
+  * New settings: `<PRODUCT>_FILES=off`, `<PRODUCT>_FILES_DIR`, `<PRODUCT>_FILES_TYPES`, `<PRODUCT>_FILES_ASK=page`.
+    Upload and download limits default to 100 MiB and 500 MiB for the folder. The `<PRODUCT>_ATTACHMENTS_*` settings
+    still work and win when set.
+
+* **jira, confluence, bitbucket:** A tool that's switched off now says so, with the steps to turn it on. The tool
+  search finds it, marked `"available": false`, with why it's off and numbered steps: the exact line to add to the
+  settings file `setup` wrote (or to the MCP client's configuration, when that's where the setting is), then restart.
+  This covers opt-in tools (`jira_deleteVersion`, the ScriptRunner and JMWE tools that run code), delete tools whose
+  toolset isn't in `TOOLSETS`, write tools in read-only mode, and tools the account lacks the permission for. In
+  Bitbucket, `bitbucket_mergePullRequest` and `bitbucket_declinePullRequest` are listed while off and answer with
+  their steps.
+
 * **jira:** The Scheduler, read-only for now:
   * `thescheduler_getRunHistory` reads what scheduled issues did when they ran: the issue each run created and its status, any subtasks, who or what triggered it, and why a run failed. It takes a scheduled issue or a project, the latest runs or those since a day, and only failures if asked;
   * `thescheduler_getUpcomingRuns` sees when scheduled issues will next create issues, and what each run is expected to do;
@@ -113,6 +141,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   * `issuetemplates_getCategories` lists the template categories, or one category's templates.
 
   See [Supported apps](docs/supported-apps.md#issue-templates-for-jira).
+
+### Bug fixes
+
+* **all servers:** settings in the file `setup` writes (`~/.atlassian-dc-mcp/<product>.env`) and in the file named by
+  `ATLASSIAN_DC_MCP_CONFIG_FILE` now take effect beyond the connection: `TOOLSETS`, `READ_ONLY_MODE`, the opt-in
+  flags and the attachment settings there used to be ignored, though the README said every setting could live in
+  those files. The MCP client's environment still wins; the token and host stay out of the environment.
 
 ### Documentation
 

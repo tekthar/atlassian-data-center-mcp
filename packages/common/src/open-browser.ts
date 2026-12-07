@@ -1,12 +1,12 @@
 import { spawn } from 'node:child_process';
 
 /*
- * Opens the approval page in the person's default browser, the way command-line sign-ins do, so they see it as soon
- * as an admin tool asks for a session. Only this server's own approval address is ever opened, and no shell parses
- * it: Windows hands it to the URL protocol handler, macOS to `open`, other systems to `xdg-open`.
+ * Opens one of this server's one-time pages (an admin approval, a file request) in the person's default browser, the
+ * way command-line sign-ins do, so they see it as soon as a tool asks. Only those 127.0.0.1 addresses are ever opened,
+ * and no shell parses them: Windows hands the URL to the protocol handler, macOS to `open`, other systems to `xdg-open`.
  */
 
-const APPROVAL_URL = /^http:\/\/127\.0\.0\.1:\d{1,5}\/approve\/[A-Za-z0-9_-]+$/;
+const LOCAL_PAGE_URL = /^http:\/\/127\.0\.0\.1:\d{1,5}\/(approve|files)\/[A-Za-z0-9_-]+$/;
 
 type Launch = (command: string, args: string[], options: { detached: boolean; stdio: 'ignore'; windowsHide: boolean }) => {
   on(event: 'error', listener: () => void): unknown;
@@ -20,7 +20,7 @@ export function browserCommand(url: string, platform: NodeJS.Platform): [string,
 
 /** Returns whether the browser could be started; never throws. */
 export function openInBrowser(url: string, platform: NodeJS.Platform = process.platform, launch: Launch = spawn): boolean {
-  if (!APPROVAL_URL.test(url)) return false;
+  if (!LOCAL_PAGE_URL.test(url)) return false;
   const [command, args] = browserCommand(url, platform);
   try {
     const child = launch(command, args, { detached: true, stdio: 'ignore', windowsHide: true });

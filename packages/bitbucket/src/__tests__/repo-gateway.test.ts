@@ -5,6 +5,7 @@ import {
   assertTargetRefMergeAllowed,
   resolveDeclineGateway,
   resolveMergeGateway,
+  switchedOffGuidance,
   type RepoGateway,
 } from '../repo-gateway.js';
 
@@ -187,5 +188,20 @@ describe('assertTargetRefMergeAllowed', () => {
 
   it('refuses when the target ref is unknown but restrictions apply', () => {
     expect(() => assertTargetRefMergeAllowed(restricted, undefined)).toThrow(/Could not determine the target branch/);
+  });
+});
+
+describe('switchedOffGuidance', () => {
+  it('says why merging is off and gives the lines that turn it on for named repositories', () => {
+    const guidance = switchedOffGuidance(MERGE_POLICY, {});
+    expect(guidance.why).toContain('BITBUCKET_MERGE_ENABLED is true');
+    const steps = guidance.howToTurnOn.join(' ');
+    expect(steps).toContain('BITBUCKET_MERGE_ENABLED=true');
+    expect(steps).toContain('BITBUCKET_MERGE_ALLOWED_REPOS=PROJECT/repository-slug');
+    expect(steps).toContain('ABC/* for a whole project');
+  });
+
+  it('names the missing repositories when the flag is already on', () => {
+    expect(switchedOffGuidance(DECLINE_POLICY, { BITBUCKET_DECLINE_ENABLED: 'true' }).why).toBe('BITBUCKET_DECLINE_ENABLED is on, but BITBUCKET_DECLINE_ALLOWED_REPOS names no repository it may be used on.');
   });
 });

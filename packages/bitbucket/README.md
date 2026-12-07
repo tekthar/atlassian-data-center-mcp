@@ -78,7 +78,8 @@ To skip `setup`, put the settings in that entry instead:
 
 ## Tools
 
-27 tools, plus 2 for merging and declining that stay off until you allow them.
+27 tools, plus 2 for merging and declining that stay off until you allow them. While they're off, they're still listed:
+calling one changes nothing and answers why it's off and the steps to turn it on, which the agent passes on.
 
 | Area | Tools |
 |---|---|
@@ -117,15 +118,15 @@ keychain.
 
 **Merging and declining pull requests**
 
-Both tools stay unlisted until you turn them on and name the repositories they may act on. The agent can't widen that
-list.
+Both tools stay off until you turn them on and name the repositories they may act on; until then, calling one only
+returns these steps. The agent can't widen that list.
 
 | Variable | Use |
 |---|---|
-| `BITBUCKET_MERGE_ENABLED` | `true` lists `bitbucket_mergePullRequest`. |
+| `BITBUCKET_MERGE_ENABLED` | `true` turns on `bitbucket_mergePullRequest`. |
 | `BITBUCKET_MERGE_ALLOWED_REPOS` | Required for merging. `PROJECT/repo` entries, comma-separated. `PROJECT/*` allows a whole project. |
 | `BITBUCKET_MERGE_ALLOWED_TARGET_REFS` | Optional. Branches that may be merged into, such as `develop,refs/heads/release/*`. |
-| `BITBUCKET_DECLINE_ENABLED` | `true` lists `bitbucket_declinePullRequest`. |
+| `BITBUCKET_DECLINE_ENABLED` | `true` turns on `bitbucket_declinePullRequest`. |
 | `BITBUCKET_DECLINE_ALLOWED_REPOS` | Required for declining. Same format as for merging. |
 
 **Audit log**

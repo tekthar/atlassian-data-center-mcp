@@ -166,6 +166,26 @@ describe('downloadAttachment', () => {
     ).rejects.toThrow('exceeds the configured download limit');
   });
 
+  it('writes a saved body to disk as it arrives, without holding it for the response', async () => {
+    mockFetchOnce(Buffer.from('video-bytes'), { stream: true, contentType: 'video/mp4' });
+    const destination = path.join(tmpDir, 'bug.mp4');
+
+    const result = await downloadAttachment({ url: 'https://host/x', token: 'tok', filename: 'bug.mp4', options: { destination, maxDownloadBytes: 100 } });
+
+    expect(result).toEqual({ filename: 'bug.mp4', mediaType: 'video/mp4', size: 11, savedPath: destination });
+    expect(fs.readFileSync(destination, 'utf8')).toBe('video-bytes');
+  });
+
+  it('removes a saved file that grows past the download cap', async () => {
+    mockFetchOnce(Buffer.from('1234567890'), { stream: true });
+    const destination = path.join(tmpDir, 'big.bin');
+
+    await expect(
+      downloadAttachment({ url: 'https://host/x', token: 'tok', filename: 'big.bin', options: { destination, maxDownloadBytes: 5 } }),
+    ).rejects.toThrow('exceeds the configured download limit');
+    expect(fs.existsSync(destination)).toBe(false);
+  });
+
   it('enforces the cap on a buffered body without content-length', async () => {
     mockFetchOnce(Buffer.from('1234567890'));
 

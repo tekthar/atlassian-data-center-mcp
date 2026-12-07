@@ -27,6 +27,7 @@ export function createRecordingRegistrar() {
     },
     registeredTools: () => [...recorded.keys()],
     hiddenByPermission: () => [],
+    optIn: (on) => (on ? registrar : { ...registrar, registerTool: () => undefined }),
   };
 
   async function call(name: string, args: Record<string, unknown> = {}): Promise<CallToolResult> {

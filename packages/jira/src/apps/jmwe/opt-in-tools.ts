@@ -19,7 +19,8 @@ function registerRunTool(tools: PolicyRegistrar, context: JiraToolContext): void
   }, async ({ actionId }) => respond(() => runScheduledAction(actionId), 'Error running JMWE scheduled action'));
 }
 
-/** Registers the JMWE tools that run something, each only when its own setting is true. */
+/** Registers the JMWE tools that run something; each is off, with the steps to turn it on, until its setting is true. */
 export function registerJmweOptInTools(tools: PolicyRegistrar, context: JiraToolContext, env: Env = process.env): void {
-  if (isTruthy(env[JMWE_OPT_IN_SETTINGS.jmwe_runScheduledAction])) registerRunTool(tools, context);
+  const setting = JMWE_OPT_IN_SETTINGS.jmwe_runScheduledAction;
+  registerRunTool(tools.optIn(isTruthy(env[setting]), { [setting]: 'true' }, `Running a scheduled action changes issues in bulk, so it is off until ${setting} is true.`), context);
 }

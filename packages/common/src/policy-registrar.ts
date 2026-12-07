@@ -3,7 +3,9 @@ import { auditLogFor } from './audit.js';
 import { codeToolName, registerCodeTool } from './code-tool.js';
 import { registerGatewayTools } from './gateway-tools.js';
 import { createToolGateway, type GatewayOperation } from './tool-gateway.js';
-import { annotationsFor, isGatewayTool, isHiddenByPermission, isToolAllowed, type ToolCatalog, type ToolPolicy } from './tool-policy.js';
+import { annotationsFor, isGatewayTool, isHiddenByPermission, isToolAllowed, type ToolCatalog, type ToolCatalogEntry, type ToolPolicy } from './tool-policy.js';
+import { guidanceContext, optInGuidance, policyGuidance, type GuidanceContext } from './unavailable-tools.js';
+import type { ProductDefinition } from './config/source.js';
 
 interface ToolConfig<InputArgs, OutputArgs> {
   title?: string;
@@ -25,6 +27,11 @@ export interface PolicyRegistrar {
   registeredTools(): string[];
   /** Tools the server tried to register that only the permission check kept out. */
   hiddenByPermission(): string[];
+  /**
+   * A registrar for tools that a setting turns on. When `on` is false, their tools aren't registered: a search or a
+   * run of one says it is off, `why`, and the steps that set `settings` (with its toolset, when it needs that too).
+   */
+  optIn(on: boolean, settings: Record<string, string>, why?: string): PolicyRegistrar;
 }
 
 /** The server's registrar: tools outside the selected toolsets go to the tool gateway when the policy allows. */
@@ -40,7 +47,14 @@ export interface ServerToolRegistrar extends PolicyRegistrar {
   registerGatewayTools(options: { prefix: string; product: string; gapTool?: string }): string[];
 }
 
-export function createPolicyRegistrar(server: McpServer, catalog: ToolCatalog, policy: ToolPolicy): ServerToolRegistrar {
+function catalogEntry(catalog: ToolCatalog, name: string): ToolCatalogEntry {
+  const entry = catalog.tools[name];
+  if (!entry) throw new Error(`Tool "${name}" is missing from the tool catalog. Add it with a toolset and an access level.`);
+  return entry;
+}
+
+export function createPolicyRegistrar(server: McpServer, catalog: ToolCatalog, policy: ToolPolicy, product?: ProductDefinition): ServerToolRegistrar {
+  const context: GuidanceContext = guidanceContext(product);
   const registered: string[] = [];
   const hidden: string[] = [];
   const gateway = createToolGateway();
@@ -54,12 +68,9 @@ export function createPolicyRegistrar(server: McpServer, catalog: ToolCatalog, p
     if (policy.codeExecution && operation.access === 'read' && annotations.readOnlyHint !== false && !operation.elevated) codeCallable.add(reachedVia(operation, 'code'));
   };
 
-  return {
+  const registrar: ServerToolRegistrar = {
     registerTool(name, config, cb) {
-      const entry = catalog.tools[name];
-      if (!entry) {
-        throw new Error(`Tool "${name}" is missing from the tool catalog. Add it with a toolset and an access level.`);
-      }
+      const entry = catalogEntry(catalog, name);
       const annotations = { ...annotationsFor(entry.access), ...config.annotations };
       // A read tool that a setting lets write (saving a download to disk) runs as a write through the gateway.
       const access = entry.access === 'read' && annotations.readOnlyHint === false ? 'write' : entry.access;
@@ -75,20 +86,36 @@ export function createPolicyRegistrar(server: McpServer, catalog: ToolCatalog, p
       if (isGatewayTool(name, entry, policy)) {
         gateway.add(reachedVia(operation, 'gateway'));
         offerToCode(operation, annotations);
-      } else if (isHiddenByPermission(name, entry, policy)) {
-        hidden.push(name);
+        return undefined;
       }
+      if (isHiddenByPermission(name, entry, policy)) hidden.push(name);
+      const guidance = policyGuidance(name, entry, catalog, policy, context);
+      if (guidance) gateway.addUnavailable({ name, toolset: entry.toolset, access: entry.access, description: config.description ?? '', ...guidance });
       return undefined;
     },
     registeredTools: () => [...registered],
     hiddenByPermission: () => [...hidden],
+    optIn(on, settings, why) {
+      if (on) return registrar;
+      return {
+        ...registrar,
+        registerTool(name, config) {
+          const entry = catalogEntry(catalog, name);
+          const guidance = optInGuidance(entry, catalog, policy, context, settings, why);
+          gateway.addUnavailable({ name, toolset: entry.toolset, access: entry.access, description: config.description ?? '', ...guidance });
+          return undefined;
+        },
+      };
+    },
     gatewayTools: () => gateway.operations().map((operation) => operation.name),
     codeTools: () => codeCallable.operations().map((operation) => operation.name),
     registerGatewayTools(options) {
       const codeTool = codeCallable.operations().length > 0 ? codeToolName(options.prefix) : undefined;
       const gapToolListed = options.gapTool !== undefined && registered.includes(options.gapTool);
-      const names = registerGatewayTools(server, gateway, { ...options, toolsets: catalog.toolsets, codeTool, gapToolListed });
+      const searchOff = (policy.gatewayToolsets?.size ?? 0) > 0;
+      const names = registerGatewayTools(server, gateway, { ...options, toolsets: catalog.toolsets, codeTool, gapToolListed, searchOff });
       return codeTool ? [...names, registerCodeTool(server, codeCallable, options)] : names;
     },
   };
+  return registrar;
 }

@@ -246,10 +246,7 @@ export class JiraService {
   }) {
     return handleApiOperation(async () => {
       if (params.save && !params.downloadSide.enabled) {
-        throw new Error(
-          'Saving attachments to disk is disabled on this server. Enable it with ' +
-            'JIRA_ATTACHMENTS_DOWNLOAD_ENABLED and configure a download directory.',
-        );
+        throw new Error(`Saving attachments to disk is off on this server. ${params.downloadSide.offReason ?? ''}`.trim());
       }
       const beans = await this.resolveAttachmentBeans(params);
       const multiple = beans.length > 1;
@@ -263,7 +260,7 @@ export class JiraService {
         let destination: string | undefined;
         if (params.save) {
           const requestedName = multiple ? filename : params.saveName ?? filename;
-          destination = await resolveDownloadDestination({ requestedName, side: params.downloadSide });
+          destination = await resolveDownloadDestination({ requestedName, side: params.downloadSide, subfolder: params.issueKey });
         }
         attachments.push(
           await downloadAttachment({
@@ -307,6 +304,13 @@ export class JiraService {
       );
     }
     return filtered;
+  }
+
+  /** Whether Jira takes attachments, and its size limit in bytes; undefined when Jira won't say. */
+  async getAttachmentMeta(): Promise<{ enabled: boolean; uploadLimit?: number } | undefined> {
+    const result = await handleApiOperation(() => AttachmentService.getAttachmentMeta(), 'Error reading attachment settings');
+    if (!result.success || !result.data) return undefined;
+    return { enabled: result.data.enabled !== false, uploadLimit: result.data.uploadLimit };
   }
 
   async getIssueLinkTypes() {

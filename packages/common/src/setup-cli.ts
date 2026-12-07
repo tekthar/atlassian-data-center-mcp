@@ -10,6 +10,7 @@ import { HomeFileSource, getHomeFilePath } from './config/sources/home-file.js';
 import { OsKeychainSource } from './config/sources/os-keychain.js';
 import { parseSetupArgs, printSetupHelp, SetupArgsError, type ParsedSetupArgs } from './setup/args.js';
 import { SetupValueValidator } from './setup/value-validator.js';
+import { describeFilesFolder, hasFilesFolder, prepareFilesFolder } from './files/files-folder.js';
 
 const FALLBACK_PAGE_SIZE = 25;
 const MAX_VALIDATION_ATTEMPTS = 3;
@@ -100,6 +101,10 @@ export async function runSetupCli(
   }
 
   await runSetup(product, { ...deps, args });
+  if (hasFilesFolder(product)) {
+    const log = deps.log ?? ((message: string) => process.stdout.write(`${message}\n`));
+    log(`Files folder: ${describeFilesFolder(prepareFilesFolder(product))}`);
+  }
 }
 
 export async function runSetup(product: ProductDefinition, deps: SetupDeps = {}): Promise<void> {

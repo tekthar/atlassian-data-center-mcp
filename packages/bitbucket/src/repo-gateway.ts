@@ -1,10 +1,13 @@
+import { settingSteps, type TurnOnGuidance } from '@atlassian-dc-mcp/common';
+import { BITBUCKET_PRODUCT } from './config.js';
+
 /**
  * Operator-controlled gate for pull request operations that change state on a shared branch
  * or in front of other people.
  *
  * A merge cannot be undone through the API, and a decline is visible to every reviewer the
- * moment it lands, so both are disabled by default: the tool is not even registered unless
- * the operator enables it and names the repositories it may act on. Each operation reads its
+ * moment it lands, so both are disabled by default: until the operator enables one and names
+ * the repositories it may act on, its tool only says how to turn it on. Each operation reads its
  * own environment variables, so allowing declines never implies allowing merges. The scope is
  * read once at startup, so the model can never select or widen it. Read-only checks are not
  * gated.
@@ -102,6 +105,16 @@ function matchesPattern(value: string, pattern: string): boolean {
 
 function disabledGateway(policy: GatewayPolicy): RepoGateway {
   return { enabled: false, repos: [], targetRefs: [], policy };
+}
+
+/** Why the operation is off, and the steps that turn it on for some repositories. */
+export function switchedOffGuidance(policy: GatewayPolicy, env: Env = process.env): TurnOnGuidance {
+  const why = readBool(env, policy.flagVar)
+    ? `${policy.flagVar} is on, but ${policy.reposVar} names no repository it may be used on.`
+    : `${policy.gerund} is off until ${policy.flagVar} is true and ${policy.reposVar} names the repositories it may be used on.`;
+  const [open, add, ...rest] = settingSteps(BITBUCKET_PRODUCT, { [policy.flagVar]: 'true', [policy.reposVar]: 'PROJECT/repository-slug' }, { env });
+  const which = 'Replace PROJECT/repository-slug with the repositories, separated by commas: ABC/my-repo for one, or ABC/* for a whole project.';
+  return { why, howToTurnOn: [open, add ? `${add}\n${which}` : which, ...rest] };
 }
 
 /**

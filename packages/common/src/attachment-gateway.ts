@@ -1,16 +1,19 @@
-import { lstat } from 'node:fs/promises';
-import { basename, delimiter, dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
+import { lstat, mkdir } from 'node:fs/promises';
+import { basename, delimiter, dirname, extname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
 import type { ProductDefinition } from './config/source.js';
 import { canonicalizePath } from './canonicalize-path.js';
+import type { FilesSettings } from './files/files-folder.js';
 
 /**
- * Operator-controlled gateway that lets the attachment tools read from / write to
- * the local filesystem. It is disabled by default: filesystem access must be
- * explicitly enabled and confined to canonical root directories that the model
- * cannot choose. Configured entirely through environment variables named after
- * the product (e.g. JIRA_ATTACHMENTS_*).
+ * The gateway that lets the attachment tools read from / write to the local filesystem, confined to canonical root
+ * directories the model cannot choose. By default that is the files folder (see files/files-folder.ts), passed in
+ * as `files`. The older settings (e.g. JIRA_ATTACHMENTS_UPLOAD_ENABLED with its roots) still decide a direction
+ * when they are set.
  */
 export const DEFAULT_MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024; // 25 MiB
+/** Limits for the files folder: videos and screen recordings are often larger than 25 MiB. */
+export const FILES_MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+export const FILES_MAX_DOWNLOAD_BYTES = 500 * 1024 * 1024;
 
 export interface AttachmentGatewaySide {
   /** Whether this direction (upload/download) is enabled with a valid root. */
@@ -19,6 +22,9 @@ export interface AttachmentGatewaySide {
   roots: string[];
   /** Hard byte limit for a single file in this direction. */
   maxBytes: number;
+  /** When disabled: why, and the setting lines that would turn it on. */
+  offReason?: string;
+  turnOn?: Record<string, string>;
 }
 
 export interface AttachmentGateway {
@@ -105,41 +111,50 @@ function resolveSide(args: {
   return { enabled: true, roots, maxBytes: args.maxBytes };
 }
 
+type Direction = 'UPLOAD' | 'DOWNLOAD';
+
+/** One direction: the older flag decides when it is set; otherwise the files folder, when given. */
+function resolveDirection(env: Env, p: string, direction: Direction, files: FilesSettings | undefined, warn: Warn): AttachmentGatewaySide {
+  const flag = `${p}_ATTACHMENTS_${direction}_ENABLED`;
+  const label = direction.toLowerCase();
+  const exchangeDir = env[`${p}_ATTACHMENTS_DIR`]?.trim();
+  const rawRoots = [...readRoots(env, [`${p}_ATTACHMENTS_${direction}_ROOTS`]), ...(exchangeDir ? [exchangeDir] : [])];
+  const configuredMax = readBytes(env, `${p}_ATTACHMENTS_MAX_${direction}_BYTES`);
+  if (env[flag]?.trim() || !files) {
+    // With the older settings on, the files folder still counts, so a file copied into it can be sent.
+    const withFolder = files?.enabled ? [...rawRoots, files.dir] : rawRoots;
+    const side = resolveSide({
+      enabledFlag: readBool(env, flag), rawRoots: withFolder, maxBytes: configuredMax ?? DEFAULT_MAX_ATTACHMENT_BYTES, label,
+      rootEnvHint: `${p}_ATTACHMENTS_${direction}_ROOTS or ${p}_ATTACHMENTS_DIR`, warn,
+    });
+    if (side.enabled) return side;
+    const offReason = readBool(env, flag) ? `None of the folders in ${p}_ATTACHMENTS_${direction}_ROOTS or ${p}_ATTACHMENTS_DIR can be used.` : `${flag} is off.`;
+    return { ...side, offReason, turnOn: readBool(env, flag) ? { [`${p}_ATTACHMENTS_DIR`]: '<full path of a folder you can write to>' } : { [flag]: 'true' } };
+  }
+  const maxBytes = configuredMax ?? (direction === 'UPLOAD' ? FILES_MAX_UPLOAD_BYTES : FILES_MAX_DOWNLOAD_BYTES);
+  if (!files.enabled) return { enabled: false, roots: [], maxBytes, offReason: files.offReason, turnOn: files.turnOn };
+  const roots = canonicalizeRoots([files.dir, ...rawRoots], warn);
+  if (roots.length === 0) {
+    return { enabled: false, roots: [], maxBytes, offReason: `The folder ${files.dir} can't be used.`, turnOn: { [files.settings.dir]: '<full path of a folder you can write to>' } };
+  }
+  return { enabled: true, roots, maxBytes };
+}
+
 /**
- * Reads the attachment gateway configuration for a product from the environment.
- * Roots are canonicalized once here; a direction is only reported as enabled when
- * its flag is set and at least one valid root resolves.
+ * Reads the attachment gateway configuration for a product from the environment. Roots are canonicalized once
+ * here. Without `files`, a direction is only enabled when its flag is set and at least one valid root resolves.
  */
 export function resolveAttachmentGateway(
   product: ProductDefinition,
-  options?: { env?: Env; warn?: Warn },
+  options?: { env?: Env; warn?: Warn; files?: FilesSettings },
 ): AttachmentGateway {
   const env = options?.env ?? process.env;
   const warn = options?.warn ?? ((message: string) => console.error(`[attachment-gateway] ${message}`));
   const p = envPrefix(product);
-
-  const exchangeDir = env[`${p}_ATTACHMENTS_DIR`]?.trim();
-  const dirRoots = exchangeDir ? [exchangeDir] : [];
-
-  const upload = resolveSide({
-    enabledFlag: readBool(env, `${p}_ATTACHMENTS_UPLOAD_ENABLED`),
-    rawRoots: [...readRoots(env, [`${p}_ATTACHMENTS_UPLOAD_ROOTS`]), ...dirRoots],
-    maxBytes: readBytes(env, `${p}_ATTACHMENTS_MAX_UPLOAD_BYTES`) ?? DEFAULT_MAX_ATTACHMENT_BYTES,
-    label: 'upload',
-    rootEnvHint: `${p}_ATTACHMENTS_UPLOAD_ROOTS or ${p}_ATTACHMENTS_DIR`,
-    warn,
-  });
-
-  const download = resolveSide({
-    enabledFlag: readBool(env, `${p}_ATTACHMENTS_DOWNLOAD_ENABLED`),
-    rawRoots: [...readRoots(env, [`${p}_ATTACHMENTS_DOWNLOAD_ROOTS`]), ...dirRoots],
-    maxBytes: readBytes(env, `${p}_ATTACHMENTS_MAX_DOWNLOAD_BYTES`) ?? DEFAULT_MAX_ATTACHMENT_BYTES,
-    label: 'download',
-    rootEnvHint: `${p}_ATTACHMENTS_DOWNLOAD_ROOTS or ${p}_ATTACHMENTS_DIR`,
-    warn,
-  });
-
-  return { upload, download };
+  return {
+    upload: resolveDirection(env, p, 'UPLOAD', options?.files, warn),
+    download: resolveDirection(env, p, 'DOWNLOAD', options?.files, warn),
+  };
 }
 
 function normalizeRelative(requested: string): string {
@@ -231,14 +246,39 @@ export async function resolveUploadSource(params: {
   return { absolutePath, size: info.size };
 }
 
+async function exists(path: string): Promise<boolean> {
+  try {
+    await lstat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** `path`, or `name (2).ext`, `name (3).ext` … next to it, whichever doesn't exist yet. */
+export async function freeFileName(path: string): Promise<string> {
+  const ext = extname(path);
+  const stem = path.slice(0, path.length - ext.length);
+  let candidate = path;
+  for (let n = 2; await exists(candidate); n++) candidate = `${stem} (${n})${ext}`;
+  return candidate;
+}
+
+/** A folder name made from an issue key or a page id: letters, digits, dot, dash and underscore. */
+const safeSegment = (name: string): string => {
+  const cleaned = name.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '');
+  return cleaned || '_';
+};
+
 /**
- * Resolves a destination path to save a downloaded attachment into. The file is
- * placed in the first configured download root; the caller writes with an
- * exclusive flag so existing files (including symlinks) are never overwritten.
+ * Resolves a destination path to save a downloaded attachment into: the first configured download root, or a
+ * subfolder of it named after the issue or page. A name already taken gets " (2)", " (3)" …; the caller still writes
+ * with an exclusive flag, so an existing file (including a symlink) is never overwritten.
  */
 export async function resolveDownloadDestination(params: {
   requestedName: string;
   side: AttachmentGatewaySide;
+  subfolder?: string;
 }): Promise<string> {
   if (!params.side.enabled) {
     throw new Error('Saving attachments to the local filesystem is disabled on this server');
@@ -247,7 +287,10 @@ export async function resolveDownloadDestination(params: {
   if (!safeName || safeName === '.' || safeName === '..') {
     throw new Error(`Invalid attachment file name: "${params.requestedName}"`);
   }
-  return resolveLeafWithinRoots(safeName, [params.side.roots[0]]);
+  const root = params.side.roots[0];
+  const folder = params.subfolder ? safeSegment(params.subfolder) : '';
+  if (folder) await mkdir(join(root, folder), { recursive: true });
+  return freeFileName(await resolveLeafWithinRoots(folder ? join(folder, safeName) : safeName, [root]));
 }
 
 /** Resolves a path within roots, throwing if it escapes. Exported for verification/tests. */

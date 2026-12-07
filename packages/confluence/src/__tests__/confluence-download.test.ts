@@ -85,7 +85,7 @@ describe('ConfluenceService.downloadAttachmentFromContent', () => {
     const result = await service.downloadAttachmentFromContent({ contentId: '123', filename: 'doc.txt', save: true, downloadSide: DISABLED_DOWNLOAD });
 
     expect(result.success).toBe(false);
-    expect(result.error).toContain('disabled');
+    expect(result.error).toContain('off on this server');
     expect(global.fetch).not.toHaveBeenCalled();
   });
 });

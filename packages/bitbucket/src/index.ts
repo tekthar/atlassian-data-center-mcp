@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { connectServer, createMcpServer, formatToolResponse, initializeRuntimeConfig, redactStderr, readOnlyToolAnnotations } from '@atlassian-dc-mcp/common';
+import { applySettingsFiles, connectServer, createMcpServer, formatToolResponse, initializeRuntimeConfig, redactStderr, readOnlyToolAnnotations, registerSwitchedOffTool } from '@atlassian-dc-mcp/common';
 import { BitbucketService, bitbucketToolSchemas } from './bitbucket-service.js';
-import { getBitbucketRuntimeConfig, getDefaultPageSize } from './config.js';
-import { resolveDeclineGateway, resolveMergeGateway } from './repo-gateway.js';
+import { BITBUCKET_PRODUCT, getBitbucketRuntimeConfig, getDefaultPageSize } from './config.js';
+import { DECLINE_POLICY, MERGE_POLICY, resolveDeclineGateway, resolveMergeGateway, switchedOffGuidance } from './repo-gateway.js';
 import { createRequire } from 'node:module';
 import { registerPullRequestCommentsTool } from './register-pr-comments-tool.js';
 
@@ -11,6 +11,7 @@ const { version } = require('../package.json');
 
 redactStderr();
 initializeRuntimeConfig();
+applySettingsFiles(BITBUCKET_PRODUCT);
 
 const missingVars = BitbucketService.validateConfig();
 if (missingVars.length > 0) {
@@ -303,9 +304,11 @@ server.registerTool(
 
 const mergeGateway = resolveMergeGateway();
 
-// Merging lands code on a shared branch and cannot be undone through the API, so the tool is
-// only registered when the operator has explicitly enabled it for specific repositories.
-if (mergeGateway.enabled) {
+// Merging lands code on a shared branch and cannot be undone through the API, so the tool only merges once the
+// operator has enabled it for specific repositories; until then it says how to turn it on.
+if (!mergeGateway.enabled) {
+  registerSwitchedOffTool(server, 'bitbucket_mergePullRequest', 'Merge a pull request.', switchedOffGuidance(MERGE_POLICY));
+} else {
   const scope = `Allowed on this server: ${mergeGateway.repos.join(', ')}`
     + (mergeGateway.targetRefs.length > 0 ? `; target branches: ${mergeGateway.targetRefs.join(', ')}` : '')
     + '.';
@@ -333,10 +336,12 @@ if (mergeGateway.enabled) {
 
 const declineGateway = resolveDeclineGateway();
 
-// Declining is reviewer-visible the moment it lands and notifies everyone on the pull request, so
-// it is registered only for the repositories the operator named. Reopening is the undo path and is
+// Declining is reviewer-visible the moment it lands and notifies everyone on the pull request, so it only declines
+// in the repositories the operator named; until then it says how to turn it on. Reopening is the undo path and is
 // always available.
-if (declineGateway.enabled) {
+if (!declineGateway.enabled) {
+  registerSwitchedOffTool(server, 'bitbucket_declinePullRequest', 'Decline (close without merging) a pull request.', switchedOffGuidance(DECLINE_POLICY));
+} else {
   server.registerTool(
     "bitbucket_declinePullRequest",
     {

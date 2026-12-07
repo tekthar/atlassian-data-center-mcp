@@ -29,6 +29,18 @@ export interface GatewayOperationSummary {
   inputSchema: Record<string, unknown>;
 }
 
+/** A catalog tool the server doesn't offer, with why and how the person can turn it on. */
+export interface UnavailableTool {
+  name: string;
+  toolset: string;
+  access: ToolAccess;
+  description: string;
+  why: string;
+  howToTurnOn: string[];
+}
+
+type Searchable = Pick<GatewayOperation, 'name' | 'toolset' | 'description'>;
+
 const EMPTY_INPUT_SCHEMA = { type: 'object', properties: {} };
 
 const words = (text: string): string[] =>
@@ -38,7 +50,7 @@ const matches = (term: string, candidates: string[]): boolean =>
   candidates.some((word) => word === term || (term.length >= 4 && word.startsWith(term)) || (word.length >= 4 && term.startsWith(word)));
 
 /** Keyword score: a term in the name counts most, then the toolset, then the description. */
-export function scoreOperation(operation: GatewayOperation, query: string): number {
+export function scoreOperation(operation: Searchable, query: string): number {
   const name = words(operation.name);
   const toolset = words(operation.toolset);
   const description = words(operation.description);
@@ -86,26 +98,47 @@ export interface ToolGateway {
   operations(): GatewayOperation[];
   /** Best matches first; an empty query lists the toolset's operations (or all of them) in order. */
   search(query: string, options?: { toolset?: string; limit?: number }): GatewayOperation[];
+  /** Records a tool the server doesn't offer, so a search or a run can say how to turn it on. */
+  addUnavailable(tool: UnavailableTool): void;
+  unavailable(name: string): UnavailableTool | undefined;
+  unavailableTools(): UnavailableTool[];
+  /** Unavailable tools matching a non-empty query, best first. */
+  searchUnavailable(query: string, options?: { toolset?: string; limit?: number }): UnavailableTool[];
+}
+
+function bestMatches<T extends Searchable>(pool: T[], query: string, limit: number): T[] {
+  return pool
+    .map((item) => ({ item, score: scoreOperation(item, query) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ item }) => item);
 }
 
 export function createToolGateway(): ToolGateway {
   const byName = new Map<string, GatewayOperation>();
+  const off = new Map<string, UnavailableTool>();
 
   return {
     add(operation) {
       byName.set(operation.name, operation);
+      off.delete(operation.name);
     },
     get: (name) => byName.get(name),
     operations: () => [...byName.values()],
     search(query, { toolset, limit = 8 } = {}) {
       const pool = [...byName.values()].filter((operation) => !toolset || operation.toolset === toolset);
       if (words(query).length === 0) return pool.slice(0, limit);
-      return pool
-        .map((operation) => ({ operation, score: scoreOperation(operation, query) }))
-        .filter(({ score }) => score > 0)
-        .sort((a, b) => b.score - a.score)
-        .slice(0, limit)
-        .map(({ operation }) => operation);
+      return bestMatches(pool, query, limit);
+    },
+    addUnavailable(tool) {
+      if (!byName.has(tool.name)) off.set(tool.name, tool);
+    },
+    unavailable: (name) => off.get(name),
+    unavailableTools: () => [...off.values()],
+    searchUnavailable(query, { toolset, limit = 3 } = {}) {
+      if (words(query).length === 0) return [];
+      return bestMatches([...off.values()].filter((tool) => !toolset || tool.toolset === toolset), query, limit);
     },
   };
 }

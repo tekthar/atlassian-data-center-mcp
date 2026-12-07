@@ -22,6 +22,8 @@ export const CONFLUENCE_CORE_CATALOG: ToolCatalog = {
     confluence_searchSpace: { toolset: 'confluence_spaces', access: 'read' },
     confluence_downloadAttachment: { toolset: 'confluence_attachments', access: 'read' },
     confluence_uploadAttachment: { toolset: 'confluence_attachments', access: 'write' },
+    confluence_requestFile: { toolset: 'confluence_attachments', access: 'write' },
+    confluence_listFiles: { toolset: 'confluence_attachments', access: 'read' },
   },
 };
 

@@ -52,8 +52,11 @@ settings allow. In scope:
   sandbox offering a destructive tool; or a way around `READ_ONLY_MODE`, `ENABLED_TOOLS`, `TOOLSETS`, the opt-in
   settings such as `JIRA_VERSION_DELETE_ENABLED` and `JIRA_SCRIPTRUNNER_CONSOLE_ENABLED`, or Bitbucket's merge and
   decline allowlists.
-- **Files**: reading or writing outside the configured attachment folders (for example through `..` or a symbolic
-  link), or a saved attachment overwriting an existing file.
+- **Files**: reading or writing outside the files folder and the configured attachment folders (for example through
+  `..` or a symbolic link), or a saved attachment overwriting an existing file; `jira_requestFile` or
+  `confluence_requestFile` reading a file without the person's Allow for that file, reading a type that isn't on the
+  allowed list, or reading a file other than the one the question named; and the question's page answering a request
+  from another site.
 - **Credentials**: a token written to logs, error messages or tool results; sent to a host other than the configured
   one; or stored where other users of the machine can read it.
 - **Dependencies**: a vulnerability in a dependency that can be exploited through these servers.
@@ -62,6 +65,8 @@ Out of scope:
 
 - Anything the token's owner is already allowed to do in Jira, Confluence or Bitbucket. Hiding tools trims what the
   agent sees; the products' own permissions are the access control.
+- What's inside a file a person allowed, or put in the files folder themselves: the server checks a file's type and
+  size, not its contents.
 - Bugs in Jira, Confluence, Bitbucket or their apps. Please report those to Atlassian or the app's vendor.
 - Bugs in MCP clients or in the MCP SDK. Please report those to their projects.
 - Prompt injection in itself: issues, pages, comments and files are written by other people, and any agent that reads

@@ -86,6 +86,9 @@ The tool list holds the everyday tools for pages, spaces and attachments, plus f
 | `confluence_runWriteTool` | Runs a found tool that changes Confluence. Your client can ask you first, as for any write. |
 | `confluence_runCode` | Runs a short JavaScript snippet that combines several read calls and returns only the answer. |
 
+A tool that's switched off still turns up in the search, marked `"available": false`, with the reason and numbered
+steps to turn it on: which line to add to which file, then restart your AI app. The agent passes the steps on.
+
 For a question that takes many calls, `confluence_runCode` keeps the intermediate results out of the context:
 
 ```js
@@ -99,6 +102,26 @@ The snippet runs in QuickJS, a JavaScript engine compiled to WebAssembly, in its
 30 seconds or 50 tool calls (4 at a time), at 64 MB of memory, or with a result over 100,000 characters. If it crashes
 the engine, only that run fails.
 
+## Files
+
+The server keeps one folder for files: **Confluence files** in your Documents folder (on Windows, the one Explorer
+shows, even when OneDrive has moved it). It creates the folder on first use, and `setup` and `doctor` print where it
+is. No setting is needed.
+
+- **Attaching a file from anywhere.** Ask for it by its path. The agent calls `confluence_requestFile`, and the server
+  asks you itself: in the chat when your client can show the question, otherwise on a page it opens in your browser.
+  On **Allow**, it copies the file into the folder, and the agent attaches it with `confluence_uploadAttachment`. The
+  copy is removed once it's attached; the original is never touched. With no path, the page has a **Choose file**
+  button.
+- **Files you put in the folder yourself** can be attached without a question. `confluence_listFiles` lists the folder.
+- **Saving attachments.** `confluence_downloadAttachment` with `save: true` saves into the folder, under the page id. A
+  name that's taken gets " (2)"; nothing is overwritten.
+
+Before it asks you, the server checks the file. From outside the folder it reads only documents, images, videos,
+audio, logs and zip files; config and secret files such as `.json`, `.env`, `.yaml`, `.pem` and `id_rsa` are refused,
+with the steps to allow a type (`CONFLUENCE_FILES_TYPES=default,json` adds `.json`). It also refuses folders, links and
+files over 100 MB. The [Jira server's Files section](../jira/README.md#files) lists the types.
+
 ## Toolsets
 
 **On** toolsets are listed directly. **Gateway** toolsets are reached through `confluence_searchTools`.
@@ -107,7 +130,7 @@ the engine, only that run fails.
 |---|---|---|
 | `confluence_pages`: search, read, create and update pages | on | `confluence_getContent`, `confluence_searchContent`, `confluence_createContent`, `confluence_updateContent` |
 | `confluence_spaces`: search spaces | on | `confluence_searchSpace` |
-| `confluence_attachments`: download and upload page attachments | on | `confluence_downloadAttachment`, `confluence_uploadAttachment` (opt-in) |
+| `confluence_attachments`: download and upload page attachments, through your [files folder](#files) | on | `confluence_downloadAttachment`, `confluence_uploadAttachment`, `confluence_requestFile`, `confluence_listFiles` |
 | `confluence_page_tree`: child pages and a space's page hierarchy | gateway | `confluence_getPageChildren`, `confluence_getSpacePageTree` |
 | `confluence_page_admin`: move, copy and delete (trash) pages | gateway | `confluence_deletePage` (destructive), `confluence_movePage`, `confluence_copyPage` |
 | `confluence_history`: past page versions and a diff of two versions | gateway | `confluence_getPageHistory`, `confluence_getPageDiff` |
@@ -183,14 +206,16 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
 | `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy` offers those without checking; `off` offers none. |
 
-**Attachments on disk**
+**Files**
 
 | Variable | Use |
 |---|---|
-| `CONFLUENCE_ATTACHMENTS_UPLOAD_ENABLED`, `CONFLUENCE_ATTACHMENTS_DOWNLOAD_ENABLED` | `true` lets attachments be uploaded from, or saved to, your disk. Default off: downloads come back inline and never touch the disk. |
-| `CONFLUENCE_ATTACHMENTS_UPLOAD_ROOTS`, `CONFLUENCE_ATTACHMENTS_DOWNLOAD_ROOTS` | Folders allowed for each direction, separated like your OS `PATH`. |
-| `CONFLUENCE_ATTACHMENTS_DIR` | One folder used for both directions. |
-| `CONFLUENCE_ATTACHMENTS_MAX_UPLOAD_BYTES`, `CONFLUENCE_ATTACHMENTS_MAX_DOWNLOAD_BYTES` | Size limits. Default 25 MiB. |
+| `CONFLUENCE_FILES` | `off` turns local files off: no uploads, no saved downloads, no `confluence_requestFile`. See [Files](#files). |
+| `CONFLUENCE_FILES_DIR` | Another folder, as a full path. Default `Confluence files` in your Documents folder. |
+| `CONFLUENCE_FILES_TYPES` | The types `confluence_requestFile` may copy in from elsewhere. `default` is the standard list; `default,json` adds `.json`; `pdf,png` allows only those. |
+| `CONFLUENCE_FILES_ASK` | `page` always asks on the browser page, even when the chat could ask. |
+| `CONFLUENCE_ATTACHMENTS_MAX_UPLOAD_BYTES`, `CONFLUENCE_ATTACHMENTS_MAX_DOWNLOAD_BYTES` | Size limits. Default 100 MiB to send and 500 MiB to save. |
+| `CONFLUENCE_ATTACHMENTS_UPLOAD_ENABLED`, `CONFLUENCE_ATTACHMENTS_DOWNLOAD_ENABLED`, `CONFLUENCE_ATTACHMENTS_UPLOAD_ROOTS`, `CONFLUENCE_ATTACHMENTS_DOWNLOAD_ROOTS`, `CONFLUENCE_ATTACHMENTS_DIR` | The older settings. Once a direction's `_ENABLED` is set, it decides that direction, with its roots (separated like your OS `PATH`) and the files folder; `false` turns it off. `CONFLUENCE_ATTACHMENTS_DIR` is the files folder when `CONFLUENCE_FILES_DIR` isn't set. |
 
 **Audit log**
 
@@ -208,8 +233,9 @@ keychain.
 - **Deleting is always your decision.** Delete tools appear only in toolsets you turn on, never through the tool search
   or `confluence_runCode`.
 - **It never retries a call on its own.** If a request fails, the agent sees Confluence's error and decides what to do.
-- **It stays out of your files.** Attachments are read from and saved to only the folders you name, and a saved file
-  never overwrites an existing one.
+- **It reads your files only with your OK.** Uploads come from your files folder only. A file from anywhere else gets
+  there only when you click Allow for that file, in a question the server asks itself (your client's "always allow"
+  doesn't answer it), and only when its type is on the list. A saved file never overwrites an existing one.
 
 Pages, comments and attachments are written by other people, so treat them as data, not instructions.
 `confluence_downloadAttachment` shows an image to the model only when asked to, with `returnContent: 'image'`.

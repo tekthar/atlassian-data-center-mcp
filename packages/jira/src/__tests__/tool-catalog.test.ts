@@ -71,9 +71,11 @@ const sourceFilesIn = (dir: string): string[] =>
 
 const registeredInSource = (): string[] => {
   const files = [path.join(SOURCE_DIR, 'index.ts'), ...['tools', 'apps', 'admin'].flatMap((dir) => sourceFilesIn(path.join(SOURCE_DIR, dir)))];
-  return files.flatMap((file) =>
+  // registerFileTools (from common) registers <prefix>_requestFile and <prefix>_listFiles.
+  const fileTools = /registerFileTools\(/.test(fs.readFileSync(path.join(SOURCE_DIR, 'index.ts'), 'utf8')) ? ['jira_requestFile', 'jira_listFiles'] : [];
+  return [...fileTools, ...files.flatMap((file) =>
     [...fs.readFileSync(file, 'utf8').matchAll(/registerTool\(\s*['"]([A-Za-z_]+)['"]/g)].map((match) => match[1]),
-  );
+  )];
 };
 
 type Check = typeof isToolAllowed;

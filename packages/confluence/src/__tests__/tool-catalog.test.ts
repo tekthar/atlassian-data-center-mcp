@@ -13,9 +13,11 @@ const sourceFilesIn = (dir: string): string[] =>
 
 const registeredInSource = (): string[] => {
   const files = [path.join(SOURCE_DIR, 'index.ts'), ...sourceFilesIn(path.join(SOURCE_DIR, 'tools')), ...sourceFilesIn(path.join(SOURCE_DIR, 'apps'))];
-  return files.flatMap((file) =>
+  // registerFileTools (from common) registers <prefix>_requestFile and <prefix>_listFiles.
+  const fileTools = /registerFileTools\(/.test(fs.readFileSync(path.join(SOURCE_DIR, 'index.ts'), 'utf8')) ? ['confluence_requestFile', 'confluence_listFiles'] : [];
+  return [...fileTools, ...files.flatMap((file) =>
     [...fs.readFileSync(file, 'utf8').matchAll(/registerTool\(\s*['"]([A-Za-z_]+)['"]/g)].map((match) => match[1]),
-  );
+  )];
 };
 
 const allowedBy = (env: Record<string, string>) => {
