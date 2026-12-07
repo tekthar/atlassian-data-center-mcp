@@ -23,6 +23,9 @@ export const PERMISSION_CHECK_TIMEOUT_MS = 5000;
 /** Project administration, which Jira administrators can also do in every project. */
 export const PROJECT_ADMIN_PERMISSIONS = ['ADMINISTER_PROJECTS', 'ADMINISTER'] as const;
 
+/** Jira administration: Jira administrators and system administrators. */
+export const JIRA_ADMIN_PERMISSIONS = ['ADMINISTER', 'SYSTEM_ADMIN'] as const;
+
 /** Keys whose tools change configuration for others; those stay hidden when Jira cannot be asked. */
 export const ADMIN_PERMISSION_KEYS: ReadonlySet<string> = new Set(['ADMINISTER', 'SYSTEM_ADMIN', 'ADMINISTER_PROJECTS']);
 

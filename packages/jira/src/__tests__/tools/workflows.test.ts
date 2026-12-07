@@ -207,7 +207,7 @@ describe('jira workflow tools', () => {
 
       const result = await setup().callJson('jira_getWorkflow', { workflowName: 'SUP: Incident workflow' });
 
-      expect(optionsFor(DESIGNER)).toMatchObject({ method: 'GET', query: { name: 'SUP: Incident workflow', draft: false } });
+      expect(optionsFor(DESIGNER)).toMatchObject({ method: 'GET', query: { name: 'SUP: Incident workflow', preferDraft: false } });
       expect(result.data.statuses).toEqual([
         { id: '1', name: 'Open', category: { key: 'new', name: 'To Do' } },
         { id: '3', name: 'In Progress', category: { key: 'indeterminate', name: 'In Progress' } },
@@ -228,9 +228,20 @@ describe('jira workflow tools', () => {
 
       const result = await setup().callJson('jira_getWorkflow', { workflowName: 'SUP: Incident workflow', draft: true });
 
-      expect(optionsFor(DESIGNER)?.query).toEqual({ name: 'SUP: Incident workflow', draft: true });
+      expect(optionsFor(DESIGNER)?.query).toEqual({ name: 'SUP: Incident workflow', preferDraft: true });
       expect(result.data.draft).toBe(true);
       expect(result.data.statuses[0].category).toEqual({ id: 2, colour: 'blue-gray' });
+      expect(result.data.note).toBeUndefined();
+    });
+
+    it('answers the published workflow, and says so, when asked for a draft the workflow doesn\'t have', async () => {
+      routeRequests({ [DESIGNER]: layout, [CATEGORIES]: [todo, inProgress, done] });
+
+      const result = await setup().callJson('jira_getWorkflow', { workflowName: 'SUP: Incident workflow', draft: true });
+
+      expect(optionsFor(DESIGNER)?.query).not.toHaveProperty('draft');
+      expect(result.data.draft).toBe(false);
+      expect(result.data.note).toBe('The workflow has no draft, so this is the published workflow.');
     });
 
     it('explains the 400 the designer answers for an unknown workflow or one you may not read', async () => {

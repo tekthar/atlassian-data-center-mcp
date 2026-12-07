@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { respond, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
 import { OpenAPI } from '../jira-client/core/OpenAPI.js';
 import { MyselfService } from '../jira-client/index.js';
+import { JIRA_ADMIN_PERMISSIONS as ADMIN } from '../permissions.js';
 import { asRecord, type JiraToolContext } from '../tools/context.js';
 import { openInBrowser } from './open-browser.js';
 import { AdminSession, readAdminSettings, type AdminStatus } from './session.js';
@@ -14,9 +15,8 @@ import { WorkflowAdmin, type RuleKind } from './workflows.js';
  * sees it. They are offered through the tool search to Jira administrators, and never to sandboxed code.
  */
 
-const ADMIN = ['ADMINISTER', 'SYSTEM_ADMIN'];
 const WORKFLOWS = 'jira_admin_workflows';
-const elevated = (access: 'read' | 'write' | 'destructive', anyOfPermissions = ADMIN) => ({ toolset: WORKFLOWS, access, anyOfPermissions, elevated: true });
+const elevated = (access: 'read' | 'write' | 'destructive', anyOfPermissions: readonly string[] = ADMIN) => ({ toolset: WORKFLOWS, access, anyOfPermissions, elevated: true });
 
 export const ADMIN_CATALOG: ToolCatalog = {
   toolsets: {
