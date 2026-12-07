@@ -1,4 +1,4 @@
-# Supported apps
+# Supported Jira and Confluence apps: Xray, ScriptRunner, Tempo, Structure and more
 
 Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and the Confluence server,
 `mcp-confluence-dc`, have tools for the apps below. The Bitbucket server doesn't support any apps yet.

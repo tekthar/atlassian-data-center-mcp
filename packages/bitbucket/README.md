@@ -1,6 +1,6 @@
-# mcp-bitbucket-dc
+# mcp-bitbucket-dc: MCP server for Bitbucket Data Center and Bitbucket Server
 
-**Connect Claude, Cursor and any other MCP client to Bitbucket Data Center and Bitbucket Server, signed in as you.**
+**Connect Claude, Cursor and any other MCP client to your self-hosted Bitbucket Data Center or Bitbucket Server, signed in as you.**
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Bitbucket's REST API
 with your HTTP access token, so the agent can browse repositories, search code and review pull requests. Bitbucket's
@@ -24,7 +24,9 @@ claude mcp add bitbucket -- npx -y mcp-bitbucket-dc   # connects Claude Code
 | Something to host, approve or pay for | the service | **nothing**: `npx` runs it |
 
 [Atlassian's official MCP server](https://github.com/atlassian/atlassian-mcp-server) is a hosted server for Atlassian
-Cloud.
+Cloud. For Bitbucket Data Center, Atlassian also offers
+[MCP for Bitbucket DC](https://confluence.atlassian.com/bitbucketserver/mcp-for-bitbucket-dc-1822723926.html), an app
+your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing installed on the instance.
 
 ## Install
 

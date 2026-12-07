@@ -12,7 +12,14 @@
     "data-center",
     "atlassian",
     "ai",
-    "claude"
+    "claude",
+    "bitbucket-mcp",
+    "mcp-bitbucket",
+    "atlassian-data-center",
+    "self-hosted",
+    "on-premise",
+    "pull-requests",
+    "code-review"
   ],
   "license": "MIT",
   "type": "module",

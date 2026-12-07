@@ -16,7 +16,14 @@
     "drawio",
     "gliffy",
     "diagrams",
-    "marketplace-apps"
+    "marketplace-apps",
+    "confluence-mcp",
+    "mcp-confluence",
+    "atlassian-data-center",
+    "self-hosted",
+    "on-premise",
+    "cql",
+    "wiki"
   ],
   "license": "MIT",
   "type": "module",

@@ -1,7 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.tekthar/mcp-confluence-dc",
-  "description": "Confluence Data Center and Server, with draw.io and Gliffy diagrams",
+  "title": "mcp-confluence-dc: Confluence Data Center and Confluence Server",
+  "description": "MCP server for Confluence Data Center and Server: search, read and write pages, draw.io, Gliffy",
+  "websiteUrl": "https://github.com/tekthar/atlassian-data-center-mcp/tree/main/packages/confluence#readme",
   "repository": {
     "url": "https://github.com/tekthar/atlassian-data-center-mcp",
     "source": "github"
@@ -25,7 +27,7 @@
           "name": "ATLASSIAN_DC_MCP_CONFIG_FILE"
         },
         {
-          "description": "Confluence host domain (e.g. your-instance.atlassian.net). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or CONFLUENCE_API_BASE_PATH.",
+          "description": "Confluence host domain (e.g. confluence.example.com). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or CONFLUENCE_API_BASE_PATH.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,

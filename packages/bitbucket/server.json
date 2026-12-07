@@ -1,7 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.tekthar/mcp-bitbucket-dc",
-  "description": "MCP server for Bitbucket Data Center and Bitbucket Server",
+  "title": "mcp-bitbucket-dc: Bitbucket Data Center and Bitbucket Server",
+  "description": "MCP server for Bitbucket Data Center and Server: repositories, code search and pull requests",
+  "websiteUrl": "https://github.com/tekthar/atlassian-data-center-mcp/tree/main/packages/bitbucket#readme",
   "repository": {
     "url": "https://github.com/tekthar/atlassian-data-center-mcp",
     "source": "github"
@@ -25,7 +27,7 @@
           "name": "ATLASSIAN_DC_MCP_CONFIG_FILE"
         },
         {
-          "description": "Bitbucket host domain (e.g. your-instance.atlassian.net). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or BITBUCKET_API_BASE_PATH.",
+          "description": "Bitbucket host domain (e.g. bitbucket.example.com). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or BITBUCKET_API_BASE_PATH.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,
