@@ -76,6 +76,32 @@ describe('createPolicyRegistrar', () => {
     expect(tools.hiddenByPermission()).toEqual(['deleteIssue']);
   });
 
+  it('offers elevated tools through the gateway marked as such, and never to sandboxed code, even listed ones that only read', async () => {
+    const admin: ToolCatalog = {
+      toolsets: { issues: catalog.toolsets.issues, admin: { description: 'Admin', default: false } },
+      tools: {
+        getIssue: { toolset: 'issues', access: 'read' },
+        readWorkflow: { toolset: 'admin', access: 'read', elevated: true },
+        addRule: { toolset: 'admin', access: 'write', elevated: true },
+        readScheme: { toolset: 'issues', access: 'read', elevated: true },
+      },
+    };
+    const { server, registerTool } = fakeServer();
+    const tools = createPolicyRegistrar(server, admin, policy({ gatewayToolsets: new Set(['admin']), codeExecution: true }));
+    for (const name of ['getIssue', 'readWorkflow', 'addRule', 'readScheme']) tools.registerTool(name, { description: name }, handler);
+
+    expect(tools.registeredTools()).toEqual(['getIssue', 'readScheme']);
+    expect(tools.gatewayTools()).toEqual(['readWorkflow', 'addRule']);
+    expect(tools.codeTools()).toEqual(['getIssue']);
+
+    tools.registerGatewayTools({ prefix: 'x', product: 'X' });
+    const search = registerTool.mock.calls.find(([name]) => name === 'x_searchTools')!;
+    expect((search[1] as { description: string }).description).toContain('Tools marked "elevated" need X administrator access');
+    const run = search[2] as unknown as (args: { query: string }) => Promise<{ content: { text: string }[] }>;
+    const found = JSON.parse((await run({ query: 'workflow' })).content[0].text).tools;
+    expect(found).toEqual([expect.objectContaining({ name: 'readWorkflow', elevated: true })]);
+  });
+
   it('refuses a tool that is missing from the catalog', () => {
     const { server } = fakeServer();
     const tools = createPolicyRegistrar(server, catalog, policy());

@@ -14,6 +14,8 @@ export interface GatewayOperation {
   access: ToolAccess;
   description: string;
   inputSchema?: StandardSchemaWithJSON;
+  /** Needs a session a person approves; see `ToolCatalogEntry.elevated`. */
+  elevated?: boolean;
   cb: GatewayCallback;
 }
 
@@ -21,6 +23,8 @@ export interface GatewayOperationSummary {
   name: string;
   toolset: string;
   access: ToolAccess;
+  /** Present on tools that ask the person to approve elevated access before they run. */
+  elevated?: true;
   description: string;
   inputSchema: Record<string, unknown>;
 }
@@ -55,6 +59,7 @@ export const summarizeOperation = (operation: GatewayOperation): GatewayOperatio
   name: operation.name,
   toolset: operation.toolset,
   access: operation.access,
+  ...(operation.elevated ? { elevated: true as const } : {}),
   description: operation.description,
   inputSchema: inputJsonSchema(operation.inputSchema),
 });
