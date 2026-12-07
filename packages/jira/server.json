@@ -1,7 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.tekthar/mcp-jira-dc",
-  "description": "Jira Data Center and Server, with Xray, Zephyr, ScriptRunner, Tempo, Structure and more apps",
+  "title": "mcp-jira-dc: Jira Data Center and Jira Server",
+  "description": "MCP server for Jira Data Center and Server: issues, sprints, service desk, Xray, Tempo and more",
+  "websiteUrl": "https://github.com/tekthar/atlassian-data-center-mcp/tree/main/packages/jira#readme",
   "repository": {
     "url": "https://github.com/tekthar/atlassian-data-center-mcp",
     "source": "github"
@@ -25,7 +27,7 @@
           "name": "ATLASSIAN_DC_MCP_CONFIG_FILE"
         },
         {
-          "description": "Jira host domain (e.g. your-instance.atlassian.net). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or JIRA_API_BASE_PATH.",
+          "description": "Jira host domain (e.g. jira.example.com). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or JIRA_API_BASE_PATH.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,

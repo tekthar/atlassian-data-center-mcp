@@ -1,4 +1,4 @@
-# Configuration reference
+# Configuration reference for the Jira, Confluence and Bitbucket Data Center MCP servers
 
 Each server's README has a short configuration guide: [Jira](../packages/jira/README.md), [Confluence](../packages/confluence/README.md) and [Bitbucket](../packages/bitbucket/README.md). This page has the details: every `setup` flag, where credentials are stored, the order settings are read in, and complete client configurations.
 

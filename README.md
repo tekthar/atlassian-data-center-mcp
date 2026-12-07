@@ -1,4 +1,4 @@
-# Atlassian Data Center MCP
+# Atlassian Data Center MCP: Jira, Confluence and Bitbucket MCP servers for Data Center and Server
 
 [![mcp-jira-dc on npm](https://img.shields.io/npm/v/mcp-jira-dc.svg?label=mcp-jira-dc&logo=npm)](https://www.npmjs.com/package/mcp-jira-dc)
 [![mcp-confluence-dc on npm](https://img.shields.io/npm/v/mcp-confluence-dc.svg?label=mcp-confluence-dc&logo=npm)](https://www.npmjs.com/package/mcp-confluence-dc)
@@ -7,15 +7,20 @@
 [![License: MIT](https://img.shields.io/github/license/tekthar/atlassian-data-center-mcp.svg)](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/tekthar/atlassian-data-center-mcp/badge)](https://scorecard.dev/viewer/?uri=github.com/tekthar/atlassian-data-center-mcp)
 
-**The leading MCP for Atlassian Data Center, built for AI-first companies that run Jira, Confluence and Bitbucket on
-their own servers.**
+**Open-source MCP servers for Jira Data Center, Confluence Data Center and Bitbucket Data Center, and for Jira,
+Confluence and Bitbucket Server: the self-hosted, on-premise editions of Atlassian's tools.**
+
+Three [Model Context Protocol](https://modelcontextprotocol.io) (MCP) servers,
+[`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc),
+[`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) and
+[`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc), let Claude, Cursor, VS Code and any other MCP
+client work in your self-hosted Atlassian tools: search and update Jira issues, read and write Confluence pages, review
+Bitbucket pull requests, without flooding the model's context. They also work with the Marketplace apps your teams run
+on top: Xray, Zephyr, ScriptRunner, Tempo, Structure, BigPicture, JMWE, draw.io, Gliffy and more. Each is one `npx`
+command. Your agent signs in with your personal access token, so it can do what you can, and nothing more.
 
 Your teams chose Data Center for control over their data. They shouldn't have to give up the best AI models to keep
-it. Three [Model Context Protocol](https://modelcontextprotocol.io) (MCP) servers let Claude, Cursor and any other MCP
-client work in your self-hosted Atlassian tools: search and update issues, read and write pages, review pull requests,
-without flooding the model's context. They also work with the Marketplace apps your teams run on top: Xray, Zephyr,
-ScriptRunner, Tempo, Structure, BigPicture, JMWE, draw.io, Gliffy and more. Each is one `npx` command. Your agent signs in with your personal access token, so it can do what you can, and nothing
-more.
+it.
 
 ```bash
 npx -y mcp-jira-dc setup                    # ← saves your Jira address and token
@@ -36,7 +41,7 @@ more when it needs them, and a sandbox where it can combine many reads into one 
   management, issue sync, estimation, retrospectives, recurring issues and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
-  Built for Data Center and Server, the editions Atlassian's own MCP server doesn't cover.
+  Built for Data Center and Server, the editions Atlassian's hosted MCP server doesn't cover.
 - **A small tool list, with nothing out of reach**: every listed tool costs tokens in every request, so the everyday
   tools are listed and the rest wait behind a search. The agent sees 14 Jira tools instead of 80, and can still use all
   of them.
@@ -67,7 +72,9 @@ browser does.
 | Something to host, approve or pay for | the service | **nothing**: `npx` runs it |
 
 [Atlassian's official MCP server](https://github.com/atlassian/atlassian-mcp-server) is a hosted server for Atlassian
-Cloud. These servers are for Data Center and Server.
+Cloud. These servers are for Data Center and Server. For Bitbucket Data Center, Atlassian also offers
+[MCP for Bitbucket DC](https://confluence.atlassian.com/bitbucketserver/mcp-for-bitbucket-dc-1822723926.html), an app
+your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing installed on the instance.
 
 ## The three servers
 
@@ -377,6 +384,24 @@ tests run on every pull request, on Ubuntu and on Windows:
   current, every action is pinned to a commit, and the [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/tekthar/atlassian-data-center-mcp)
   tracks the project against open-source security practices. [SECURITY.md](SECURITY.md) explains how to report a
   problem.
+
+## Common questions
+
+**Does it work with Jira Server, or only Jira Data Center?** Both, and the same goes for Confluence and Bitbucket. The
+servers call the REST API and sign in with a personal access token (an HTTP access token in Bitbucket), which the Data
+Center and Server editions both offer.
+
+**Does it work with Jira Cloud or Confluence Cloud?** No. Atlassian Cloud doesn't accept these tokens. For Cloud, use
+[Atlassian's hosted MCP server](https://github.com/atlassian/atlassian-mcp-server).
+
+**Does anything need to be installed on the Atlassian server?** No. Each MCP server runs on your machine and calls your
+instance's REST API with your token, the way a script would. Nothing is installed in Jira, Confluence or Bitbucket.
+
+**Which AI tools does it work with?** Any MCP client that starts servers over stdio: Claude Code, Claude Desktop,
+Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for you, and the
+[configuration reference](docs/configuration.md) has full client configurations.
+
+**Is it an official Atlassian product?** No. It's a community project, not affiliated with or endorsed by Atlassian.
 
 ## Documentation
 

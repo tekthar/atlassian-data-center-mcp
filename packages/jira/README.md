@@ -1,6 +1,6 @@
-# mcp-jira-dc
+# mcp-jira-dc: MCP server for Jira Data Center and Jira Server
 
-**Connect Claude, Cursor and any other MCP client to Jira Data Center and Jira Server, signed in as you.**
+**Connect Claude, Cursor and any other MCP client to your self-hosted Jira Data Center or Jira Server, signed in as you.**
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 59 more one search away, plus the tools of

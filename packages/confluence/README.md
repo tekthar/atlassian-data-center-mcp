@@ -1,6 +1,6 @@
-# mcp-confluence-dc
+# mcp-confluence-dc: MCP server for Confluence Data Center and Confluence Server
 
-**Connect Claude, Cursor and any other MCP client to Confluence Data Center and Confluence Server, signed in as you.**
+**Connect Claude, Cursor and any other MCP client to your self-hosted Confluence Data Center or Confluence Server, signed in as you.**
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
