@@ -20,7 +20,7 @@ describe('AuditLog', () => {
     file = path.join(dir, 'nested', 'mcp-jira-dc.jsonl');
     clock = Date.parse('2026-11-06T12:00:00Z');
   });
-  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
 
   const log = (options = {}) => new AuditLog(file, 'mcp-jira-dc', { now: () => clock, ...options });
 

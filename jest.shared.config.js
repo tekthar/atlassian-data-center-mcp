@@ -13,6 +13,8 @@ export default {
     }],
   },
   testEnvironment: 'node',
+  setupFiles: ['<rootDir>/../../jest.home.setup.cjs'],
+  globalTeardown: '<rootDir>/../../jest.home.teardown.cjs',
   watchman: false,
   testMatch: ['**/__tests__/**/*.test.ts'],
   collectCoverageFrom: [

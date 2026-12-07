@@ -44,7 +44,6 @@ describe('runtime config facade', () => {
     process.env = { ...originalEnv };
     delete process.env.MCP_DC_CONFIG_FILE;
     delete process.env.ATLASSIAN_DC_MCP_CONFIG_FILE;
-    delete process.env.MCP_DC_KEYCHAIN;
     delete process.env.JIRA_HOST;
     delete process.env.JIRA_API_TOKEN;
     delete process.env.JIRA_API_BASE_PATH;

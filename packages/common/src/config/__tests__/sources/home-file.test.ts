@@ -36,7 +36,7 @@ describe('HomeFileSource', () => {
 
   afterEach(() => {
     homedirSpy.mockRestore();
-    fs.rmSync(tempHome, { recursive: true, force: true });
+    fs.rmSync(tempHome, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
   });
 
   it("keeps each server's settings in its own folder", () => {
