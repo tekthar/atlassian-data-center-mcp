@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { MyselfService, UserService } from '../../jira-client/index.js';
 import { registerUserTools } from '../../tools/users.js';
 

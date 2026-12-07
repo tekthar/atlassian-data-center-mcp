@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isGatewayTool, isToolAllowed, resolveToolPolicy } from '@atlassian-dc-mcp/common';
+import { isGatewayTool, isToolAllowed, resolveToolPolicy } from '@mcp-dc/common';
 import { JIRA_PERMISSION_KEYS } from '../permissions.js';
 import { JIRA_CORE_CATALOG, JIRA_TOOL_CATALOG } from '../tool-catalog.js';
 import { ASSETS_CATALOG } from '../apps/assets/catalog.js';

@@ -1,4 +1,4 @@
-import type { ToolCatalog } from '@atlassian-dc-mcp/common';
+import type { ToolCatalog } from '@mcp-dc/common';
 
 /*
  * Zephyr toolsets are off by default and offered through the tool search once Zephyr is found. Zephyr

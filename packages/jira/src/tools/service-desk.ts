@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatToolResponse, handleApiOperation, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { formatToolResponse, handleApiOperation, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import type { ApiRequestOptions } from '../jira-client/core/ApiRequestOptions.js';
 import { OpenAPI } from '../jira-client/core/OpenAPI.js';
 import { request as __request } from '../jira-client/core/request.js';

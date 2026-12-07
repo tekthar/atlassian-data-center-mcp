@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
+import { respond, type PolicyRegistrar } from '@mcp-dc/common';
 import type { ConfluenceToolContext } from '../../tools/context.js';
 import * as gliffy from './operations.js';
 import { gliffyToolSchemas as schemas } from './schemas.js';

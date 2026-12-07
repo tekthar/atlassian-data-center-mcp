@@ -59,6 +59,22 @@ describe('install --claude-desktop', () => {
     expect(lines[1]).toMatch(/^Replaced 'jira'/);
   });
 
+  it("replaces the entry an earlier version added under the product's name, and only when it starts this package", () => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ mcpServers: { jira: { command: 'npx', args: ['-y', 'mcp-jira-dc'] } } }));
+    const lines: string[] = [];
+
+    installClaudeDesktop({ packageName: 'mcp-jira-dc', name: 'mcp-jira-dc', formerName: 'jira' }, (line) => lines.push(line), file);
+
+    expect(read()).toEqual({ mcpServers: { 'mcp-jira-dc': { command: 'npx', args: ['-y', 'mcp-jira-dc'] } } });
+    expect(lines).toContain("Removed 'jira', the name an earlier version gave this server.");
+
+    fs.writeFileSync(file, JSON.stringify({ mcpServers: { jira: { command: 'npx', args: ['-y', 'someone-elses-jira'] } } }));
+    installClaudeDesktop({ packageName: 'mcp-jira-dc', name: 'mcp-jira-dc', formerName: 'jira' }, () => undefined, file);
+
+    expect(Object.keys(read().mcpServers)).toEqual(['jira', 'mcp-jira-dc']);
+  });
+
   it('leaves a configuration it cannot parse untouched', () => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, '{ "mcpServers": ');

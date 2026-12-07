@@ -1,4 +1,4 @@
-import { withTimeout } from '@atlassian-dc-mcp/common';
+import { withTimeout } from '@mcp-dc/common';
 import type { CancelablePromise } from '../../jira-client/core/CancelablePromise.js';
 import { asRecord } from '../../tools/context.js';
 import { callApp, startAppRequest, type AppRequest } from '../request.js';

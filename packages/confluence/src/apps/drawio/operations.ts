@@ -1,4 +1,4 @@
-import { drawioDiagramDetails, readDrawioPages, summarizeDrawioPage } from '@atlassian-dc-mcp/common';
+import { drawioDiagramDetails, readDrawioPages, summarizeDrawioPage } from '@mcp-dc/common';
 import { ContentResourceService } from '../../confluence-client/index.js';
 import { asArray, asRecord } from '../../tools/context.js';
 import { callDrawio } from './client.js';

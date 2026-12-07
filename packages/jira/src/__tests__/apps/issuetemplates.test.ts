@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { ISSUE_TEMPLATES_CATALOG } from '../../apps/issuetemplates/catalog.js';
 import { registerIssueTemplatesReadTools } from '../../apps/issuetemplates/read-tools.js';

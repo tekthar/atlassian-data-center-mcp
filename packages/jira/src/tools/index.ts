@@ -1,4 +1,4 @@
-import { mergeToolCatalogs, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { mergeToolCatalogs, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import type { JiraToolContext } from './context.js';
 import { AGILE_CATALOG, registerAgileTools } from './agile.js';
 import { ANALYTICS_CATALOG, registerAnalyticsTools } from './analytics.js';

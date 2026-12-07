@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 import type { ProductDefinition } from './source.js';
-import { ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR } from './sources/env-file.js';
+import { LEGACY_SHARED_SETTING_PREFIX, SHARED_SETTING_PREFIX, legacyHomeFilePath, sharedSetting } from './names.js';
 import { getHomeFilePath } from './sources/home-file.js';
 
 /*
  * The settings files hold more than the connection: TOOLSETS, the opt-in flags, the files folder and the rest. The
- * environment the MCP client passes wins; then the file named by ATLASSIAN_DC_MCP_CONFIG_FILE; then the file `setup`
+ * environment the MCP client passes wins; then the file named by MCP_DC_CONFIG_FILE; then the file `setup`
  * writes. Only setting names this server reads are copied, and never the connection values, which the config
  * registry resolves itself (the token stays out of the environment that child processes inherit).
  */
@@ -22,8 +22,9 @@ const SHARED_SETTINGS = new Set(['TOOLSETS', 'READ_ONLY_MODE', 'ENABLED_TOOLS', 
 const origins = new Map<string, SettingOrigin>();
 
 function isServerSetting(product: ProductDefinition, key: string): boolean {
-  if (Object.values(product.envVars).includes(key) || key === ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR) return false;
-  return SHARED_SETTINGS.has(key) || key.startsWith(`${product.id.toUpperCase()}_`) || key.startsWith('ATLASSIAN_DC_MCP_');
+  if (Object.values(product.envVars).includes(key) || key.endsWith('_CONFIG_FILE')) return false;
+  return SHARED_SETTINGS.has(key) || [`${product.id.toUpperCase()}_`, SHARED_SETTING_PREFIX, LEGACY_SHARED_SETTING_PREFIX]
+    .some((prefix) => key.startsWith(prefix));
 }
 
 function readSettingsFile(file: string): Record<string, string> {
@@ -36,8 +37,11 @@ function readSettingsFile(file: string): Record<string, string> {
 
 /** The settings files in the order they're read, the first winning: the client-named file, then `setup`'s. */
 export function settingsFiles(product: ProductDefinition, env: Env = process.env): string[] {
-  const named = env[ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR]?.trim();
-  return [...(named && path.isAbsolute(named) ? [named] : []), getHomeFilePath(product)];
+  const named = sharedSetting('CONFIG_FILE', env)?.trim();
+  const home = getHomeFilePath(product);
+  const legacy = legacyHomeFilePath(product.id);
+  const setupFile = !fs.existsSync(home) && fs.existsSync(legacy) ? legacy : home;
+  return [...(named && path.isAbsolute(named) ? [named] : []), setupFile];
 }
 
 /** Copies the server's settings from the settings files into `env` where the environment doesn't set them. */

@@ -1,4 +1,4 @@
-import { resolveToolPolicy } from '@atlassian-dc-mcp/common';
+import { resolveToolPolicy } from '@mcp-dc/common';
 import { CancelablePromise } from '../../confluence-client/core/CancelablePromise.js';
 import { request } from '../../confluence-client/core/request.js';
 import { detectConfluenceApps } from '../../apps/index.js';

@@ -8,7 +8,7 @@ import {
   type KnownApp,
   type PolicyRegistrar,
   type ToolCatalog,
-} from '@atlassian-dc-mcp/common';
+} from '@mcp-dc/common';
 import { OpenAPI } from '../jira-client/core/OpenAPI.js';
 import { ServerInfoService } from '../jira-client/index.js';
 import { asRecord, type JiraToolContext } from '../tools/context.js';

@@ -2,6 +2,7 @@ import type { ConfigRegistry } from '../config/registry.js';
 import type { ConfigKey, ProductDefinition } from '../config/source.js';
 import { getHomeFilePath } from '../config/sources/home-file.js';
 import { KEYCHAIN_ENV_VAR, OsKeychainSource } from '../config/sources/os-keychain.js';
+import { sharedSetting } from '../config/names.js';
 import { maskToken } from '../redact.js';
 import type { ValidateCredentials } from '../setup-cli.js';
 import type { CheckResult } from './doctor.js';
@@ -60,7 +61,7 @@ export function keychainCheck(registry: ConfigRegistry, product: ProductDefiniti
   env: Record<string, string | undefined>): CheckResult {
   const keychain = registry.sources.find((source): source is OsKeychainSource => source instanceof OsKeychainSource);
   const from = registry.resolve(product, 'token').from?.sourceId;
-  if ((env[KEYCHAIN_ENV_VAR] ?? '').trim().toLowerCase() === 'off') {
+  if ((sharedSetting('KEYCHAIN', env) ?? '').trim().toLowerCase() === 'off') {
     return { status: 'ok', detail: `not used: ${KEYCHAIN_ENV_VAR}=off` };
   }
   if (!keychain?.isAvailable()) {

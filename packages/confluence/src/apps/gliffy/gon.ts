@@ -1,4 +1,4 @@
-import { drawioPlainLabel } from '@atlassian-dc-mcp/common';
+import { drawioPlainLabel } from '@mcp-dc/common';
 import { asArray, asRecord } from '../../tools/context.js';
 
 /*

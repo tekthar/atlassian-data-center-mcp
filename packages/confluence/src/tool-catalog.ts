@@ -1,4 +1,4 @@
-import { mergeToolCatalogs, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { mergeToolCatalogs, type ToolCatalog } from '@mcp-dc/common';
 import { CONFLUENCE_APPS_CATALOG } from './apps/index.js';
 import { CONFLUENCE_MODULES_CATALOG } from './tools/index.js';
 

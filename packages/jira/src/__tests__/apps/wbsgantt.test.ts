@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { WBS_GANTT_CATALOG } from '../../apps/wbsgantt/catalog.js';
 import { registerWbsGanttReadTools } from '../../apps/wbsgantt/read-tools.js';

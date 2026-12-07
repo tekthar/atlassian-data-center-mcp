@@ -75,7 +75,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/core": "2.4.0",
-    "@atlassian-dc-mcp/common": "0.43.2"
+    "@mcp-dc/common": "0.43.2"
   },
   "mcpName": "io.github.tekthar/mcp-jira-dc",
   "publishConfig": {

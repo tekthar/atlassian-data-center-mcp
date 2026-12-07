@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { initializeRuntimeConfig } from '@atlassian-dc-mcp/common';
+import { initializeRuntimeConfig } from '@mcp-dc/common';
 import { getJiraRuntimeConfig } from '../config.js';
 import { JiraService } from '../jira-service.js';
 import { OpenAPI } from '../jira-client/core/OpenAPI.js';
@@ -16,7 +16,7 @@ describe('Jira runtime config integration', () => {
     process.env = { ...originalEnv };
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jira-runtime-config-'));
     sharedConfigPath = path.join(tempDir, 'shared.env');
-    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = sharedConfigPath;
+    process.env.MCP_DC_CONFIG_FILE = sharedConfigPath;
   });
 
   afterEach(() => {

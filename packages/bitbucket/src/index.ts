@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { applySettingsFiles, connectServer, createMcpServer, formatToolResponse, initializeRuntimeConfig, redactStderr, readOnlyToolAnnotations, registerSwitchedOffTool } from '@atlassian-dc-mcp/common';
+import { applySettingsFiles, connectServer, createMcpServer, formatToolResponse, initializeRuntimeConfig, redactStderr, readOnlyToolAnnotations, registerSwitchedOffTool } from '@mcp-dc/common';
 import { BitbucketService, bitbucketToolSchemas } from './bitbucket-service.js';
 import { BITBUCKET_PRODUCT, getBitbucketRuntimeConfig, getDefaultPageSize } from './config.js';
 import { DECLINE_POLICY, MERGE_POLICY, resolveDeclineGateway, resolveMergeGateway, switchedOffGuidance } from './repo-gateway.js';

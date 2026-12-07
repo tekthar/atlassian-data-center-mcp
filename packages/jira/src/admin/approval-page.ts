@@ -1,4 +1,4 @@
-import { escapeHtml, openLocalPage, pageShell, type LocalPage } from '@atlassian-dc-mcp/common';
+import { escapeHtml, openLocalPage, pageShell, type LocalPage } from '@mcp-dc/common';
 
 /*
  * The one-time page where a person approves an administrator session with their Jira password. It is served on

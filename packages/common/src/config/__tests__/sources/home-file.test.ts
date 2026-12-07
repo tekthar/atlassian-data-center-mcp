@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { HomeFileSource, getHomeFilePath, HOME_DIR_NAME } from '../../sources/home-file.js';
+import { HomeFileSource, getHomeFilePath } from '../../sources/home-file.js';
+import { legacyHomeFilePath } from '../../names.js';
 import type { ProductDefinition } from '../../source.js';
 
 const JIRA: ProductDefinition = {
@@ -38,6 +39,43 @@ describe('HomeFileSource', () => {
     fs.rmSync(tempHome, { recursive: true, force: true });
   });
 
+  it("keeps each server's settings in its own folder", () => {
+    expect(getHomeFilePath(JIRA)).toBe(path.join(tempHome, '.mcp-jira-dc', 'settings.env'));
+    expect(getHomeFilePath(CONFLUENCE)).toBe(path.join(tempHome, '.mcp-confluence-dc', 'settings.env'));
+  });
+
+  describe('settings an earlier version saved in ~/.atlassian-dc-mcp', () => {
+    const writeLegacy = (contents: string) => {
+      fs.mkdirSync(path.dirname(legacyHomeFilePath('jira')), { recursive: true });
+      fs.writeFileSync(legacyHomeFilePath('jira'), contents);
+    };
+
+    it('are copied to the new file on first read, and the old file is left as it is', () => {
+      writeLegacy('JIRA_HOST=old-host\nJIRA_FILES_TYPES=default,json\n');
+
+      expect(new HomeFileSource().read(JIRA, 'host')).toBe('old-host');
+
+      expect(fs.readFileSync(getHomeFilePath(JIRA), 'utf8')).toContain('JIRA_FILES_TYPES=default,json');
+      expect(fs.readFileSync(legacyHomeFilePath('jira'), 'utf8')).toBe('JIRA_HOST=old-host\nJIRA_FILES_TYPES=default,json\n');
+    });
+
+    it('are ignored once the new file exists', () => {
+      writeLegacy('JIRA_HOST=old-host\n');
+      fs.mkdirSync(path.dirname(getHomeFilePath(JIRA)), { recursive: true });
+      fs.writeFileSync(getHomeFilePath(JIRA), 'JIRA_HOST=new-host\n');
+
+      expect(new HomeFileSource().read(JIRA, 'host')).toBe('new-host');
+    });
+
+    it('are still read in place when the copy fails', () => {
+      writeLegacy('JIRA_API_TOKEN=old-token\n');
+      const source = new HomeFileSource({ platform: 'win32', restrictToCurrentUser: () => { throw new Error('icacls failed'); } });
+
+      expect(source.read(JIRA, 'token')).toBe('old-token');
+      expect(fs.existsSync(getHomeFilePath(JIRA))).toBe(false);
+    });
+  });
+
   it('returns undefined when the home file does not exist', () => {
     expect(new HomeFileSource().read(JIRA, 'host')).toBeUndefined();
   });
@@ -62,7 +100,7 @@ describe('HomeFileSource', () => {
 
   it('merge preserves unrelated keys', () => {
     const filePath = getHomeFilePath(JIRA);
-    fs.mkdirSync(path.join(tempHome, HOME_DIR_NAME), { recursive: true });
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
     fs.writeFileSync(filePath, 'JIRA_HOST=old\nUNRELATED_KEY=keep-me\n', { mode: 0o600 });
     const source = new HomeFileSource();
     source.write(JIRA, 'host', 'new');
@@ -119,7 +157,7 @@ describe('HomeFileSource', () => {
     });
     try {
       expect(() => source.write(JIRA, 'host', 'x')).toThrow('boom');
-      const dir = path.join(tempHome, HOME_DIR_NAME);
+      const dir = path.dirname(getHomeFilePath(JIRA));
       const entries = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
       expect(entries.filter((e) => e.includes('.tmp-'))).toEqual([]);
     } finally {
@@ -128,7 +166,7 @@ describe('HomeFileSource', () => {
   });
 
   describe('on Windows', () => {
-    const files = () => fs.readdirSync(path.join(tempHome, HOME_DIR_NAME));
+    const files = () => fs.readdirSync(path.dirname(getHomeFilePath(JIRA)));
 
     it('limits the file to the current user before it replaces the old one', () => {
       const restricted: string[] = [];
@@ -144,7 +182,7 @@ describe('HomeFileSource', () => {
     it('refuses to keep the token in a file it could not limit, and leaves no temporary file', () => {
       const source = new HomeFileSource({ platform: 'win32', restrictToCurrentUser: () => { throw new Error('icacls failed'); } });
 
-      expect(() => source.write(JIRA, 'token', 'j-token')).toThrow(/Could not limit .*jira\.env to your Windows account.*icacls failed/);
+      expect(() => source.write(JIRA, 'token', 'j-token')).toThrow(/Could not limit .*settings\.env to your Windows account.*icacls failed/);
       expect(files()).toEqual([]);
     });
 

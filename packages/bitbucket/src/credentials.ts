@@ -1,4 +1,4 @@
-import { credentialValidator } from '@atlassian-dc-mcp/common';
+import { credentialValidator } from '@mcp-dc/common';
 import { BitbucketService } from './bitbucket-service.js';
 
 /** Checks a host, base path and token with one request to Bitbucket; `setup` and `doctor` both use it. */

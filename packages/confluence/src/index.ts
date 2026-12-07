@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   applySettingsFiles, connectServer, createMcpServer, createPolicyRegistrar, ensureFilesFolder, FileRequests, formatAttachmentToolResponse, formatToolResponse,
   initializeRuntimeConfig, openInBrowser, redactStderr, registerFileTools, resolveAttachmentGateway, resolveFilesSettings, resolveToolPolicy,
-} from '@atlassian-dc-mcp/common';
+} from '@mcp-dc/common';
 import { ConfluenceService, ConfluenceContent, applyStorageEdits, confluenceToolSchemas } from './confluence-service.js';
 import { shapeConfluenceMutationAck } from './confluence-response-mapper.js';
 import { CONFLUENCE_PRODUCT, getConfluenceRuntimeConfig, getDefaultPageSize } from './config.js';

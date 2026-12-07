@@ -1,4 +1,4 @@
-import { handleApiOperation } from '@atlassian-dc-mcp/common';
+import { handleApiOperation } from '@mcp-dc/common';
 import { DeprecatedService, PullRequestsService } from './bitbucket-client/index.js';
 
 /** The commit build-status resource keeps only the 100 most recent statuses per commit. */

@@ -15,8 +15,8 @@ describe('windows-acl', () => {
   });
 
   it('removes inherited entries and grants only the current user full control', () => {
-    expect(icaclsArgs('C:\\Users\\alice\\.atlassian-dc-mcp\\jira.env', '*S-1-5-21-1')).toEqual(
-      ['C:\\Users\\alice\\.atlassian-dc-mcp\\jira.env', '/inheritance:r', '/grant:r', '*S-1-5-21-1:F'],
+    expect(icaclsArgs('C:\\Users\\alice\\.mcp-jira-dc\\settings.env', '*S-1-5-21-1')).toEqual(
+      ['C:\\Users\\alice\\.mcp-jira-dc\\settings.env', '/inheritance:r', '/grant:r', '*S-1-5-21-1:F'],
     );
   });
 
@@ -27,11 +27,11 @@ describe('windows-acl', () => {
       return command === 'whoami' ? WHOAMI : '';
     };
 
-    restrictToCurrentWindowsUser('jira.env', run, {});
+    restrictToCurrentWindowsUser('settings.env', run, {});
 
     expect(calls).toEqual([
       ['whoami', ['/user', '/fo', 'csv']],
-      ['icacls', ['jira.env', '/inheritance:r', '/grant:r', '*S-1-5-21-1004336348-1177238915-682003330-512:F']],
+      ['icacls', ['settings.env', '/inheritance:r', '/grant:r', '*S-1-5-21-1004336348-1177238915-682003330-512:F']],
     ]);
   });
 
@@ -41,6 +41,6 @@ describe('windows-acl', () => {
       throw new Error('icacls: access denied');
     };
 
-    expect(() => restrictToCurrentWindowsUser('jira.env', run, { USERDOMAIN: 'CONTOSO', USERNAME: 'alice' })).toThrow('access denied');
+    expect(() => restrictToCurrentWindowsUser('settings.env', run, { USERDOMAIN: 'CONTOSO', USERNAME: 'alice' })).toThrow('access denied');
   });
 });

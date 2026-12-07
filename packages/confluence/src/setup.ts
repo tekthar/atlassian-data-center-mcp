@@ -1,4 +1,4 @@
-import { runSetupCli } from '@atlassian-dc-mcp/common';
+import { runSetupCli } from '@mcp-dc/common';
 import { CONFLUENCE_PRODUCT } from './config.js';
 import { validateConfluenceCredentials } from './credentials.js';
 

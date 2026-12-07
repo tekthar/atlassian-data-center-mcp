@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { invalidInput, type PolicyRegistrar, respond } from '@atlassian-dc-mcp/common';
+import { invalidInput, type PolicyRegistrar, respond } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import * as xray from './operations.js';
 import { xrayToolSchemas as schemas } from './schemas.js';

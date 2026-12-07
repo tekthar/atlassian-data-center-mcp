@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { invalidInput, respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
+import { invalidInput, respond, type PolicyRegistrar } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import * as approvals from './approval-operations.js';
 import * as capacity from './capacity-operations.js';

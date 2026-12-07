@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatToolResponse, handleApiOperation, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { formatToolResponse, handleApiOperation, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import { BacklogService, BoardService, SprintService, type SprintBean, type StringList } from '../jira-client/index.js';
 import { asArray, asRecord, type JiraToolContext } from './context.js';
 

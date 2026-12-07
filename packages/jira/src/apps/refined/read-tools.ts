@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { invalidInput, respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
+import { invalidInput, respond, type PolicyRegistrar } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import { findInPortal, type PortalSearch } from './find-operations.js';
 import * as refined from './operations.js';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatToolResponse, handleApiOperation, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { formatToolResponse, handleApiOperation, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import { IssueService, SearchService, type IssuesUpdateBean, type UserBean } from '../jira-client/index.js';
 import { asArray, asRecord, type JiraToolContext } from './context.js';
 import { shapeUser } from './users.js';

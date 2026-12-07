@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isTruthy, respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
+import { isTruthy, respond, type PolicyRegistrar } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import { runScheduledAction } from './opt-in-operations.js';
 

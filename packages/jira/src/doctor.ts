@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { runDoctorCli } from '@atlassian-dc-mcp/common';
+import { runDoctorCli } from '@mcp-dc/common';
 import { JIRA_PRODUCT } from './config.js';
 import { validateJiraCredentials } from './credentials.js';
 

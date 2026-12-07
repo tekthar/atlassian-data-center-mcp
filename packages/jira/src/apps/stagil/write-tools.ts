@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { invalidInput, respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
+import { invalidInput, respond, type PolicyRegistrar } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import { stagilToolSchemas as schemas } from './schemas.js';
 import * as rows from './write-operations.js';

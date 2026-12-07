@@ -7,7 +7,7 @@ import {
   type PolicyRegistrar,
   type ProductApp,
   type ToolPolicy,
-} from '@atlassian-dc-mcp/common';
+} from '@mcp-dc/common';
 import type { JiraToolContext } from '../tools/context.js';
 import { AIO_TESTS_CATALOG } from './aiotests/catalog.js';
 import { probeAioTests } from './aiotests/client.js';

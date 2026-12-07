@@ -10,7 +10,7 @@ describe('Jira config', () => {
   beforeEach(() => {
     jest.resetModules();
     process.env = { ...originalEnv };
-    delete process.env.ATLASSIAN_DC_MCP_CONFIG_FILE;
+    delete process.env.MCP_DC_CONFIG_FILE;
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jira-config-'));
     process.chdir(tempDir);
   });
@@ -44,7 +44,7 @@ describe('Jira config', () => {
   it('reads the page size from the shared config file', async () => {
     const sharedConfigPath = path.join(tempDir, 'shared.env');
     fs.writeFileSync(sharedConfigPath, 'JIRA_HOST=file-host\nJIRA_API_TOKEN=file-token\nJIRA_DEFAULT_PAGE_SIZE=35\n');
-    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = sharedConfigPath;
+    process.env.MCP_DC_CONFIG_FILE = sharedConfigPath;
 
     const { getDefaultPageSize, getJiraRuntimeConfig } = await import('../config.js');
 
@@ -55,7 +55,7 @@ describe('Jira config', () => {
   it('keeps env values higher priority than the shared config file', async () => {
     const sharedConfigPath = path.join(tempDir, 'shared.env');
     fs.writeFileSync(sharedConfigPath, 'JIRA_HOST=file-host\nJIRA_API_TOKEN=file-token\nJIRA_DEFAULT_PAGE_SIZE=35\n');
-    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = sharedConfigPath;
+    process.env.MCP_DC_CONFIG_FILE = sharedConfigPath;
     process.env.JIRA_DEFAULT_PAGE_SIZE = '45';
 
     const { getDefaultPageSize } = await import('../config.js');

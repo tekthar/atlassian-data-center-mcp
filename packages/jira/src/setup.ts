@@ -1,4 +1,4 @@
-import { runSetupCli } from '@atlassian-dc-mcp/common';
+import { runSetupCli } from '@mcp-dc/common';
 import { JIRA_PRODUCT } from './config.js';
 import { validateJiraCredentials } from './credentials.js';
 

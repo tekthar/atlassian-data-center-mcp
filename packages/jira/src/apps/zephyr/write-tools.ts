@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { invalidInput, respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
+import { invalidInput, respond, type PolicyRegistrar } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import * as zephyr from './write-operations.js';
 import { zephyrWriteSchemas as schemas } from './write-schemas.js';

@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { GIT_INTEGRATION_CATALOG } from '../../apps/gitintegration/catalog.js';
 import { registerGitIntegrationReadTools } from '../../apps/gitintegration/read-tools.js';

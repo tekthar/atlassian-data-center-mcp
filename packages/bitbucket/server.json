@@ -24,24 +24,24 @@
           "isRequired": false,
           "format": "string",
           "isSecret": false,
-          "name": "ATLASSIAN_DC_MCP_CONFIG_FILE"
+          "name": "MCP_DC_CONFIG_FILE"
         },
         {
-          "description": "Bitbucket host domain (e.g. bitbucket.example.com). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or BITBUCKET_API_BASE_PATH.",
+          "description": "Bitbucket host domain (e.g. bitbucket.example.com). Required unless provided through MCP_DC_CONFIG_FILE or BITBUCKET_API_BASE_PATH.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,
           "name": "BITBUCKET_HOST"
         },
         {
-          "description": "Bitbucket API base path (alternative to BITBUCKET_HOST). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or BITBUCKET_HOST.",
+          "description": "Bitbucket API base path (alternative to BITBUCKET_HOST). Required unless provided through MCP_DC_CONFIG_FILE or BITBUCKET_HOST.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,
           "name": "BITBUCKET_API_BASE_PATH"
         },
         {
-          "description": "Bitbucket Personal Access Token or API token. Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE.",
+          "description": "Bitbucket Personal Access Token or API token. Required unless provided through MCP_DC_CONFIG_FILE.",
           "isRequired": false,
           "format": "string",
           "isSecret": true,

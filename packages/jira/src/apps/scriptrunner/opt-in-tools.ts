@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { invalidInput, isTruthy, type PolicyRegistrar, respond } from '@atlassian-dc-mcp/common';
+import { invalidInput, isTruthy, type PolicyRegistrar, respond } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import { registerBehaviourEditTools } from './behaviour-tools.js';
 import * as scriptRunner from './opt-in-operations.js';

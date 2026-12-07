@@ -11,7 +11,7 @@ import {
   resolveUploadSource,
   type AttachmentContentEncoding,
   type AttachmentGatewaySide,
-} from '@atlassian-dc-mcp/common';
+} from '@mcp-dc/common';
 import { AttachmentService, IssueLinkService, IssueLinkTypeService, IssueService, MyselfService, OpenAPI, SearchService } from './jira-client/index.js';
 import { request as __request } from './jira-client/core/request.js';
 import type { StringList } from './jira-client/models/StringList.js';

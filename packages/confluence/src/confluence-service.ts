@@ -12,7 +12,7 @@ import {
   resolveUploadSource,
   type AttachmentContentEncoding,
   type AttachmentGatewaySide,
-} from '@atlassian-dc-mcp/common';
+} from '@mcp-dc/common';
 import { CONFLUENCE_PRODUCT, getDefaultPageSize, getMissingConfig } from './config.js';
 import { ConfluenceBodyMode, shapeConfluenceContent } from './confluence-response-mapper.js';
 

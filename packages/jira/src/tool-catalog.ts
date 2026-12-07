@@ -1,4 +1,4 @@
-import { mergeToolCatalogs, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { mergeToolCatalogs, type ToolCatalog } from '@mcp-dc/common';
 import { PROJECT_ADMIN_PERMISSIONS } from './permissions.js';
 import { ADMIN_CATALOG } from './admin/index.js';
 import { GAPS_CATALOG } from './apps/gaps.js';

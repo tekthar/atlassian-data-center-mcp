@@ -1,4 +1,4 @@
-import { runInstallCli } from '@atlassian-dc-mcp/common';
+import { runInstallCli } from '@mcp-dc/common';
 import { CONFLUENCE_PRODUCT } from './config.js';
 
 try {

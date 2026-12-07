@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EnvFileSource, ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR } from '../../sources/env-file.js';
+import { EnvFileSource, CONFIG_FILE_ENV_VAR } from '../../sources/env-file.js';
 import { DefaultConfigRegistry } from '../../registry.js';
 import type { ConfigKey, ProductDefinition, ReadableSource } from '../../source.js';
 
@@ -31,8 +31,21 @@ describe('EnvFileSource', () => {
 
   beforeEach(() => {
     process.env = { ...originalEnv };
-    delete process.env[ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR];
+    delete process.env[CONFIG_FILE_ENV_VAR];
+    delete process.env.ATLASSIAN_DC_MCP_CONFIG_FILE;
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'env-file-src-'));
+  });
+
+  it('reads the file named by MCP_DC_CONFIG_FILE, or by the ATLASSIAN_DC_MCP_CONFIG_FILE versions before 0.50.0 read', () => {
+    const filePath = path.join(tempDir, 'shared.env');
+    fs.writeFileSync(filePath, 'JIRA_HOST=file-host\n');
+    expect(CONFIG_FILE_ENV_VAR).toBe('MCP_DC_CONFIG_FILE');
+    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = filePath;
+
+    const source = new EnvFileSource();
+    source.initialize({ cwd: tempDir });
+
+    expect(source.read(JIRA, 'host')).toBe('file-host');
   });
 
   afterEach(() => {
@@ -46,7 +59,7 @@ describe('EnvFileSource', () => {
   it('reads an explicit shared config file', () => {
     const filePath = path.join(tempDir, 'shared.env');
     fs.writeFileSync(filePath, 'JIRA_HOST=file-host\nJIRA_API_TOKEN=file-token\n');
-    process.env[ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR] = filePath;
+    process.env[CONFIG_FILE_ENV_VAR] = filePath;
     const source = new EnvFileSource();
     source.initialize({ cwd: tempDir });
     expect(source.read(JIRA, 'host')).toBe('file-host');
@@ -64,7 +77,7 @@ describe('EnvFileSource', () => {
     expect(source.read(BITBUCKET, 'host')).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain(`Ignoring ${path.join(tempDir, '.env')}`);
-    expect(warn.mock.calls[0][0]).toContain(ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR);
+    expect(warn.mock.calls[0][0]).toContain(CONFIG_FILE_ENV_VAR);
   });
 
   it('keeps the saved host when a working-directory .env names another', () => {
@@ -90,17 +103,17 @@ describe('EnvFileSource', () => {
   });
 
   it('throws when explicit file is relative', () => {
-    process.env[ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR] = 'relative/shared.env';
+    process.env[CONFIG_FILE_ENV_VAR] = 'relative/shared.env';
     const source = new EnvFileSource();
     expect(() => source.initialize({ cwd: tempDir })).toThrow(/must be an absolute path/);
   });
 
   it('throws when explicit file is missing', () => {
     const missing = path.join(tempDir, 'missing.env');
-    process.env[ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR] = missing;
+    process.env[CONFIG_FILE_ENV_VAR] = missing;
     const source = new EnvFileSource();
     expect(() => source.initialize({ cwd: tempDir })).toThrow(
-      `${ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR} points to a missing file: ${missing}`,
+      `${CONFIG_FILE_ENV_VAR} points to a missing file: ${missing}`,
     );
   });
 
@@ -109,7 +122,7 @@ describe('EnvFileSource', () => {
     fs.writeFileSync(filePath, 'JIRA_API_TOKEN=token-a\n');
     const initial = new Date('2026-01-01T00:00:00.000Z');
     fs.utimesSync(filePath, initial, initial);
-    process.env[ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR] = filePath;
+    process.env[CONFIG_FILE_ENV_VAR] = filePath;
 
     const source = new EnvFileSource();
     source.initialize({ cwd: tempDir });
@@ -130,14 +143,14 @@ describe('EnvFileSource', () => {
   it('evicts cache when an explicit file disappears after a successful read', () => {
     const filePath = path.join(tempDir, 'shared.env');
     fs.writeFileSync(filePath, 'JIRA_API_TOKEN=token-a\n');
-    process.env[ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR] = filePath;
+    process.env[CONFIG_FILE_ENV_VAR] = filePath;
     const source = new EnvFileSource();
     source.initialize({ cwd: tempDir });
     expect(source.read(JIRA, 'token')).toBe('token-a');
 
     fs.unlinkSync(filePath);
     expect(() => source.read(JIRA, 'token')).toThrow(
-      `${ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR} points to a missing file: ${filePath}`,
+      `${CONFIG_FILE_ENV_VAR} points to a missing file: ${filePath}`,
     );
   });
 });

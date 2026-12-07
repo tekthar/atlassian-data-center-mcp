@@ -51,7 +51,7 @@ export const handleError = (error: Error) => {
 };
 
 // Create a base server setup function
-/** The MCP server, recording every tool call in the audit log when ATLASSIAN_DC_MCP_AUDIT is on. */
+/** The MCP server, recording every tool call in the audit log when MCP_DC_AUDIT is on. */
 export function createMcpServer(options: {
   name: string;
   version: string;

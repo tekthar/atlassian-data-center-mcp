@@ -39,9 +39,13 @@ npx -y mcp-confluence-dc setup
 ```
 
 The token goes to your OS keychain: the macOS Keychain, Windows Credential Manager, or on Linux the desktop
-keyring (GNOME Keyring or KWallet). Everything else goes to `~/.atlassian-dc-mcp/confluence.env`
-(`%USERPROFILE%\.atlassian-dc-mcp\confluence.env` on Windows), which only your user can read. Without a keychain, such as
+keyring (GNOME Keyring or KWallet). Everything else goes to `~/.mcp-confluence-dc/settings.env`
+(`%USERPROFILE%\.mcp-confluence-dc\settings.env` on Windows), which only your user can read. Without a keychain, such as
 on a Linux server, the token goes in that file too.
+
+Coming from 0.49 or earlier? The server copies the settings and token those versions saved
+(`~/.atlassian-dc-mcp/confluence.env`, keychain service `atlassian-dc-mcp`) the first time it starts, so
+there is nothing to redo. The old ones are left as they are.
 
 **2. Connect your client.** `install` registers the server with Claude Code or Claude Desktop for you:
 
@@ -55,7 +59,7 @@ Cursor, VS Code and other clients with an `mcpServers` file:
 ```json
 {
   "mcpServers": {
-    "confluence": { "command": "npx", "args": ["-y", "mcp-confluence-dc"] }
+    "mcp-confluence-dc": { "command": "npx", "args": ["-y", "mcp-confluence-dc"] }
   }
 }
 ```
@@ -180,7 +184,7 @@ app with the versions its tools were built from.
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
-file named by `ATLASSIAN_DC_MCP_CONFIG_FILE`, the file `setup` writes, then the OS
+file named by `MCP_DC_CONFIG_FILE`, the file `setup` writes, then the OS
 keychain.
 
 **Connecting**
@@ -191,9 +195,9 @@ keychain.
 | `CONFLUENCE_API_BASE_PATH` | Full REST API URL, used instead of `CONFLUENCE_HOST`, e.g. `https://example.com/wiki/rest/api`. |
 | `CONFLUENCE_API_TOKEN` | Personal access token. |
 | `CONFLUENCE_DEFAULT_PAGE_SIZE` | Page size for search and list tools. Default 25. |
-| `ATLASSIAN_DC_MCP_CONFIG_FILE` | Absolute path to a dotenv file with any of these settings, e.g. one file shared by several servers. |
-| `ATLASSIAN_DC_MCP_REQUEST_TIMEOUT_MS` | How long a request to Confluence may take. Default 30000. |
-| `ATLASSIAN_DC_MCP_KEYCHAIN` | `off` keeps the token out of the OS keychain: `setup` saves it in the file instead, and the server doesn't look in the keychain. |
+| `MCP_DC_CONFIG_FILE` | Absolute path to a dotenv file with any of these settings, e.g. one file shared by several servers. |
+| `MCP_DC_REQUEST_TIMEOUT_MS` | How long a request to Confluence may take. Default 30000. |
+| `MCP_DC_KEYCHAIN` | `off` keeps the token out of the OS keychain: `setup` saves it in the file instead, and the server doesn't look in the keychain. |
 
 **Choosing tools**
 
@@ -221,8 +225,8 @@ keychain.
 
 | Variable | Use |
 |---|---|
-| `ATLASSIAN_DC_MCP_AUDIT` | `1` writes one JSON line per tool call: the time, server, tool, outcome and duration, never the arguments or results. A tool run through the tool search or from `confluence_runCode` is recorded too, with `"via"`. |
-| `ATLASSIAN_DC_MCP_AUDIT_FILE` | Where to write it. Default `~/.atlassian-dc-mcp/audit/mcp-confluence-dc.jsonl` (mode 0600 on macOS and Linux). It rotates at 5 MB, keeping three old files. |
+| `MCP_DC_AUDIT` | `1` writes one JSON line per tool call: the time, server, tool, outcome and duration, never the arguments or results. A tool run through the tool search or from `confluence_runCode` is recorded too, with `"via"`. |
+| `MCP_DC_AUDIT_FILE` | Where to write it. Default `~/.mcp-confluence-dc/audit/mcp-confluence-dc.jsonl` (mode 0600 on macOS and Linux). It rotates at 5 MB, keeping three old files. |
 
 ## What it guarantees
 

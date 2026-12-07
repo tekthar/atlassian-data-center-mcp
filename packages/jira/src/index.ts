@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   applySettingsFiles, connectServer, createMcpServer, createPolicyRegistrar, ensureFilesFolder, FileRequests, formatAttachmentToolResponse, formatToolResponse,
   initializeRuntimeConfig, openInBrowser, redactStderr, registerFileTools, resolveAttachmentGateway, resolveFilesSettings, resolveToolPolicy,
-} from '@atlassian-dc-mcp/common';
+} from '@mcp-dc/common';
 import { JiraService, jiraToolSchemas } from './jira-service.js';
 import { isVersionDeleteEnabled, VERSION_DELETE_FLAG } from './jira-versions.js';
 import { getDefaultPageSize, getJiraRuntimeConfig, JIRA_PRODUCT } from './config.js';

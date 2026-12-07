@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
+import { respond, type PolicyRegistrar } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import { getRunHistory, getUpcomingRuns } from './run-operations.js';
 import { getProjects, getScheduledIssue, getScheduledIssues } from './schedule-operations.js';

@@ -1,4 +1,4 @@
-import { htmlToPlainText } from '@atlassian-dc-mcp/common';
+import { htmlToPlainText } from '@mcp-dc/common';
 import { asRecord } from '../../tools/context.js';
 
 /** Text longer than this is cut, so one long message can't swamp an answer. */

@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { FieldService, IssueService, SearchService, StatusService } from '../../jira-client/index.js';
 import { request } from '../../jira-client/core/request.js';
 import { registerAnalyticsTools } from '../../tools/analytics.js';

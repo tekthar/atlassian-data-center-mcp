@@ -8,8 +8,9 @@ import {
   DotenvFileNotFoundError,
   type ParsedEnvironment,
 } from './dotenv-file-cache.js';
+import { SHARED_SETTING_PREFIX, sharedSetting } from '../names.js';
 
-export const ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR = 'ATLASSIAN_DC_MCP_CONFIG_FILE';
+export const CONFIG_FILE_ENV_VAR = `${SHARED_SETTING_PREFIX}CONFIG_FILE`;
 
 const PRODUCT_SETTING = /^(JIRA|CONFLUENCE|BITBUCKET)_/;
 
@@ -18,7 +19,7 @@ export type EnvFileDeps = {
 };
 
 /*
- * A dotenv file named by ATLASSIAN_DC_MCP_CONFIG_FILE, which the MCP client's own configuration sets. A `.env`
+ * A dotenv file named by MCP_DC_CONFIG_FILE (or the older ATLASSIAN_DC_MCP_CONFIG_FILE), which the MCP client's own configuration sets. A `.env`
  * in the working directory is never read: clients often start servers inside whatever project is open, so its
  * author could set the host while the token comes from the keychain, and the server would send the user's
  * token there at startup.
@@ -49,12 +50,12 @@ export class EnvFileSource implements ReadableSource {
   }
 
   private getExplicitFilePath(): string | undefined {
-    const filePath = getNonEmptyValue(process.env[ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR]);
+    const filePath = getNonEmptyValue(sharedSetting('CONFIG_FILE'));
     if (!filePath) {
       return undefined;
     }
     if (!path.isAbsolute(filePath)) {
-      throw new Error(`${ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR} must be an absolute path: ${filePath}`);
+      throw new Error(`${CONFIG_FILE_ENV_VAR} must be an absolute path: ${filePath}`);
     }
     return filePath;
   }
@@ -68,7 +69,7 @@ export class EnvFileSource implements ReadableSource {
       return this.cache.load(filePath);
     } catch (error) {
       if (error instanceof DotenvFileNotFoundError) {
-        throw new Error(`${ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR} points to a missing file: ${error.filePath}`);
+        throw new Error(`${CONFIG_FILE_ENV_VAR} points to a missing file: ${error.filePath}`);
       }
       throw error;
     }
@@ -83,6 +84,6 @@ export class EnvFileSource implements ReadableSource {
       return;
     }
     this.deps.warn(`Ignoring ${file}: settings are no longer read from a .env in the working directory. ` +
-      `To use that file, set ${ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR} to its absolute path in your MCP client's configuration.`);
+      `To use that file, set ${CONFIG_FILE_ENV_VAR} to its absolute path in your MCP client's configuration.`);
   }
 }

@@ -31,7 +31,7 @@ describe('applySettingsFiles', () => {
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   it("copies the server's settings from the file, where the environment doesn't set them", () => {
-    const env: Record<string, string | undefined> = { ATLASSIAN_DC_MCP_CONFIG_FILE: file, READ_ONLY_MODE: 'false' };
+    const env: Record<string, string | undefined> = { MCP_DC_CONFIG_FILE: file, READ_ONLY_MODE: 'false' };
     applySettingsFiles(PRODUCT, env);
     expect(env).toMatchObject({ TOOLSETS: 'default,agile', TESTPROD_FILES_TYPES: 'default,json', READ_ONLY_MODE: 'false' });
     expect(settingOrigin('TOOLSETS')).toEqual({ kind: 'file', file });
@@ -39,7 +39,7 @@ describe('applySettingsFiles', () => {
   });
 
   it('never copies the connection settings or names it does not use', () => {
-    const env: Record<string, string | undefined> = { ATLASSIAN_DC_MCP_CONFIG_FILE: file };
+    const env: Record<string, string | undefined> = { MCP_DC_CONFIG_FILE: file };
     applySettingsFiles(PRODUCT, env);
     expect(env.TESTPROD_HOST).toBeUndefined();
     expect(env.OTHER_THING).toBeUndefined();

@@ -1,6 +1,6 @@
-import type { AttachmentGatewaySide } from '@atlassian-dc-mcp/common';
+import type { AttachmentGatewaySide } from '@mcp-dc/common';
 import { z } from 'zod';
-import { DEFAULT_MAX_ATTACHMENT_BYTES } from '@atlassian-dc-mcp/common';
+import { DEFAULT_MAX_ATTACHMENT_BYTES } from '@mcp-dc/common';
 import { ConfluenceService, confluenceToolSchemas } from '../confluence-service.js';
 import { AttachmentsService } from '../confluence-client/index.js';
 

@@ -64,11 +64,16 @@ describe('AuditLog', () => {
     expect(warn.mock.calls[0][0]).toContain('disk full');
   });
 
-  it('is off unless ATLASSIAN_DC_MCP_AUDIT is on, and honours ATLASSIAN_DC_MCP_AUDIT_FILE', () => {
+  it('is off unless MCP_DC_AUDIT is on, and honours MCP_DC_AUDIT_FILE', () => {
     expect(AuditLog.fromEnv('mcp-jira-dc', {})).toBeUndefined();
+    expect(AuditLog.fromEnv('mcp-jira-dc', { MCP_DC_AUDIT: '1', MCP_DC_AUDIT_FILE: file })?.file).toBe(file);
+    expect(AuditLog.fromEnv('mcp-jira-dc', { MCP_DC_AUDIT: 'true' })?.file)
+      .toBe(path.join(os.homedir(), '.mcp-jira-dc', 'audit', 'mcp-jira-dc.jsonl'));
+  });
+
+  it('still honours the names versions before 0.50.0 read', () => {
+    const file = path.join(os.tmpdir(), 'old-audit.jsonl');
     expect(AuditLog.fromEnv('mcp-jira-dc', { ATLASSIAN_DC_MCP_AUDIT: '1', ATLASSIAN_DC_MCP_AUDIT_FILE: file })?.file).toBe(file);
-    expect(AuditLog.fromEnv('mcp-jira-dc', { ATLASSIAN_DC_MCP_AUDIT: 'true' })?.file)
-      .toBe(path.join(os.homedir(), '.atlassian-dc-mcp', 'audit', 'mcp-jira-dc.jsonl'));
   });
 
   it('records listed tools, and tools run through the tool search or from code with via', async () => {

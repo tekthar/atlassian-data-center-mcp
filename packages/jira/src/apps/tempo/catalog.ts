@@ -1,4 +1,4 @@
-import type { ToolCatalog } from '@atlassian-dc-mcp/common';
+import type { ToolCatalog } from '@mcp-dc/common';
 
 /*
  * Tempo toolsets are off by default and offered through the tool search once Tempo Timesheets is found.

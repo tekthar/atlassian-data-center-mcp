@@ -2,16 +2,17 @@ import { execFileSync as nodeExecFileSync } from 'node:child_process';
 import { existsSync as nodeExistsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-/** Where the OS keeps secrets: one entry per account under the `atlassian-dc-mcp` service. */
+/** Where the OS keeps secrets: one entry per service (the server's name, such as `mcp-jira-dc`) and account. */
 export interface KeychainBackend {
   /** Shown to the user, e.g. "Windows Credential Manager". */
   readonly name: string;
-  get(account: string): string | undefined;
-  set(account: string, value: string): void;
-  delete(account: string): void;
+  get(service: string, account: string): string | undefined;
+  set(service: string, account: string, value: string): void;
+  delete(service: string, account: string): void;
 }
 
-export const KEYCHAIN_SERVICE = 'atlassian-dc-mcp';
+/** The entry read once to see whether the keychain answers at all. */
+export const PROBE_SERVICE = 'mcp-dc';
 export const SECURITY_BINARY = '/usr/bin/security';
 const SECURITY_TIMEOUT_MS = 5000;
 
@@ -31,20 +32,20 @@ export function securityCliBackend(deps: SecurityCliDeps = { execFileSync: nodeE
     { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: SECURITY_TIMEOUT_MS });
   return {
     name: 'macOS Keychain',
-    get(account) {
+    get(service, account) {
       try {
-        return String(run(['find-generic-password', '-s', KEYCHAIN_SERVICE, '-a', account, '-w'])).replace(/\n$/, '');
+        return String(run(['find-generic-password', '-s', service, '-a', account, '-w'])).replace(/\n$/, '');
       } catch {
         // Exit 44 means not found; a locked keychain also reads as absent, so the resolver moves on.
         return undefined;
       }
     },
-    set(account, value) {
-      run(['add-generic-password', '-U', '-s', KEYCHAIN_SERVICE, '-a', account, '-w', value]);
+    set(service, account, value) {
+      run(['add-generic-password', '-U', '-s', service, '-a', account, '-w', value]);
     },
-    delete(account) {
+    delete(service, account) {
       try {
-        run(['delete-generic-password', '-s', KEYCHAIN_SERVICE, '-a', account]);
+        run(['delete-generic-password', '-s', service, '-a', account]);
       } catch {
         // Already absent.
       }
@@ -77,25 +78,25 @@ export function nativeKeyringBackend(platform: NodeJS.Platform, keyring: Keyring
   const name = KEYRING_NAMES[platform];
   if (!name || !keyring) return undefined;
   const options = platform === 'linux' ? { linux: { store: 'secret-service' as const } } : undefined;
-  const entry = (account: string) => new keyring.Entry(KEYCHAIN_SERVICE, account, options);
+  const entry = (service: string, account: string) => new keyring.Entry(service, account, options);
   try {
-    entry('__probe__').getPassword();
+    entry(PROBE_SERVICE, '__probe__').getPassword();
   } catch {
     return undefined;
   }
   return {
     name,
-    get: (account) => {
+    get: (service, account) => {
       try {
-        return entry(account).getPassword() ?? undefined;
+        return entry(service, account).getPassword() ?? undefined;
       } catch {
         return undefined;
       }
     },
-    set: (account, value) => entry(account).setPassword(value),
-    delete: (account) => {
+    set: (service, account, value) => entry(service, account).setPassword(value),
+    delete: (service, account) => {
       try {
-        entry(account).deletePassword();
+        entry(service, account).deletePassword();
       } catch {
         // Already absent.
       }

@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { SCRIPTRUNNER_CATALOG } from '../../apps/scriptrunner/catalog.js';
 import { registerScriptRunnerReadTools } from '../../apps/scriptrunner/read-tools.js';

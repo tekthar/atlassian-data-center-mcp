@@ -8,10 +8,10 @@ import type { ApiResult } from './ApiResult.js';
 import { CancelablePromise } from './CancelablePromise.js';
 import type { OnCancel } from './CancelablePromise.js';
 import type { OpenAPIConfig } from './OpenAPI.js';
-import { encodePathParam } from '@atlassian-dc-mcp/common';
+import { encodePathParam, sharedSetting } from '@mcp-dc/common';
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
-const REQUEST_TIMEOUT_MS_ENV_VAR = 'ATLASSIAN_DC_MCP_REQUEST_TIMEOUT_MS';
+const REQUEST_TIMEOUT_MS_SETTING = 'REQUEST_TIMEOUT_MS';
 
 export const isDefined = <T>(value: T | null | undefined): value is Exclude<T, null | undefined> => {
     return value !== undefined && value !== null;
@@ -134,7 +134,7 @@ export const getFormData = (options: ApiRequestOptions): FormData | undefined =>
 type Resolver<T> = (options: ApiRequestOptions) => Promise<T>;
 
 const getRequestTimeoutMs = (): number => {
-    const raw = process.env[REQUEST_TIMEOUT_MS_ENV_VAR];
+    const raw = sharedSetting(REQUEST_TIMEOUT_MS_SETTING);
     if (!raw) {
         return DEFAULT_REQUEST_TIMEOUT_MS;
     }

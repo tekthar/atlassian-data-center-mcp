@@ -83,7 +83,7 @@ npm run dev:bitbucket   # For Bitbucket
 
 ### Settings for local development
 
-For local development, create a dotenv-style file, for example `.env` in the root directory (it is git-ignored), and point `ATLASSIAN_DC_MCP_CONFIG_FILE` at its absolute path, e.g. `export ATLASSIAN_DC_MCP_CONFIG_FILE="$PWD/.env"`. The servers never read a `.env` from the working directory on their own. The file holds these variables:
+For local development, create a dotenv-style file, for example `.env` in the root directory (it is git-ignored), and point `MCP_DC_CONFIG_FILE` at its absolute path, e.g. `export MCP_DC_CONFIG_FILE="$PWD/.env"`. The servers never read a `.env` from the working directory on their own. The file holds these variables:
 
 ```
 # Jira configuration - choose one of these options:
@@ -108,7 +108,7 @@ BITBUCKET_API_BASE_PATH=https://jira.example.com/rest
 BITBUCKET_API_TOKEN=your-api-token
 ```
 
-Resolution order for each key is `process.env` → `ATLASSIAN_DC_MCP_CONFIG_FILE` → home file (`~/.atlassian-dc-mcp/<product>.env` on macOS/Linux, `%USERPROFILE%\.atlassian-dc-mcp\<product>.env` on Windows) → OS keychain. See the [configuration reference](docs/configuration.md#configuration-sources--precedence).
+Resolution order for each key is `process.env` → `MCP_DC_CONFIG_FILE` → home file (`~/.mcp-<product>-dc/settings.env` on macOS/Linux, `%USERPROFILE%\.mcp-<product>-dc\settings.env` on Windows) → OS keychain. See the [configuration reference](docs/configuration.md#configuration-sources--precedence).
 
 ### Before you open a pull request
 
@@ -138,9 +138,9 @@ npm auth is [trusted publishing](https://docs.npmjs.com/trusted-publishers): eac
 | Confluence | `mcp-confluence-dc` | `io.github.tekthar/mcp-confluence-dc` |
 | Bitbucket | `mcp-bitbucket-dc` | `io.github.tekthar/mcp-bitbucket-dc` |
 
-The servers read `~/.atlassian-dc-mcp/<product>.env`, the same files the `@atlassian-dc-mcp/*` packages use, so switching from those packages means changing only the package name in the MCP client config. The MIT notices ship in each package's `LICENSE`, copied from the root `LICENSE` at bundle time.
+Each server keeps its settings in `~/.mcp-<product>-dc/settings.env` and its token under the keychain service `mcp-<product>-dc`. Versions before 0.50.0 shared `~/.atlassian-dc-mcp/<product>.env` and the `atlassian-dc-mcp` service with the `@atlassian-dc-mcp/*` packages they started from; a server copies what it finds there on first use and never changes or deletes the old entries, which those packages may still use. The MIT notices ship in each package's `LICENSE`, copied from the root `LICENSE` at bundle time.
 
-**How common ships:** `@atlassian-dc-mcp/common` is a private workspace and is never published. That npm scope belongs to another project, so depending on it would install their shared code instead of ours. Each server's `prepack` script builds the workspace and runs `scripts/bundle-server.mjs`, which writes `dist/` with common inlined and every npm dependency left external. The bundle script stops if a server doesn't list one of common's runtime dependencies.
+**How common ships:** `@mcp-dc/common` is a private workspace and is never published, so the servers must not depend on it: npm would look for it in the registry, where a package of that name, if any, isn't ours. Each server's `prepack` script builds the workspace and runs `scripts/bundle-server.mjs`, which writes `dist/` with common inlined and every npm dependency left external. The bundle script stops if a server doesn't list one of common's runtime dependencies.
 
 **To try a package before it is published:**
 

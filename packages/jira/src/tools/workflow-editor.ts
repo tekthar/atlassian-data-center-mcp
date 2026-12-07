@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { respond, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { respond, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import { JIRA_ADMIN_PERMISSIONS } from '../permissions.js';
 import type { JiraToolContext } from './context.js';
 import {

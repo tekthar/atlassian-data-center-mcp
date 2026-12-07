@@ -1,4 +1,4 @@
-import { settingSteps, type TurnOnGuidance } from '@atlassian-dc-mcp/common';
+import { settingSteps, type TurnOnGuidance } from '@mcp-dc/common';
 import { BITBUCKET_PRODUCT } from './config.js';
 
 /**

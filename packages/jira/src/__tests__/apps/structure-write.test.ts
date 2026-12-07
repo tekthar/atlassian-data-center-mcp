@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { STRUCTURE_CATALOG } from '../../apps/structure/catalog.js';
 import { registerStructureWriteTools } from '../../apps/structure/write-tools.js';

@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { STAGIL_CATALOG } from '../../apps/stagil/catalog.js';
 import { registerStagilReadTools } from '../../apps/stagil/read-tools.js';

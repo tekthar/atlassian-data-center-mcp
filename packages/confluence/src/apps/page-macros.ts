@@ -1,4 +1,4 @@
-import { unwrapCdata, xmlTags } from '@atlassian-dc-mcp/common';
+import { unwrapCdata, xmlTags } from '@mcp-dc/common';
 
 /*
  * Apps place their content on a page with macros in its storage format. The storage format is read with the

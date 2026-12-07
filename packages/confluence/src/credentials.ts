@@ -1,4 +1,4 @@
-import { credentialValidator } from '@atlassian-dc-mcp/common';
+import { credentialValidator } from '@mcp-dc/common';
 import { ConfluenceService } from './confluence-service.js';
 
 /** Checks a host, base path and token with one request to Confluence; `setup` and `doctor` both use it. */

@@ -142,10 +142,29 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
   See [Supported apps](docs/supported-apps.md#issue-templates-for-jira).
 
+### Project
+
+* **all servers:** each server now goes by its own name, so it no longer shares anything with the project these
+  servers started from, and both can be installed side by side:
+  * settings: `~/.mcp-jira-dc/settings.env` (was `~/.atlassian-dc-mcp/jira.env`), and the same for Confluence and
+    Bitbucket;
+  * the token: keychain service `mcp-jira-dc` (was `atlassian-dc-mcp`);
+  * the audit log: `~/.mcp-jira-dc/audit/` (was `~/.atlassian-dc-mcp/audit/`);
+  * the settings every server reads: `MCP_DC_CONFIG_FILE`, `MCP_DC_KEYCHAIN`, `MCP_DC_AUDIT`, `MCP_DC_AUDIT_FILE`
+    and `MCP_DC_REQUEST_TIMEOUT_MS` (were `ATLASSIAN_DC_MCP_*`);
+  * `install` lists the server under its package name, `mcp-jira-dc`, instead of `jira`, which another server may
+    already use. In Claude Desktop, an entry an earlier version added as `jira` is replaced; in Claude Code, remove
+    it yourself with `claude mcp remove jira`.
+
+  Nothing needs redoing: the first time a server starts, it copies the settings and token an earlier version saved
+  to its own file and keychain entry. It never changes or deletes the old ones, which the other project may still
+  use. The `ATLASSIAN_DC_MCP_*` settings still work when the `MCP_DC_*` one isn't set. The internal workspace is
+  now `@mcp-dc/common`.
+
 ### Bug fixes
 
-* **all servers:** settings in the file `setup` writes (`~/.atlassian-dc-mcp/<product>.env`) and in the file named by
-  `ATLASSIAN_DC_MCP_CONFIG_FILE` now take effect beyond the connection: `TOOLSETS`, `READ_ONLY_MODE`, the opt-in
+* **all servers:** settings in the file `setup` writes (`~/.mcp-<product>-dc/settings.env`) and in the file named by
+  `MCP_DC_CONFIG_FILE` now take effect beyond the connection: `TOOLSETS`, `READ_ONLY_MODE`, the opt-in
   flags and the attachment settings there used to be ignored, though the README said every setting could live in
   those files. The MCP client's environment still wins; the token and host stay out of the environment.
 

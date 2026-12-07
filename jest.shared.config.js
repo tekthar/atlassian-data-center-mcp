@@ -1,7 +1,7 @@
 export default {
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
-    '^@atlassian-dc-mcp/common$': '<rootDir>/../common/src/index.ts',
+    '^@mcp-dc/common$': '<rootDir>/../common/src/index.ts',
   },
   transform: {
     '^.+\\.ts$': ['@swc/jest', {

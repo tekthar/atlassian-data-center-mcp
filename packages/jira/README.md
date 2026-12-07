@@ -44,9 +44,13 @@ npx -y mcp-jira-dc setup
 ```
 
 The token goes to your OS keychain: the macOS Keychain, Windows Credential Manager, or on Linux the desktop
-keyring (GNOME Keyring or KWallet). Everything else goes to `~/.atlassian-dc-mcp/jira.env`
-(`%USERPROFILE%\.atlassian-dc-mcp\jira.env` on Windows), which only your user can read. Without a keychain, such as
+keyring (GNOME Keyring or KWallet). Everything else goes to `~/.mcp-jira-dc/settings.env`
+(`%USERPROFILE%\.mcp-jira-dc\settings.env` on Windows), which only your user can read. Without a keychain, such as
 on a Linux server, the token goes in that file too.
+
+Coming from 0.49 or earlier? The server copies the settings and token those versions saved
+(`~/.atlassian-dc-mcp/jira.env`, keychain service `atlassian-dc-mcp`) the first time it starts, so
+there is nothing to redo. The old ones are left as they are.
 
 **2. Connect your client.** `install` registers the server with Claude Code or Claude Desktop for you:
 
@@ -60,7 +64,7 @@ Cursor, VS Code and other clients with an `mcpServers` file:
 ```json
 {
   "mcpServers": {
-    "jira": { "command": "npx", "args": ["-y", "mcp-jira-dc"] }
+    "mcp-jira-dc": { "command": "npx", "args": ["-y", "mcp-jira-dc"] }
   }
 }
 ```
@@ -762,7 +766,7 @@ created, start with `thescheduler_getRunHistory` and `failedOnly`.
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
-file named by `ATLASSIAN_DC_MCP_CONFIG_FILE`, the file `setup` writes, then the OS
+file named by `MCP_DC_CONFIG_FILE`, the file `setup` writes, then the OS
 keychain.
 
 **Connecting**
@@ -773,9 +777,9 @@ keychain.
 | `JIRA_API_BASE_PATH` | Full REST base URL, used instead of `JIRA_HOST`, e.g. `https://example.com/jira/rest`. |
 | `JIRA_API_TOKEN` | Personal access token. |
 | `JIRA_DEFAULT_PAGE_SIZE` | Page size for list tools. Default 25. |
-| `ATLASSIAN_DC_MCP_CONFIG_FILE` | Absolute path to a dotenv file with any of these settings, e.g. one file shared by several servers. |
-| `ATLASSIAN_DC_MCP_REQUEST_TIMEOUT_MS` | How long a request to Jira may take. Default 30000. |
-| `ATLASSIAN_DC_MCP_KEYCHAIN` | `off` keeps the token out of the OS keychain: `setup` saves it in the file instead, and the server doesn't look in the keychain. |
+| `MCP_DC_CONFIG_FILE` | Absolute path to a dotenv file with any of these settings, e.g. one file shared by several servers. |
+| `MCP_DC_REQUEST_TIMEOUT_MS` | How long a request to Jira may take. Default 30000. |
+| `MCP_DC_KEYCHAIN` | `off` keeps the token out of the OS keychain: `setup` saves it in the file instead, and the server doesn't look in the keychain. |
 
 **Choosing tools**
 
@@ -825,8 +829,8 @@ keychain.
 
 | Variable | Use |
 |---|---|
-| `ATLASSIAN_DC_MCP_AUDIT` | `1` writes one JSON line per tool call: the time, server, tool, outcome and duration, never the arguments or results. A tool run through the tool search or from `jira_runCode` is recorded too, with `"via"`. |
-| `ATLASSIAN_DC_MCP_AUDIT_FILE` | Where to write it. Default `~/.atlassian-dc-mcp/audit/mcp-jira-dc.jsonl` (mode 0600 on macOS and Linux). It rotates at 5 MB, keeping three old files. |
+| `MCP_DC_AUDIT` | `1` writes one JSON line per tool call: the time, server, tool, outcome and duration, never the arguments or results. A tool run through the tool search or from `jira_runCode` is recorded too, with `"via"`. |
+| `MCP_DC_AUDIT_FILE` | Where to write it. Default `~/.mcp-jira-dc/audit/mcp-jira-dc.jsonl` (mode 0600 on macOS and Linux). It rotates at 5 MB, keeping three old files. |
 
 ## What it guarantees
 

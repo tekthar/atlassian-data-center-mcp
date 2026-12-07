@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatToolResponse, handleApiOperation, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { formatToolResponse, handleApiOperation, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import { FieldService, IssueService, ProjectService, ProjectsService } from '../jira-client/index.js';
 import { createVersion } from '../jira-versions.js';
 import { PROJECT_ADMIN_PERMISSIONS } from '../permissions.js';

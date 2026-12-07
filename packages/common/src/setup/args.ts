@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util';
+import { toolName } from '../config/names.js';
 
 export type ParsedSetupArgs = {
   host?: string;
@@ -54,18 +55,10 @@ function trimToUndefined(value: string | undefined): string | undefined {
   return trimmed.length === 0 ? undefined : trimmed;
 }
 
-/** npm package that runs each product's server. */
-const PACKAGE_NAMES: Readonly<Record<string, string>> = {
-  jira: 'mcp-jira-dc',
-  confluence: 'mcp-confluence-dc',
-  bitbucket: 'mcp-bitbucket-dc',
-};
-
-const packageNameFor =(productId: string): string => PACKAGE_NAMES[productId] ?? `@atlassian-dc-mcp/${productId}`;
 
 export function printSetupHelp(productId: string, log: (message: string) => void): void {
   const lines = [
-    `Usage: ${packageNameFor(productId)} setup [options]`,
+    `Usage: ${toolName(productId)} setup [options]`,
     '',
     'Options:',
     '  -H, --host <value>          Host (e.g. jira.example.com)',
@@ -77,7 +70,7 @@ export function printSetupHelp(productId: string, log: (message: string) => void
     '',
     'In interactive mode (default), any value not passed as a flag is collected via prompts.',
     'In --non-interactive mode, missing values fall back to existing configuration',
-    `(process env, ~/.atlassian-dc-mcp/${productId}.env, or the OS keychain), and the run`,
+    `(process env, ~/.${toolName(productId)}/settings.env, or the OS keychain), and the run`,
     'fails if a host (or full-URL --api-base-path) and token cannot be resolved.',
     'An existing token is reused when --token is omitted.',
   ];

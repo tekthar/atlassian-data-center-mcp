@@ -1,5 +1,5 @@
 import { gated } from '../../admin/index.js';
-import { browserCommand, openInBrowser } from '@atlassian-dc-mcp/common';
+import { browserCommand, openInBrowser } from '@mcp-dc/common';
 import type { AdminSession, AdminStatus } from '../../admin/session.js';
 import { scriptedRuleReason } from '../../admin/workflow-xml.js';
 

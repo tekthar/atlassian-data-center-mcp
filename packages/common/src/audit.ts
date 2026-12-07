@@ -2,16 +2,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { CallToolResult } from '@modelcontextprotocol/server';
+import { sharedSetting } from './config/names.js';
 
 /*
- * An opt-in audit log (ATLASSIAN_DC_MCP_AUDIT=1): one JSON line per tool call, with the time, server, tool,
+ * An opt-in audit log (MCP_DC_AUDIT=1): one JSON line per tool call, with the time, server, tool,
  * outcome and duration, and never the arguments or results. A tool run through the tool search or the code
  * sandbox is recorded too, with `via`, so the log shows what the agent actually did. Adapted from the abp-mcp
  * bridge. Writing is best-effort: a failed write never fails the tool call.
  */
 
-export const AUDIT_ENV_VAR = 'ATLASSIAN_DC_MCP_AUDIT';
-export const AUDIT_FILE_ENV_VAR = 'ATLASSIAN_DC_MCP_AUDIT_FILE';
+export const AUDIT_ENV_VAR = 'MCP_DC_AUDIT';
+export const AUDIT_FILE_ENV_VAR = 'MCP_DC_AUDIT_FILE';
 
 export interface AuditEntry {
   tool: string;
@@ -50,10 +51,10 @@ export class AuditLog {
     this.now = options.now ?? Date.now;
   }
 
-  /** The audit log when ATLASSIAN_DC_MCP_AUDIT is on: in ATLASSIAN_DC_MCP_AUDIT_FILE, or ~/.atlassian-dc-mcp/audit/<server>.jsonl. */
+  /** The audit log when MCP_DC_AUDIT is on: in MCP_DC_AUDIT_FILE, or ~/.<server>/audit/<server>.jsonl. */
   static fromEnv(server: string, env: Record<string, string | undefined> = process.env): AuditLog | undefined {
-    if (!['1', 'true', 'on', 'yes'].includes((env[AUDIT_ENV_VAR] ?? '').trim().toLowerCase())) return undefined;
-    const file = env[AUDIT_FILE_ENV_VAR]?.trim() || path.join(os.homedir(), '.atlassian-dc-mcp', 'audit', `${server}.jsonl`);
+    if (!['1', 'true', 'on', 'yes'].includes((sharedSetting('AUDIT', env) ?? '').trim().toLowerCase())) return undefined;
+    const file = sharedSetting('AUDIT_FILE', env)?.trim() || path.join(os.homedir(), `.${server}`, 'audit', `${server}.jsonl`);
     return new AuditLog(file, server, { warn: (message) => process.stderr.write(`${message}\n`) });
   }
 

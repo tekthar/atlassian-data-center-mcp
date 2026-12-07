@@ -24,24 +24,24 @@
           "isRequired": false,
           "format": "string",
           "isSecret": false,
-          "name": "ATLASSIAN_DC_MCP_CONFIG_FILE"
+          "name": "MCP_DC_CONFIG_FILE"
         },
         {
-          "description": "Confluence host domain (e.g. confluence.example.com). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or CONFLUENCE_API_BASE_PATH.",
+          "description": "Confluence host domain (e.g. confluence.example.com). Required unless provided through MCP_DC_CONFIG_FILE or CONFLUENCE_API_BASE_PATH.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,
           "name": "CONFLUENCE_HOST"
         },
         {
-          "description": "Confluence API base path (alternative to CONFLUENCE_HOST). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or CONFLUENCE_HOST.",
+          "description": "Confluence API base path (alternative to CONFLUENCE_HOST). Required unless provided through MCP_DC_CONFIG_FILE or CONFLUENCE_HOST.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,
           "name": "CONFLUENCE_API_BASE_PATH"
         },
         {
-          "description": "Confluence Personal Access Token or API token. Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE.",
+          "description": "Confluence Personal Access Token or API token. Required unless provided through MCP_DC_CONFIG_FILE.",
           "isRequired": false,
           "format": "string",
           "isSecret": true,

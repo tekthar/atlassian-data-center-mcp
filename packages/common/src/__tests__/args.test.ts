@@ -127,7 +127,7 @@ describe('printSetupHelp', () => {
     const joined = out.join('\n');
     expect(joined).toContain('mcp-jira-dc setup');
     expect(joined).toContain('--non-interactive');
-    expect(joined).toContain('~/.atlassian-dc-mcp/jira.env');
+    expect(joined).toContain('~/.mcp-jira-dc/settings.env');
   });
 
   it('names the package for each product', () => {

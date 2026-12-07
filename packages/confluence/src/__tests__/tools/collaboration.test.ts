@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { AttachmentsService, ContentResourceService, SearchService } from '../../confluence-client/index.js';
 import { request as __request } from '../../confluence-client/core/request.js';
 import { COLLABORATION_CATALOG, buildUserSearchCql, registerCollaborationTools } from '../../tools/collaboration.js';
