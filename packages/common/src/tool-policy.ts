@@ -35,6 +35,11 @@ export interface ToolCatalogEntry {
   access: ToolAccess;
   /** Product permission keys; with the permission filter on, the user must hold at least one. */
   anyOfPermissions?: readonly string[];
+  /**
+   * Runs only in a short session a person approves, such as Jira's administrator access, which the tool asks for
+   * itself. Search results mark it, and sandboxed code never gets it.
+   */
+  elevated?: boolean;
 }
 
 export interface ToolCatalog {

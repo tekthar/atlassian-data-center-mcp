@@ -46,12 +46,28 @@ async function approve(url: string, password: string, origin = new URL(url).orig
 
 describe('AdminSession', () => {
   let clock = 1_000_000;
-  const make = (fake = fakeJira()) => ({
+  const make = (fake = fakeJira(), openBrowser?: (url: string) => boolean) => ({
     fake,
     session: new AdminSession({
-      siteBase: () => 'https://jira.example.com', account: async () => 'admin', fetchImpl: fake.fetchImpl, now: () => clock,
-      settings: { maxMinutes: 10, approvalWaitMinutes: 10, keepAliveMinutes: 0 },
+      siteBase: () => 'https://jira.example.com', account: async () => 'admin', fetchImpl: fake.fetchImpl, now: () => clock, openBrowser,
+      settings: { maxMinutes: 10, approvalWaitMinutes: 10, keepAliveMinutes: 0, openBrowser: true, allowScriptedRules: false },
     }),
+  });
+
+  it('asks for a session when a tool needs one, opens the page in the browser, and waits for the person', async () => {
+    const opened: string[] = [];
+    const { session } = make(fakeJira(), (url) => { opened.push(url); return true; });
+
+    const unapproved = await session.ready('Add a condition', 50);
+    expect(unapproved).toMatchObject({ state: 'waiting', openedInBrowser: true, purpose: 'Add a condition' });
+    expect(opened).toEqual([unapproved.approvalUrl]);
+
+    const again = session.ready('Something else', 5_000);
+    await approve(unapproved.approvalUrl!, 'right');
+    expect(await again).toMatchObject({ state: 'active', purpose: 'Add a condition' });
+    expect(opened).toHaveLength(1);
+    expect((await session.ready('A third thing', 50)).state).toBe('active');
+    await session.end('done');
   });
 
   it('waits for the person, opens the session with their password, and never reports it', async () => {
@@ -131,8 +147,9 @@ describe('AdminSession', () => {
     const { session } = make();
     expect((await session.request('Check the cap', 60)).minutes).toBe(10);
     await session.end('done');
-    expect(readAdminSettings({})).toEqual({ maxMinutes: 10, approvalWaitMinutes: 10, keepAliveMinutes: 4 });
+    expect(readAdminSettings({})).toEqual({ maxMinutes: 10, approvalWaitMinutes: 10, keepAliveMinutes: 4, openBrowser: true, allowScriptedRules: false });
     expect(readAdminSettings({ JIRA_ADMIN_ACCESS_MINUTES: '30', JIRA_ADMIN_ACCESS_KEEPALIVE_MINUTES: '0' })).toMatchObject({ maxMinutes: 30, keepAliveMinutes: 0 });
+    expect(readAdminSettings({ JIRA_ADMIN_ACCESS_OPEN_BROWSER: 'off', JIRA_ADMIN_ALLOW_SCRIPTED_RULES: 'true' })).toMatchObject({ openBrowser: false, allowScriptedRules: true });
     expect(readAdminSettings({ JIRA_ADMIN_ACCESS_MINUTES: '9999' }).maxMinutes).toBe(480);
   });
 });

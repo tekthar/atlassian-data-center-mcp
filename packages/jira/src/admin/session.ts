@@ -20,6 +20,10 @@ export interface AdminSettings {
   approvalWaitMinutes: number;
   /** How often the session touches Jira to keep "Administrator Access" from lapsing; 0 lets Jira end it when idle. */
   keepAliveMinutes: number;
+  /** Open the approval page in the person's default browser when a session is asked for (JIRA_ADMIN_ACCESS_OPEN_BROWSER). */
+  openBrowser: boolean;
+  /** Let workflow rules carry scripts: script rule types, script settings, scripts in imported XML (JIRA_ADMIN_ALLOW_SCRIPTED_RULES). */
+  allowScriptedRules: boolean;
 }
 
 export type AdminState = 'none' | 'waiting' | 'active' | 'ended';
@@ -31,6 +35,8 @@ export interface AdminStatus {
   minutes?: number;
   approvalUrl?: string;
   code?: string;
+  /** True when the server opened the approval page in the person's browser. */
+  openedInBrowser?: boolean;
   approveBy?: string;
   activeSince?: string;
   activeUntil?: string;
@@ -46,6 +52,8 @@ export interface AdminSessionDeps {
   settings: AdminSettings;
   fetchImpl?: FetchLike;
   now?: () => number;
+  /** Opens a URL in the person's browser; returns whether it could. */
+  openBrowser?: (url: string) => boolean;
 }
 
 /** Only the workflow admin pages are reachable through the session; never the script console, users, apps or licences. */
@@ -64,7 +72,7 @@ export class AdminSession {
   private timers: ReturnType<typeof setTimeout>[] = [];
   private changed: (() => void)[] = [];
   private attempts = 0;
-  private info: { account?: string; purpose?: string; minutes?: number; approveBy?: number; since?: number; until?: number; endedAt?: number; endReason?: string } = {};
+  private info: { account?: string; purpose?: string; minutes?: number; opened?: boolean; approveBy?: number; since?: number; until?: number; endedAt?: number; endReason?: string } = {};
 
   constructor(private readonly deps: AdminSessionDeps) {}
 
@@ -87,7 +95,20 @@ export class AdminSession {
     this.after(this.deps.settings.approvalWaitMinutes * 60_000, () => {
       if (this.state === 'waiting') void this.end(`No approval within ${this.deps.settings.approvalWaitMinutes} minutes.`);
     });
+    if (this.deps.settings.openBrowser && this.deps.openBrowser) this.info.opened = this.deps.openBrowser(this.page.url);
     return this.status();
+  }
+
+  /**
+   * For an admin tool: returns at once when a session is active; otherwise asks for one (unless one is already
+   * waiting) and waits up to `waitMs` for the person to approve it.
+   */
+  async ready(purpose: string, waitMs: number): Promise<AdminStatus> {
+    if (this.state === 'active' && this.info.until !== undefined && this.now() >= this.info.until) await this.end('The time limit was reached.');
+    if (this.state === 'active') return this.snapshot();
+    if (this.state !== 'waiting') await this.request(purpose);
+    if (this.state === 'waiting') await this.waitForChange(waitMs);
+    return this.snapshot();
   }
 
   /** The session's state. With `checkJira`, asks Jira whether its admin pages still open for this session. */
@@ -188,12 +209,13 @@ export class AdminSession {
   }
 
   private snapshot(jiraAdminPagesOpen?: boolean): AdminStatus {
-    const { account, purpose, minutes, approveBy, since, until, endedAt, endReason } = this.info;
+    const { account, purpose, minutes, opened, approveBy, since, until, endedAt, endReason } = this.info;
     const waiting = this.state === 'waiting';
     const active = this.state === 'active';
     return {
       state: this.state, account, purpose, minutes,
-      approvalUrl: waiting ? this.page?.url : undefined, code: waiting ? this.page?.code : undefined, approveBy: waiting ? iso(approveBy) : undefined,
+      approvalUrl: waiting ? this.page?.url : undefined, code: waiting ? this.page?.code : undefined,
+      openedInBrowser: waiting && opened ? true : undefined, approveBy: waiting ? iso(approveBy) : undefined,
       activeSince: iso(since), activeUntil: active ? iso(until) : undefined,
       minutesLeft: active && until !== undefined ? Math.max(0, Math.round((until - this.now()) / 6000) / 10) : undefined,
       jiraAdminPagesOpen, endedAt: iso(endedAt), endReason,
@@ -239,11 +261,22 @@ const bounded = (raw: string | undefined, fallback: number, min: number, max: nu
   return Number.isFinite(parsed) ? Math.min(Math.max(parsed, min), max) : fallback;
 };
 
-/** JIRA_ADMIN_ACCESS_MINUTES (1 to 480, default 10) and JIRA_ADMIN_ACCESS_KEEPALIVE_MINUTES (0 to 30, default 4). */
+const flag = (raw: string | undefined, fallback: boolean): boolean => {
+  const value = raw?.trim().toLowerCase() ?? '';
+  if (['1', 'true', 'on', 'yes'].includes(value)) return true;
+  return ['0', 'false', 'off', 'no'].includes(value) ? false : fallback;
+};
+
+/**
+ * JIRA_ADMIN_ACCESS_MINUTES (1 to 480, default 10), JIRA_ADMIN_ACCESS_KEEPALIVE_MINUTES (0 to 30, default 4),
+ * JIRA_ADMIN_ACCESS_OPEN_BROWSER (default on) and JIRA_ADMIN_ALLOW_SCRIPTED_RULES (default off).
+ */
 export function readAdminSettings(env: Record<string, string | undefined> = process.env): AdminSettings {
   return {
     maxMinutes: Math.round(bounded(env.JIRA_ADMIN_ACCESS_MINUTES, 10, 1, 480)),
     approvalWaitMinutes: 10,
     keepAliveMinutes: bounded(env.JIRA_ADMIN_ACCESS_KEEPALIVE_MINUTES, 4, 0, 30),
+    openBrowser: flag(env.JIRA_ADMIN_ACCESS_OPEN_BROWSER, true),
+    allowScriptedRules: flag(env.JIRA_ADMIN_ALLOW_SCRIPTED_RULES, false),
   };
 }

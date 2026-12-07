@@ -24,17 +24,22 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **jira:** `jira_getRequestTypeGroups` lists a service desk's portal groups, and `jira_getRequestTypes` now names the groups each request type is listed under, next to their ids ([#147](https://github.com/tekthar/atlassian-data-center-mcp/issues/147)).
 
 * **jira:** Workflow administration through Jira's admin pages, in a short session a person approves with their
-  password. Off until `TOOLSETS` names `jira_admin` and `jira_admin_workflows`.
-  * `jira_requestAdminAccess` returns a one-time link on the person's computer and a code. They type their Jira
-    password there, never to the agent. The server signs a session in the way Jira's login page does, as the token's
-    own account, and passes "Administrator Access".
+  password. The tools are **elevated**: they're in the tool search, marked `"elevated": true`, and shown only to Jira
+  administrators.
+  * Run an elevated tool without a session and it asks for one: the server opens a one-time page on the person's
+    computer in their browser, and waits up to 40 seconds. They check the code, type their Jira password there, never
+    to the agent, and the tool carries on. The server signs a session in the way Jira's login page does, as the
+    token's own account, and passes "Administrator Access". Approve later, and the agent runs the tool again.
   * The session lasts `JIRA_ADMIN_ACCESS_MINUTES` at most (default 10), keeps itself from lapsing, and checks Jira
     on request with `jira_getAdminAccess`. It ends with `jira_endAdminAccess`, at its limit, or when Jira ends it.
+    `jira_requestAdminAccess` asks for one up front.
   * `jira_getWorkflowDefinition`, `jira_getWorkflowRuleTypes`, `jira_addWorkflowRule` and `jira_deleteWorkflowRule`
     read a workflow and add or delete conditions, validators and post functions, including apps' types and types
     with settings.
   * `jira_createWorkflow`, `jira_copyWorkflow`, `jira_updateWorkflow`, `jira_importWorkflowXml` and
-    `jira_deleteWorkflow` manage workflows. XML that runs inline code is refused.
+    `jira_deleteWorkflow` manage workflows. `jira_deleteWorkflow` needs `TOOLSETS`, like every delete tool.
+  * Rule types that run scripts, settings that hold code and XML that runs inline code are refused, unless
+    `JIRA_ADMIN_ALLOW_SCRIPTED_RULES=true`. `jira_runCode` never calls an elevated tool.
 
   See [Administration](packages/jira/README.md#administration)
   ([#148](https://github.com/tekthar/atlassian-data-center-mcp/issues/148)).

@@ -1,7 +1,9 @@
 import type { AdminResponse } from './cookie-client.js';
 import { errorsOf, findForm, textOf, type FormField, type HtmlForm } from './html.js';
 import { AdminSession } from './session.js';
-import { findInlineScripts, parseXml, stepsOf, transitionsOf, type TransitionRules } from './workflow-xml.js';
+import { findInlineScripts, parseXml, scriptedRuleReason, stepsOf, transitionsOf, type TransitionRules } from './workflow-xml.js';
+
+const SCRIPTS_OFF = 'Workflow rules that run scripts are off: an administrator can allow them with JIRA_ADMIN_ALLOW_SCRIPTED_RULES=true.';
 
 /*
  * Workflow administration through Jira's own admin pages, with an approved administrator session. Each change
@@ -37,7 +39,7 @@ function refused(response: AdminResponse, what: string): Error {
 const pathOf = (action: string) => (action.startsWith('/') ? action : `${WF}${action}`);
 
 export class WorkflowAdmin {
-  constructor(private readonly session: AdminSession) {}
+  constructor(private readonly session: AdminSession, private readonly options: { allowScriptedRules?: boolean } = {}) {}
 
   /** The workflow's OSWorkflow XML. */
   async exportXml(workflowName: string): Promise<string> {
@@ -76,6 +78,8 @@ export class WorkflowAdmin {
    * the settings form and adds nothing, and with `params` it fills the form in and submits it.
    */
   async addRule(kind: RuleKind, ref: TransitionRef, type: string, params?: Record<string, string>) {
+    const scripted = this.options.allowScriptedRules ? undefined : scriptedRuleReason(type, params);
+    if (scripted) throw new Error(`Refused: ${scripted}. ${SCRIPTS_OFF}`);
     const pages = RULE_PAGES[kind];
     const { transition, query: params0 } = await this.transitionQuery(ref, kind);
     const before = transition[pages.list].length;
@@ -137,9 +141,9 @@ export class WorkflowAdmin {
   }
 
   async importXml(name: string, xml: string, description = '') {
-    const findings = findInlineScripts(parseXml(xml));
+    const findings = this.options.allowScriptedRules ? [] : findInlineScripts(parseXml(xml));
     if (findings.length) {
-      throw new Error(`Refused: the XML holds rules that run inline code, which this server never imports: ${findings.map((item) => `${item.rule} on ${item.transition}: ${item.reason}`).join('; ')}. Put scripts in files your administrators manage.`);
+      throw new Error(`Refused: the XML holds rules that run inline code: ${findings.map((item) => `${item.rule} on ${item.transition}: ${item.reason}`).join('; ')}. ${SCRIPTS_OFF}`);
     }
     const form = await this.formFrom(`${WF}ImportWorkflowFromXml!default.jspa`, /ImportWorkflowFromXml\.jspa/i, 'import');
     const response = await this.session.call('POST', pathOf(form.action), { form: { ...form.values, name, description, definition: 'inline', workflowXML: xml } });

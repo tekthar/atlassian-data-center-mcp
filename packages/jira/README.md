@@ -3,7 +3,7 @@
 **Connect Claude, Cursor and any other MCP client to Jira Data Center and Jira Server, signed in as you.**
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
-your personal access token, lists the everyday issue tools, and keeps 48 more one search away, plus the tools of
+your personal access token, lists the everyday issue tools, and keeps 59 more one search away, plus the tools of
 supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
@@ -91,6 +91,9 @@ The tool list holds the everyday tools for issues, comments, transitions and att
 | `jira_runWriteTool` | Runs a found tool that changes Jira. Your client can ask you first, as for any write. |
 | `jira_runCode` | Runs a short JavaScript snippet that combines several read calls and returns only the answer. |
 
+A tool the search marks `"elevated": true` needs a Jira administrator's session: run it, and it asks you to approve one
+in your browser first. See [Administration](#administration).
+
 When no tool can do a task, the tool search points the agent to `jira_reportToolGap`, and administrators can ask
 `jira_findAppGaps` which installed apps have no tools. See [Asking for missing tools](#asking-for-missing-tools).
 
@@ -134,8 +137,8 @@ the engine, only that run fails.
 | `jira_gaps`: ask for tools that don't exist yet | gateway | `jira_reportToolGap`, `jira_findAppGaps` |
 | `jira_analytics`: issue timelines, SLAs, epic hierarchy, cross-project links, development info in bulk | gateway | `jira_getIssueDates`, `jira_getIssueSla`, `jira_getProjectEpicHierarchy`, `jira_getCrossProjectDependencies`, `jira_getIssuesDevelopmentInfo` |
 | `jira_service_desk`: Jira Service Management desks, queues, request types and requests | off | `jira_getServiceDeskForProject`, `jira_getServiceDeskQueues`, `jira_getQueueIssues`, `jira_getRequestTypes`, `jira_getRequestTypeGroups`, `jira_getRequestTypeFields`, `jira_createCustomerRequest` |
-| `jira_admin`: a short administrator session a person approves with their password | off | `jira_requestAdminAccess`, `jira_getAdminAccess`, `jira_endAdminAccess` |
-| `jira_admin_workflows`: workflows and their conditions, validators and post functions, in an approved session | off | `jira_getWorkflowDefinition`, `jira_getWorkflowRuleTypes`, `jira_addWorkflowRule`, `jira_deleteWorkflowRule` (destructive), `jira_createWorkflow`, `jira_copyWorkflow`, `jira_updateWorkflow`, `jira_importWorkflowXml`, `jira_deleteWorkflow` (destructive) |
+| `jira_admin`: a short administrator session a person approves with their password | gateway | `jira_requestAdminAccess`, `jira_getAdminAccess`, `jira_endAdminAccess` |
+| `jira_admin_workflows`: workflows and their conditions, validators and post functions; elevated, so each tool asks for an approved session | gateway | `jira_getWorkflowDefinition`, `jira_getWorkflowRuleTypes`, `jira_addWorkflowRule`, `jira_deleteWorkflowRule`, `jira_createWorkflow`, `jira_copyWorkflow`, `jira_updateWorkflow`, `jira_importWorkflowXml`, `jira_deleteWorkflow` (destructive) |
 | `jira_service_desk_requests`: work Jira Service Management requests: search them, read SLAs, comment in public or internally, answer approvals, manage participants, take customer transitions, list organizations | off | `jira_searchCustomerRequests`, `jira_getRequestSlas`, `jira_getRequestComments`, `jira_addRequestComment`, `jira_getRequestApprovals`, `jira_answerApproval`, `jira_getRequestParticipants`, `jira_updateRequestParticipants`, `jira_getCustomerTransitions`, `jira_performCustomerTransition`, `jira_getOrganizations` |
 
 The tool search never offers a destructive tool. To use one, turn on its toolset with `TOOLSETS`.
@@ -180,18 +183,26 @@ email addresses and the token in what the agent writes. Read the issue before yo
 
 Some of Jira's administration has no REST API that a token may use: workflow conditions, validators and post
 functions, creating, copying and importing workflows. These are Jira's admin pages, and Jira asks for the
-administrator's password again before opening them ("Administrator Access"). A token can't answer that, so the
-`jira_admin` toolset lets a person approve a short session instead. Both admin toolsets are off, and stay out of the
-tool search, until `TOOLSETS` names them, e.g. `TOOLSETS=default,jira_admin,jira_admin_workflows`.
+administrator's password again before opening them ("Administrator Access"). A token can't answer that, so these
+tools are **elevated**: each one asks a person to approve a short session before it does anything.
 
-1. The agent calls `jira_requestAdminAccess` with what the session is for. The reply is a link to a one-time page on
-   your computer and a four-letter code.
-2. You open the link in your own browser and check that the code matches the one the agent showed. The page also
-   shows the Jira address, the account and the purpose. Then you type your Jira password.
+The elevated tools are in the tool search, marked `"elevated": true`, and only Jira administrators see them.
+`jira_deleteWorkflow` deletes, so like every delete tool it needs `TOOLSETS`. `jira_runCode` never calls an elevated
+tool, not even one that only reads.
+
+1. The agent runs an elevated tool, say `jira_addWorkflowRule`. With no session yet, the server opens a one-time page
+   on your computer in your browser and waits up to 40 seconds. The agent shows you a four-letter code.
+2. Check that the code on the page matches the one the agent showed. The page also shows the Jira address, the
+   account and the purpose. Then type your Jira password.
 3. The server signs a Jira session in with it, the way Jira's own login page does, and passes "Administrator Access".
    It then clears the password. **The password never reaches the agent**, and it isn't stored or logged.
-4. The admin tools work until the session's time limit. The agent ends the session sooner with `jira_endAdminAccess`,
-   which drops "Administrator Access" and signs the session out.
+4. The tool carries on with its task. If you take longer than 40 seconds, it answers that nothing was done yet, with
+   the code and the link, and the agent runs it again once you've approved.
+5. Later elevated tools use the same session until its time limit. The agent ends it sooner with
+   `jira_endAdminAccess`, which drops "Administrator Access" and signs the session out.
+
+The agent can also ask for a session up front with `jira_requestAdminAccess`, and check it with `jira_getAdminAccess`.
+With `JIRA_ADMIN_ACCESS_OPEN_BROWSER=false` the server doesn't open the page itself, and the agent gives you the link.
 
 | Rule | Why |
 |---|---|
@@ -200,7 +211,7 @@ tool search, until `TOOLSETS` names them, e.g. `TOOLSETS=default,jira_admin,jira
 | Every few minutes it opens a small admin page, so Jira's own idle time doesn't end it early. Set `JIRA_ADMIN_ACCESS_KEEPALIVE_MINUTES=0` to let Jira end it when idle | Jira doesn't say how long "Administrator Access" lasts |
 | `jira_getAdminAccess` with `checkJira` asks Jira whether its admin pages still open, and any tool that meets Jira's password page instead ends the session and says so | Jira can end the session on its own |
 | Only the workflow admin pages are reachable through the session: never the script console, users, apps or licences | Least privilege |
-| Workflow XML whose rules run inline code (script text, Groovy, BeanShell) is refused before anything is sent | Scripts belong in files your administrators manage |
+| Rule types that run a script (ScriptRunner's, JMWE's Groovy types and the like), settings that hold code, and workflow XML whose rules run inline code are refused before anything is sent, unless `JIRA_ADMIN_ALLOW_SCRIPTED_RULES=true` | A script runs on the Jira server and can change anything there |
 | The link expires after 10 minutes, the page refuses posts from any other site, and a second wrong password ends the request | |
 
 What the tools do, all on inactive workflows. Jira edits an active workflow through a draft, which these tools don't
@@ -211,7 +222,7 @@ do yet: copy the workflow, change the copy, and switch the scheme to it.
 | `jira_getWorkflowDefinition` | Steps with their status ids, and every transition with its conditions, validators and post functions, from the workflow's XML; with `includeXml`, the XML too |
 | `jira_getWorkflowRuleTypes` | The condition, validator or post function types Jira offers for a transition, Jira's own and every app's (ScriptRunner, JMWE, Assets…), by type key |
 | `jira_addWorkflowRule` | Adds a rule by type key. A type with settings first returns its settings form and adds nothing; call again with `params` |
-| `jira_deleteWorkflowRule` | Deletes a rule by its index (destructive) |
+| `jira_deleteWorkflowRule` | Deletes a rule by its index. `jira_addWorkflowRule` adds it back |
 | `jira_createWorkflow`, `jira_copyWorkflow`, `jira_updateWorkflow` | Create an empty workflow, copy one under a new name, rename one or change its description |
 | `jira_importWorkflowXml` | Creates a workflow from OSWorkflow XML. Jira allows it only for system administrators |
 | `jira_deleteWorkflow` | Deletes an inactive workflow that no scheme uses (destructive) |
@@ -726,6 +737,8 @@ keychain.
 |---|---|
 | `JIRA_ADMIN_ACCESS_MINUTES` | The longest administrator session, and the default, in minutes. 1 to 480; default 10. See [Administration](#administration). |
 | `JIRA_ADMIN_ACCESS_KEEPALIVE_MINUTES` | How often the session opens a small admin page to keep Jira's "Administrator Access" from lapsing while it lasts. 0 to 30; default 4; 0 lets Jira end it when idle. |
+| `JIRA_ADMIN_ACCESS_OPEN_BROWSER` | `false` stops the server from opening the approval page in your browser; the agent gives you the link instead. Default `true`. |
+| `JIRA_ADMIN_ALLOW_SCRIPTED_RULES` | `true` lets the workflow tools add rule types that run scripts, and import workflow XML with inline scripts. Default `false`. |
 
 **Audit log**
 
@@ -739,7 +752,9 @@ keychain.
 - **It never widens access.** Every request carries your token, so Jira decides what you can do. Hiding a tool trims
   what the agent sees; it never unlocks anything.
 - **Writes stay visible.** Every tool tells your client whether it reads, changes or deletes, so the client can ask you
-  first. `jira_runCode` can only call read tools.
+  first. `jira_runCode` can only call read tools, and never an elevated one.
+- **Administrator access is a person's decision.** Elevated tools work only in a session a person approves with their
+  password, on their own computer, and the agent never sees the password.
 - **Deleting is always your decision.** Delete tools appear only in toolsets you turn on, never through the tool search
   or `jira_runCode`, and `jira_deleteVersion` also needs its own setting.
 - **It never retries a call on its own.** If a request fails, the agent sees Jira's error and decides what to do.

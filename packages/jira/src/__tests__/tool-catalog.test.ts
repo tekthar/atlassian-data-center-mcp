@@ -90,7 +90,7 @@ const gatewayBy = (env: Record<string, string>) => exposedBy(isGatewayTool, env)
 
 const DEFAULT_DIRECT_TOOLSETS = ['jira_issues', 'jira_comments', 'jira_transitions', 'jira_attachments'];
 const SERVICE_DESK_TOOLSETS = ['jira_service_desk', 'jira_service_desk_requests'];
-/** Toolsets kept out of the tool search: service desk, and the administrator session and the tools that need it. */
+/** Toolsets kept out of the tool search, such as service desk. */
 const OUT_OF_GATEWAY = Object.entries(JIRA_TOOL_CATALOG.toolsets).filter(([, toolset]) => toolset.gateway === false).map(([name]) => name);
 
 describe('JIRA_TOOL_CATALOG', () => {
@@ -113,8 +113,9 @@ describe('JIRA_TOOL_CATALOG', () => {
     expect(allowedBy({})).toEqual(expected);
   });
 
-  it('offers every other non-destructive tool through the gateway by default, except service desk and administration', () => {
-    expect(OUT_OF_GATEWAY).toEqual(expect.arrayContaining([...SERVICE_DESK_TOOLSETS, 'jira_admin', 'jira_admin_workflows']));
+  it('offers every other non-destructive tool through the gateway by default, except service desk', () => {
+    expect(OUT_OF_GATEWAY).toEqual(expect.arrayContaining(SERVICE_DESK_TOOLSETS));
+    expect(OUT_OF_GATEWAY).not.toEqual(expect.arrayContaining(['jira_admin_workflows']));
     const expected = Object.entries(JIRA_TOOL_CATALOG.tools)
       .filter(([, entry]) => !DEFAULT_DIRECT_TOOLSETS.includes(entry.toolset))
       .filter(([, entry]) => !OUT_OF_GATEWAY.includes(entry.toolset) && entry.access !== 'destructive')
@@ -126,17 +127,24 @@ describe('JIRA_TOOL_CATALOG', () => {
     expect(gatewayBy({})).toEqual(expect.arrayContaining(['jira_getStatuses', 'jira_getProjectWorkflowScheme', 'jira_getWorkflow']));
   });
 
-  it('offers the administration tools only when TOOLSETS names them, and never through the gateway', () => {
+  it('offers the administration tools through the gateway, lists them once TOOLSETS names them, and keeps deleting a workflow opt-in', () => {
     const adminTools = Object.entries(JIRA_TOOL_CATALOG.tools).filter(([, entry]) => entry.toolset.startsWith('jira_admin')).map(([name]) => name);
     expect(adminTools).toContain('jira_requestAdminAccess');
     const settings: Record<string, string>[] = [{}, { TOOLSETS: 'default,jira_agile' }];
     for (const env of settings) {
       expect(allowedBy(env).filter((name) => adminTools.includes(name))).toEqual([]);
-      expect(gatewayBy(env).filter((name) => adminTools.includes(name))).toEqual([]);
+      expect(gatewayBy(env).filter((name) => adminTools.includes(name)).sort()).toEqual(adminTools.filter((name) => name !== 'jira_deleteWorkflow').sort());
     }
     expect(allowedBy({ TOOLSETS: 'default,jira_admin,jira_admin_workflows' })).toEqual(expect.arrayContaining(adminTools));
     expect(allowedBy({ TOOLSETS: 'default,jira_admin,jira_admin_workflows', READ_ONLY_MODE: 'true' }).filter((name) => adminTools.includes(name)).sort())
       .toEqual(['jira_getAdminAccess', 'jira_getWorkflowDefinition', 'jira_getWorkflowRuleTypes']);
+  });
+
+  it('marks every tool that needs the administrator session as elevated and gates it to Jira administrators', () => {
+    const elevated = Object.entries(JIRA_TOOL_CATALOG.tools).filter(([, entry]) => entry.elevated);
+    expect(elevated.map(([name]) => name)).toEqual(expect.arrayContaining(['jira_getWorkflowDefinition', 'jira_addWorkflowRule', 'jira_deleteWorkflow']));
+    expect(elevated.filter(([, entry]) => !entry.anyOfPermissions?.some((key) => key === 'ADMINISTER' || key === 'SYSTEM_ADMIN'))).toEqual([]);
+    expect(elevated.filter(([, entry]) => entry.toolset !== 'jira_admin_workflows')).toEqual([]);
   });
 
   it('lists a toolset directly, not through the gateway, once TOOLSETS names it', () => {
@@ -188,9 +196,9 @@ describe('JIRA_TOOL_CATALOG', () => {
     expect(ungated.sort()).toEqual([...UNGATED_WRITE_TOOLS].sort());
   });
 
-  it('leaves read tools ungated', () => {
+  it('leaves read tools ungated, apart from elevated ones, which only administrators can run', () => {
     const gatedReads = Object.entries(JIRA_TOOL_CATALOG.tools)
-      .filter(([, entry]) => entry.access === 'read' && entry.anyOfPermissions?.length)
+      .filter(([, entry]) => entry.access === 'read' && entry.anyOfPermissions?.length && !entry.elevated)
       .map(([name]) => name);
 
     expect(gatedReads).toEqual([]);

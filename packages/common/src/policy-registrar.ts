@@ -49,8 +49,9 @@ export function createPolicyRegistrar(server: McpServer, catalog: ToolCatalog, p
   const audit = auditLogFor(server);
   const reachedVia = (operation: GatewayOperation, via: 'gateway' | 'code'): GatewayOperation =>
     (audit ? { ...operation, cb: audit.wrap(operation.name, operation.cb, via) } : operation);
+  // Code the agent writes never reaches a tool that runs with elevated access, even one that only reads.
   const offerToCode = (operation: GatewayOperation, annotations: ToolAnnotations) => {
-    if (policy.codeExecution && operation.access === 'read' && annotations.readOnlyHint !== false) codeCallable.add(reachedVia(operation, 'code'));
+    if (policy.codeExecution && operation.access === 'read' && annotations.readOnlyHint !== false && !operation.elevated) codeCallable.add(reachedVia(operation, 'code'));
   };
 
   return {
@@ -64,6 +65,7 @@ export function createPolicyRegistrar(server: McpServer, catalog: ToolCatalog, p
       const access = entry.access === 'read' && annotations.readOnlyHint === false ? 'write' : entry.access;
       const operation: GatewayOperation = {
         name, toolset: entry.toolset, access, description: config.description ?? '', inputSchema: config.inputSchema, cb: cb as GatewayOperation['cb'],
+        ...(entry.elevated ? { elevated: true } : {}),
       };
       if (isToolAllowed(name, entry, policy)) {
         registered.push(name);

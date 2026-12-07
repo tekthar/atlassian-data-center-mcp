@@ -86,6 +86,19 @@ describe('WorkflowAdmin', () => {
     expect(calls).toEqual([]);
   });
 
+  it('refuses rules that run scripts before opening any page, unless scripted rules are allowed', async () => {
+    const { session, calls } = fakeSession();
+    const admin = new WorkflowAdmin(session);
+    await expect(admin.addRule('condition', ref, 'com.innovalog.jmwe.jira-misc-workflow-extensions:groovy-condition')).rejects.toThrow('runs a script');
+    await expect(admin.addRule('condition', ref, 'system:permission-condition', { expression: 'issue.get("x") == 1' })).rejects.toThrow('"expression" setting holds code');
+    await expect(admin.addRule('condition', ref, 'system:permission-condition', { scriptFile: 'checks/assignee.groovy' })).resolves.toMatchObject({ done: true });
+    expect(calls.some((call) => call.path.includes('groovy'))).toBe(false);
+
+    const allowed = fakeSession();
+    await expect(new WorkflowAdmin(allowed.session, { allowScriptedRules: true }).addRule('condition', ref, 'system:permission-condition', { expression: 'issue.get("x") == 1' }))
+      .resolves.toMatchObject({ done: true });
+  });
+
   it('reports a transition the workflow doesn\'t have', async () => {
     const { session } = fakeSession();
     await expect(new WorkflowAdmin(session).ruleTypes('condition', { workflowName: 'Test', transitionId: 99 })).rejects.toThrow('has no transition 99');

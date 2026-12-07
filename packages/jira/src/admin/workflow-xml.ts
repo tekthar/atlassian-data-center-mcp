@@ -155,6 +155,19 @@ function scriptReason(element: XmlElement): string | undefined {
   return code ? `its "${code.attributes.name}" argument holds code` : undefined;
 }
 
+const SCRIPT_MODULE = /groovy|script|jython|beanshell|nashorn|javascript/i;
+
+/**
+ * Why adding this rule would run code, or undefined: a type whose module is a script type (such as JMWE's
+ * "Build-your-own" Groovy types or ScriptRunner's script types), or a setting named like a script that holds code.
+ */
+export function scriptedRuleReason(type: string, params: Record<string, string> = {}): string | undefined {
+  const module = type.slice(type.lastIndexOf(':') + 1);
+  if (SCRIPT_MODULE.test(module)) return `the type ${type} runs a script`;
+  const code = Object.entries(params).find(([name, value]) => SCRIPT_ARG.test(name) && CODE_LIKE.test(value.trim()));
+  return code ? `its "${code[0]}" setting holds code` : undefined;
+}
+
 function walk(element: XmlElement, visit: (item: XmlElement) => void): void {
   visit(element);
   element.children.forEach((item) => walk(item, visit));

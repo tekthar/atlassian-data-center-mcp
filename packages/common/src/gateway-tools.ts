@@ -48,6 +48,12 @@ function gapHint(gateway: ToolGateway, { prefix, product, gapTool, gapToolListed
   return ` If no ${product} tool can do the task, ${how}: it drafts a GitHub issue asking for the tool, as a link for the user to review and submit.`;
 }
 
+/** How tools marked elevated behave, when the gateway holds any. */
+function elevatedHint(gateway: ToolGateway, { product }: GatewayToolsOptions): string {
+  if (!gateway.operations().some((operation) => operation.elevated)) return '';
+  return ` Tools marked "elevated" need ${product} administrator access: run one and it asks the person to approve a short session in their own browser first, then carries on; you never handle their password.`;
+}
+
 function registerSearchTool(server: McpServer, gateway: ToolGateway, options: GatewayToolsOptions): void {
   const { prefix, product } = options;
   const overview = toolsetOverview(gateway.operations(), options);
@@ -55,7 +61,7 @@ function registerSearchTool(server: McpServer, gateway: ToolGateway, options: Ga
   server.registerTool(
     `${prefix}_searchTools`,
     {
-      description: `Find more ${product} tools that are not listed directly. Returns each match with its description and inputSchema; run it with ${prefix}_runReadTool (access "read") or ${prefix}_runWriteTool (access "write").${options.codeTool ? ` Read tools can also be called from ${options.codeTool}.` : ''}${gap} Toolsets available this way:\n${overview}`,
+      description: `Find more ${product} tools that are not listed directly. Returns each match with its description and inputSchema; run it with ${prefix}_runReadTool (access "read") or ${prefix}_runWriteTool (access "write").${options.codeTool ? ` Read tools can also be called from ${options.codeTool}, apart from elevated ones.` : ''}${elevatedHint(gateway, options)}${gap} Toolsets available this way:\n${overview}`,
       inputSchema: searchSchema,
       annotations: { readOnlyHint: true },
     },

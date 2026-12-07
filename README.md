@@ -400,7 +400,7 @@ describes them. Coming next:
 - more apps, one at a time, chosen from the Marketplace's most popular Data Center apps;
   [Supported apps](docs/supported-apps.md#roadmap) records each choice and why
 - running the app tools against live instances of each app, to move them out of beta
-- Jira administration tools
+- more Jira administration: editing active workflows through their drafts, and more of Jira's admin pages
 
 ## Have a question? Want to help?
 
