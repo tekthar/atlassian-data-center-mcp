@@ -30,7 +30,7 @@ export const workflowSchemas = {
   getProjectWorkflowScheme: { projectKey: projectKey.describe("Key of the project (e.g. 'SUP')") },
   getWorkflow: {
     workflowName: z.string().min(1).describe('Exact name of the workflow, as jira_getProjectWorkflowScheme lists it; names are case-sensitive'),
-    draft: z.boolean().optional().describe('Read the unpublished draft of an active workflow instead of the published one (default false)'),
+    draft: z.boolean().optional().describe('Read the unpublished draft of an active workflow instead of the published one, when it has one (default false)'),
   },
 };
 

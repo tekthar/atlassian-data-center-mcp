@@ -19,7 +19,7 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 * **jira:** a `jira_workflows` toolset, reached through the tool search, for writing up how a project's workflows run ([#147](https://github.com/tekthar/atlassian-data-center-mcp/issues/147)):
   * `jira_getStatuses` lists every status with its category, or a project's statuses and which ones each issue type uses;
   * `jira_getProjectWorkflowScheme` names the workflow each of a project's issue types uses. Jira serves the scheme to the project's administrators and to Jira administrators; anyone else gets the statuses each issue type uses, with a note saying why;
-  * `jira_getWorkflow` reads a workflow's statuses with their categories, and each transition with its name, source statuses, target status and screen, marking initial, global and looped transitions. It uses the workflow designer's own REST API, which Atlassian doesn't document; the route and its response were read from Jira Software 11.3.13.
+  * `jira_getWorkflow` reads a workflow's statuses with their categories, and each transition with its name, source statuses, target status and screen, marking initial, global and looped transitions. With `draft`, it reads an active workflow's draft when it has one, and never creates one. It uses the workflow designer's own REST API, which Atlassian doesn't document; the route and its response were read from Jira Software 11.3.13.
 
 * **jira:** `jira_getRequestTypeGroups` lists a service desk's portal groups, and `jira_getRequestTypes` now names the groups each request type is listed under, next to their ids ([#147](https://github.com/tekthar/atlassian-data-center-mcp/issues/147)).
 
@@ -42,6 +42,24 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
     `JIRA_ADMIN_ALLOW_SCRIPTED_RULES=true`. `jira_runCode` never calls an elevated tool.
 
   See [Administration](packages/jira/README.md#administration)
+  ([#148](https://github.com/tekthar/atlassian-data-center-mcp/issues/148)).
+
+* **jira:** a `jira_admin_workflow_designer` toolset changes a workflow's statuses and transitions with the token alone,
+  through the REST API behind Jira's workflow designer: no password and no session to approve. Its tools are shown
+  only to Jira administrators.
+  * `jira_addWorkflowStatus` adds an existing status or creates one; `jira_updateStatus` renames a status or changes
+    its description or category; `jira_removeWorkflowStatus` removes one once Jira's own check allows it.
+  * `jira_addWorkflowTransition`, `jira_updateWorkflowTransition` and `jira_deleteWorkflowTransition` add, change and
+    delete normal, global and looped transitions: their names, screens, the status they go to and the statuses they
+    leave from.
+  * An active workflow is changed in its draft, as in Jira's own editor, and `jira_publishWorkflowDraft` and
+    `jira_discardWorkflowDraft` publish or discard it. Publishing stops at a critical problem unless told otherwise,
+    and keeps no copy of the version it replaces.
+  * Each change is read back from the workflow before the tool answers, with the problems the diagram editor would
+    show. Removing, deleting, publishing and discarding are destructive, so they need `TOOLSETS`.
+
+  The routes were read from Jira Software 11.3.13. See
+  [Statuses, transitions and drafts](packages/jira/README.md#statuses-transitions-and-drafts)
   ([#148](https://github.com/tekthar/atlassian-data-center-mcp/issues/148)).
 
 * **jira:** Easy Agile TeamRhythm, read-only for now:

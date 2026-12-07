@@ -3,7 +3,7 @@
 **Connect Claude, Cursor and any other MCP client to your self-hosted Jira Data Center or Jira Server, signed in as you.**
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
-your personal access token, lists the everyday issue tools, and keeps 59 more one search away, plus the tools of
+your personal access token, lists the everyday issue tools, and keeps 63 more one search away, plus the tools of
 supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
@@ -139,6 +139,7 @@ the engine, only that run fails.
 | `jira_service_desk`: Jira Service Management desks, queues, request types and requests | off | `jira_getServiceDeskForProject`, `jira_getServiceDeskQueues`, `jira_getQueueIssues`, `jira_getRequestTypes`, `jira_getRequestTypeGroups`, `jira_getRequestTypeFields`, `jira_createCustomerRequest` |
 | `jira_admin`: a short administrator session a person approves with their password | gateway | `jira_requestAdminAccess`, `jira_getAdminAccess`, `jira_endAdminAccess` |
 | `jira_admin_workflows`: workflows and their conditions, validators and post functions; elevated, so each tool asks for an approved session | gateway | `jira_getWorkflowDefinition`, `jira_getWorkflowRuleTypes`, `jira_addWorkflowRule`, `jira_deleteWorkflowRule`, `jira_createWorkflow`, `jira_copyWorkflow`, `jira_updateWorkflow`, `jira_importWorkflowXml`, `jira_deleteWorkflow` (destructive) |
+| `jira_admin_workflow_designer`: a workflow's statuses and transitions, and an active workflow's draft, with your own token through Jira's workflow designer | gateway | `jira_addWorkflowStatus`, `jira_updateStatus`, `jira_removeWorkflowStatus` (destructive), `jira_addWorkflowTransition`, `jira_updateWorkflowTransition`, `jira_deleteWorkflowTransition` (destructive), `jira_publishWorkflowDraft` (destructive), `jira_discardWorkflowDraft` (destructive) |
 | `jira_service_desk_requests`: work Jira Service Management requests: search them, read SLAs, comment in public or internally, answer approvals, manage participants, take customer transitions, list organizations | off | `jira_searchCustomerRequests`, `jira_getRequestSlas`, `jira_getRequestComments`, `jira_addRequestComment`, `jira_getRequestApprovals`, `jira_answerApproval`, `jira_getRequestParticipants`, `jira_updateRequestParticipants`, `jira_getCustomerTransitions`, `jira_performCustomerTransition`, `jira_getOrganizations` |
 
 The tool search never offers a destructive tool. To use one, turn on its toolset with `TOOLSETS`.
@@ -158,8 +159,9 @@ for example `TOOLSETS=default,jira_service_desk,jira_service_desk_requests`.
   with a note saying why.
 - `jira_getWorkflow` reads a workflow from the workflow designer behind Jira's diagram editor: its statuses with their
   categories, and each transition with its id, name, source statuses, target status and screen. Initial, global
-  ("from any status") and looped transitions are marked as such. Jira shows a workflow to Jira administrators, and to
-  the administrators of a project that uses it (or users with the View Read-Only Workflow permission there).
+  ("from any status") and looped transitions are marked as such. With `draft`, it reads an active workflow's draft
+  when it has one. Jira shows a workflow to Jira administrators, and to the administrators of a project that uses it
+  (or users with the View Read-Only Workflow permission there).
 
 The workflow designer and the project settings route that `jira_getProjectWorkflowScheme` falls back to are Jira's own
 internal REST APIs, which Atlassian doesn't document. Their routes and responses were read from the plugins bundled with
@@ -184,7 +186,8 @@ email addresses and the token in what the agent writes. Read the issue before yo
 Some of Jira's administration has no REST API that a token may use: workflow conditions, validators and post
 functions, creating, copying and importing workflows. These are Jira's admin pages, and Jira asks for the
 administrator's password again before opening them ("Administrator Access"). A token can't answer that, so these
-tools are **elevated**: each one asks a person to approve a short session before it does anything.
+tools are **elevated**: each one asks a person to approve a short session before it does anything. A workflow's
+statuses and transitions need no session: see [Statuses, transitions and drafts](#statuses-transitions-and-drafts).
 
 The elevated tools are in the tool search, marked `"elevated": true`, and only Jira administrators see them.
 `jira_deleteWorkflow` deletes, so like every delete tool it needs `TOOLSETS`. `jira_runCode` never calls an elevated
@@ -214,8 +217,9 @@ With `JIRA_ADMIN_ACCESS_OPEN_BROWSER=false` the server doesn't open the page its
 | Rule types that run a script (ScriptRunner's, JMWE's Groovy types and the like), settings that hold code, and workflow XML whose rules run inline code are refused before anything is sent, unless `JIRA_ADMIN_ALLOW_SCRIPTED_RULES=true` | A script runs on the Jira server and can change anything there |
 | The link expires after 10 minutes, the page refuses posts from any other site, and a second wrong password ends the request | |
 
-What the tools do, all on inactive workflows. Jira edits an active workflow through a draft, which these tools don't
-do yet: copy the workflow, change the copy, and switch the scheme to it.
+What the tools do, all on inactive workflows. To change the rules of an active workflow, copy the workflow, change the
+copy, and switch the scheme to it. Its statuses and transitions can be changed in place, through its draft, with
+[`jira_admin_workflow_designer`](#statuses-transitions-and-drafts).
 
 | Tool | Does |
 |---|---|
@@ -227,15 +231,49 @@ do yet: copy the workflow, change the copy, and switch the scheme to it.
 | `jira_importWorkflowXml` | Creates a workflow from OSWorkflow XML. Jira allows it only for system administrators |
 | `jira_deleteWorkflow` | Deletes an inactive workflow that no scheme uses (destructive) |
 
-Statuses and transitions themselves are drawn in Jira's workflow designer, whose REST API a token can use. They can
-also be written into the XML for `jira_importWorkflowXml`. Every change is read back from the workflow's XML before
-the tool answers.
+Statuses and transitions themselves are changed with `jira_admin_workflow_designer`, or written into the XML for
+`jira_importWorkflowXml`. Every change is read back from the workflow's XML before the tool answers.
 
 Limits:
 - The server must run on the computer of the person who approves, since the link is on `127.0.0.1`.
 - Jira must sign in with a password: two-step verification and single sign-on are not supported yet.
 - After several failed sign-ins, Jira asks for a captcha; sign in once in a browser to clear it.
 - Tested on Jira Data Center 10.3.18.
+
+### Statuses, transitions and drafts
+
+`jira_admin_workflow_designer` changes a workflow's statuses and transitions through the REST API behind Jira's
+workflow designer, the diagram editor. It needs only your token: no password and no session to approve. Only Jira
+administrators see its tools. The tool search offers the four that add or change; the four destructive ones need
+`TOOLSETS=default,jira_admin_workflow_designer`.
+
+| Tool | Does |
+|---|---|
+| `jira_addWorkflowStatus` | Adds an existing status, by id or name, or creates one in a category and adds it; with `globalTransition`, every status can move to it |
+| `jira_updateStatus` | Renames a status or changes its description or category. Statuses are shared, so this changes it in every workflow |
+| `jira_removeWorkflowStatus` | Removes a status and its transitions, once Jira's own check allows it: no issues in it, and not the status issues start in (destructive) |
+| `jira_addWorkflowTransition` | Adds a normal, global or looped transition, with a screen if given, and answers its id |
+| `jira_updateWorkflowTransition` | Changes a transition's name, description or screen; for a normal one also the status it goes to and the statuses it leaves from |
+| `jira_deleteWorkflowTransition` | Deletes a transition, or takes a shared one off one of the statuses it leaves from (destructive) |
+| `jira_publishWorkflowDraft` | Publishes an active workflow's draft to every project that uses it. Jira keeps no copy of the version it replaces (destructive) |
+| `jira_discardWorkflowDraft` | Throws an active workflow's draft away (destructive) |
+
+As in Jira's own editor, an active workflow is changed in its draft. Jira creates the draft on the first change, and
+projects keep the published workflow until `jira_publishWorkflowDraft`. `jira_getWorkflow` with `draft` reads it. An
+inactive workflow is changed directly. Jira's own "jira" workflow can't be changed.
+
+Each tool reads the workflow back to check that the change is there, and answers with the problems the diagram editor
+would show, such as a status no transition leads to. `jira_publishWorkflowDraft` publishes nothing while the draft has
+a critical problem, unless `ignoreProblems` is set. To keep the published version, copy it first with
+`jira_copyWorkflow`.
+
+Which toolset to use:
+- Statuses, transitions, their screens, and drafts: `jira_admin_workflow_designer`, with your token.
+- Conditions, validators and post functions, and creating, copying, renaming, importing or deleting workflows:
+  `jira_admin_workflows`, elevated.
+
+Atlassian doesn't document the workflow designer's REST API. Its routes were read from the plugin bundled with Jira
+Software 11.3.13, so a later Jira release could change them. These tools haven't run against a live Jira yet.
 
 ## Jira apps
 
