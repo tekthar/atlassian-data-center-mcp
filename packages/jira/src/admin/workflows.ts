@@ -86,7 +86,7 @@ export class WorkflowAdmin {
     const chosen = await this.session.call('POST', pathOf(form.action), { form: { ...form.values, type } });
     const settings = await this.settingsForm(chosen, pages.params);
     if (settings) {
-      if (!params) return { added: false, needsSettings: true, type, fields: settings.fields, next: 'Nothing was added. Call again with params naming each field.' };
+      if (!params) return { done: false, needsSettings: true, type, fields: settings.fields, next: 'Nothing was added. Call again with params naming each field.' };
       const submitted = await this.session.call('POST', pathOf(settings.action), { form: { ...settings.values, ...params } });
       if (submitted.status !== 302) throw refused(submitted, `Jira refused the ${kind} settings`);
     } else if (chosen.status !== 302) throw refused(chosen, `Jira didn't add the ${kind}`);

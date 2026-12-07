@@ -65,8 +65,10 @@ function readBody(request: http.IncomingMessage): Promise<string> {
   });
 }
 
+// `Connection: close`: the page answers a handful of requests, so no socket outlives its reply once the link closes.
 function send(response: http.ServerResponse, status: number, html: string): void {
   response.writeHead(status, {
+    Connection: 'close',
     'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin',
     'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
   });

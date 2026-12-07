@@ -58,7 +58,7 @@ describe('WorkflowAdmin', () => {
     const { session, calls } = fakeSession();
     const admin = new WorkflowAdmin(session);
     const first = await admin.addRule('condition', ref, 'system:permission-condition');
-    expect(first).toMatchObject({ added: false, needsSettings: true, fields: [{ name: 'permission', label: 'Permission', options: [{ value: '10', label: 'Browse' }, { value: '11', label: 'Edit' }] }] });
+    expect(first).toMatchObject({ done: false, needsSettings: true, fields: [{ name: 'permission', label: 'Permission', options: [{ value: '10', label: 'Browse' }, { value: '11', label: 'Edit' }] }] });
     expect(calls.some((call) => call.path.endsWith('ConditionParams.jspa'))).toBe(false);
 
     const second = await admin.addRule('condition', ref, 'system:permission-condition', { permission: '11' });
