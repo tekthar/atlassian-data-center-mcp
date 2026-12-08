@@ -7,10 +7,11 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 
 **Files with your OK, and workflow administration.** Attaching files works with no settings: each server keeps a
 **Jira files** or **Confluence files** folder in your Documents folder, and the agent can ask for a file anywhere on
-your computer. The server asks you itself before it reads one, in the chat or on a page in your browser. Workflows can
-now be changed too: statuses and transitions with your token alone, and conditions, validators, post functions and
-whole workflows in a short session you approve with your Jira password on a page on your own computer. A tool that's
-switched off now says so, with the steps to turn it on.
+your computer. The server asks you itself before it reads one, in the chat or on a page in your browser, and you can
+tell it to stop asking until you restart, or for good. Workflows can now be changed too: statuses and transitions with
+your token alone, and conditions, validators, post functions and whole workflows in a short session you approve with
+your Jira password on a page on your own computer. A tool that's switched off now says so, with the steps to turn it
+on.
 
 **Upgrading:** each server now keeps its settings in `~/.mcp-<product>-dc/settings.env` and its token under the
 keychain service `mcp-<product>-dc`. It copies both from `~/.atlassian-dc-mcp` and the `atlassian-dc-mcp` service the
