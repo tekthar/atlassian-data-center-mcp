@@ -1,4 +1,5 @@
 import { listScreens } from '../tools/screen-operations.js';
+import { textOf } from './html.js';
 import { listRows, NamedAdmin, nameAndDescription, type NamedItem, type NamedKind } from './named-pages.js';
 import { idIn, optionValue, tableRows, type AdminPages, type TableRow } from './pages.js';
 
@@ -23,7 +24,7 @@ export interface ItemStep {
 
 /** The names of the links in a list cell, such as the schemes or projects that use an item. */
 export const linkNames = (row: TableRow, cell: number): string[] =>
-  [...(row.html[cell] ?? '').matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].map((match) => match[1].replace(/<[^>]+>/g, '').trim()).filter(Boolean);
+  [...(row.html[cell] ?? '').matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].map((match) => textOf(match[1])).filter(Boolean);
 
 async function allScreens(): Promise<NamedItem[]> {
   const items: NamedItem[] = [];

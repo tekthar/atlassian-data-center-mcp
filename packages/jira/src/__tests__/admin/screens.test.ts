@@ -64,6 +64,11 @@ describe('linkNames', () => {
     expect(linkNames(row, 0)).toEqual([]);
     expect(linkNames(row, 7)).toEqual([]);
   });
+
+  it('decodes entities and drops nested markup and scripts, giving plain text', () => {
+    const row = { tag: '<tr>', cells: [], links: [], html: ['<a href="x"><b>R&amp;D</b>\n  scheme</a><a href="y"><script>alert(1)</script>Ops</a>'] };
+    expect(linkNames(row, 0)).toEqual(['R&D scheme', 'Ops']);
+  });
 });
 
 describe('planItems', () => {
