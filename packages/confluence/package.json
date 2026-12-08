@@ -1,6 +1,6 @@
 {
   "name": "mcp-confluence-dc",
-  "version": "0.50.0",
+  "version": "0.51.0",
   "description": "MCP server for Confluence Data Center and Confluence Server: search, read, create and update pages, with page trees, history, labels, comments and attachments. Works with the draw.io and Gliffy diagram apps. Not affiliated with Atlassian.",
   "keywords": [
     "mcp",

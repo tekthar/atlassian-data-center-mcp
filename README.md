@@ -417,16 +417,17 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 
 ## Status and roadmap
 
-This is **0.50**: files you attach with your OK, workflow administration, and tools for 34 apps in the Jira server,
-plus draw.io and Gliffy in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
+This is **0.51**: users with their last sign-in, screens, field configurations, statuses and project schemes, on top of
+0.50's files you attach with your OK and workflow administration, and tools for 34 apps in the Jira server, plus draw.io
+and Gliffy in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
 running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
 
 - more apps, one at a time, chosen from the Marketplace's most popular Data Center apps;
   [Supported apps](docs/supported-apps.md#roadmap) records each choice and why
 - running the app tools against live instances of each app, to move them out of beta
-- more Jira administration: conditions, validators and post functions on an active workflow's draft, adding,
-  renaming, ordering and disabling single custom field options, and more of Jira's admin pages
+- more Jira administration: creating and editing workflow schemes, moving a project with issues to another workflow
+  scheme, replacing a workflow in place from its XML, and more of Jira's admin pages
 
 ## Have a question? Want to help?
 

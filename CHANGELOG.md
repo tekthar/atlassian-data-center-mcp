@@ -3,7 +3,7 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## Unreleased
+## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-08)
 
 **Users with their last sign-in, and the rest of Jira's issue configuration.** `jira_listUsers` answers "who are our
 active users, and when did they last log in?" with your own token. Screens, screen schemes, issue type screen schemes,
