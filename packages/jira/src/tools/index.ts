@@ -2,6 +2,7 @@ import { mergeToolCatalogs, type PolicyRegistrar, type ToolCatalog } from '@mcp-
 import type { JiraToolContext } from './context.js';
 import { AGILE_CATALOG, registerAgileTools } from './agile.js';
 import { ANALYTICS_CATALOG, registerAnalyticsTools } from './analytics.js';
+import { FIELD_ADMIN_CATALOG, registerFieldAdminTools } from './field-admin.js';
 import { FIELDS_PROJECTS_CATALOG, registerFieldsProjectsTools } from './fields-projects.js';
 import { ISSUE_MANAGEMENT_CATALOG, registerIssueManagementTools } from './issue-management.js';
 import { SERVICE_DESK_CATALOG, registerServiceDeskTools } from './service-desk.js';
@@ -23,6 +24,7 @@ const MODULES: JiraToolModule[] = [
   { catalog: FIELDS_PROJECTS_CATALOG, register: registerFieldsProjectsTools },
   { catalog: WORKFLOWS_CATALOG, register: registerWorkflowsTools },
   { catalog: WORKFLOW_EDITOR_CATALOG, register: registerWorkflowEditorTools },
+  { catalog: FIELD_ADMIN_CATALOG, register: registerFieldAdminTools },
   { catalog: AGILE_CATALOG, register: registerAgileTools },
   { catalog: WORKLOG_LINKS_CATALOG, register: registerWorklogLinksTools },
   { catalog: SERVICE_DESK_CATALOG, register: registerServiceDeskTools },

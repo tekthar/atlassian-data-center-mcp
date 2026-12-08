@@ -3411,4 +3411,9 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Write, with the token: a workflow's statuses and transitions, and publishing or discarding an active
        workflow's draft, in `jira_admin_workflow_designer`. The workflow designer's routes were read from Jira Software
        11.3.13
+     - [x] Read and write, with the token: a field configuration's required and hidden fields, a custom field's
+       contexts and options, and replacing a context's options, in `jira_admin_fields`. The routes were read from Jira
+       Software 11.3.13
      - [ ] Write: conditions, validators and post functions on an active workflow's draft
+     - [ ] Write: add, rename, reorder, disable and enable single custom field options. Jira does this only on its
+       admin page, which the token can't reach

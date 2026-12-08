@@ -1,40 +1,20 @@
 import { createRecordingRegistrar } from '@mcp-dc/common';
-import { request } from '../../jira-client/core/request.js';
 import { registerWorkflowEditorTools } from '../../tools/workflow-editor.js';
+import { requests, routeRequests as routeAll } from './request-routes.js';
 
 /*
- * Shared by the workflow designer tool tests, which mock request.js themselves. Requests are routed by method and URL;
- * a route answered with inTurn(...) gives its answers one call at a time, so a workflow can be read before and after a
- * change, and keeps giving the last one.
+ * Shared by the workflow designer tool tests, which mock request.js themselves; request-routes.ts answers the requests.
  */
 
-export interface RequestOptions {
-  method: string;
-  url: string;
-  query?: Record<string, unknown>;
-  body?: unknown;
-  mediaType?: string;
-  headers?: Record<string, string>;
-}
+export { apiError, inTurn, type RequestOptions } from './request-routes.js';
 
 export const WORKFLOW = 'SUP: Incident workflow';
 export const DESIGNER = '/workflowDesigner/latest/workflows';
 export const STATUSES = 'GET /api/2/status';
 const CATEGORIES = 'GET /api/2/statuscategory';
 
-const mockedRequest = request as jest.Mock;
-
-class InTurn {
-  constructor(readonly answers: unknown[]) {}
-}
-
-export const inTurn = (...answers: unknown[]) => new InTurn(answers);
-
 /** The route key of a designer request, e.g. at('POST', '/statuses'). */
 export const at = (method: string, path = '') => `${method} ${DESIGNER}${path}`;
-
-export const apiError = (status: number, statusText: string, body: unknown = {}) =>
-  Object.assign(new Error(statusText), { status, statusText, body });
 
 const categories = [
   { id: 2, key: 'new', name: 'To Do' },
@@ -42,27 +22,12 @@ const categories = [
   { id: 3, key: 'done', name: 'Done' },
 ];
 
-function answerFor(routes: Record<string, unknown>, counts: Map<string, number>, key: string): unknown {
-  if (!(key in routes)) throw new Error(`Unexpected request: ${key}`);
-  const answer = routes[key];
-  if (!(answer instanceof InTurn)) return answer;
-  const index = counts.get(key) ?? 0;
-  counts.set(key, index + 1);
-  return answer.answers[Math.min(index, answer.answers.length - 1)];
-}
-
 /** Answers each request by its method and URL; status categories and a validation without problems by default. */
 export function routeRequests(routes: Record<string, unknown>): void {
-  const all = { [CATEGORIES]: categories, [at('POST', '/validation')]: { nodeProblems: {}, edgeProblems: {} }, ...routes };
-  const counts = new Map<string, number>();
-  mockedRequest.mockImplementation(async (_config: unknown, options: RequestOptions) => {
-    const answer = answerFor(all, counts, `${options.method} ${options.url}`);
-    if (answer instanceof Error) throw answer;
-    return answer;
-  });
+  routeAll({ [CATEGORIES]: categories, [at('POST', '/validation')]: { nodeProblems: {}, edgeProblems: {} }, ...routes });
 }
 
-const calls = () => mockedRequest.mock.calls.map(([, options]) => options as RequestOptions);
+const calls = requests;
 
 /** The changes sent to the designer, in order: every request but reads and validation. */
 export const sent = () => calls().filter((options) => options.method !== 'GET' && !options.url.endsWith('/validation'))
