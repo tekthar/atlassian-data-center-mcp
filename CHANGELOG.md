@@ -90,6 +90,23 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   [Statuses, transitions and drafts](packages/jira/README.md#statuses-transitions-and-drafts)
   ([#148](https://github.com/tekthar/atlassian-data-center-mcp/issues/148)).
 
+* **jira:** a `jira_admin_fields` toolset administers field configurations and custom field options with the token
+  alone, through the REST API behind Jira's own admin pages. Its changes are shown only to Jira administrators.
+  * `jira_getFieldConfiguration` reads a field configuration's fields a page at a time, which are required or hidden
+    and whether Jira lets that change, with the projects that use it. `-1` is the default configuration.
+  * `jira_updateFieldConfigurationItem` makes a field required or optional, or hides or shows it. Fields Jira always
+    needs, fields an app locks, and a field both required and hidden are refused before anything is sent.
+  * `jira_getCustomFieldContexts` lists a custom field's contexts, with the projects and issue types each applies to;
+    `jira_getCustomFieldOptions` reads a context's options in order, disabled ones included.
+  * `jira_replaceCustomFieldOptions` replaces every option of a context, which is the only option change Jira's REST
+    API offers. Jira gives every option a new id, so issues lose the values they held: the tool counts those issues
+    and refuses while there are any, unless `issuesMayLoseValues` is set. It's destructive, so it needs `TOOLSETS`.
+  * Each change is read back before the tool answers.
+
+  The routes were read from Jira Software 11.3.13. See
+  [Fields and options](packages/jira/README.md#fields-and-options)
+  ([#148](https://github.com/tekthar/atlassian-data-center-mcp/issues/148)).
+
 * **jira:** Easy Agile TeamRhythm, read-only for now:
   * `teamrhythm_getActionItems` finds the action items a board's retrospectives raised, open, complete or all, with their assignees and linked Jira issues;
   * `teamrhythm_getRetros` lists a board's retrospectives, newest first;

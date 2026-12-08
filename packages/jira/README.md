@@ -3,7 +3,7 @@
 **Connect Claude, Cursor and any other MCP client to your self-hosted Jira Data Center or Jira Server, signed in as you.**
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
-your personal access token, lists the everyday issue tools, and keeps 63 more one search away, plus the tools of
+your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
 supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
@@ -180,6 +180,7 @@ sending it is your call.
 | `jira_admin`: a short administrator session a person approves with their password | gateway | `jira_requestAdminAccess`, `jira_getAdminAccess`, `jira_endAdminAccess` |
 | `jira_admin_workflows`: workflows and their conditions, validators and post functions; elevated, so each tool asks for an approved session | gateway | `jira_getWorkflowDefinition`, `jira_getWorkflowRuleTypes`, `jira_addWorkflowRule`, `jira_deleteWorkflowRule`, `jira_createWorkflow`, `jira_copyWorkflow`, `jira_updateWorkflow`, `jira_importWorkflowXml`, `jira_deleteWorkflow` (destructive) |
 | `jira_admin_workflow_designer`: a workflow's statuses and transitions, and an active workflow's draft, with your own token through Jira's workflow designer | gateway | `jira_addWorkflowStatus`, `jira_updateStatus`, `jira_removeWorkflowStatus` (destructive), `jira_addWorkflowTransition`, `jira_updateWorkflowTransition`, `jira_deleteWorkflowTransition` (destructive), `jira_publishWorkflowDraft` (destructive), `jira_discardWorkflowDraft` (destructive) |
+| `jira_admin_fields`: field configurations, and custom field contexts and options, with your own token | gateway | `jira_getFieldConfiguration`, `jira_updateFieldConfigurationItem`, `jira_getCustomFieldContexts`, `jira_getCustomFieldOptions`, `jira_replaceCustomFieldOptions` (destructive) |
 | `jira_service_desk_requests`: work Jira Service Management requests: search them, read SLAs, comment in public or internally, answer approvals, manage participants, take customer transitions, list organizations | off | `jira_searchCustomerRequests`, `jira_getRequestSlas`, `jira_getRequestComments`, `jira_addRequestComment`, `jira_getRequestApprovals`, `jira_answerApproval`, `jira_getRequestParticipants`, `jira_updateRequestParticipants`, `jira_getCustomerTransitions`, `jira_performCustomerTransition`, `jira_getOrganizations` |
 
 The tool search never offers a destructive tool. To use one, turn on its toolset with `TOOLSETS`.
@@ -228,6 +229,7 @@ functions, creating, copying and importing workflows. These are Jira's admin pag
 administrator's password again before opening them ("Administrator Access"). A token can't answer that, so these
 tools are **elevated**: each one asks a person to approve a short session before it does anything. A workflow's
 statuses and transitions need no session: see [Statuses, transitions and drafts](#statuses-transitions-and-drafts).
+Neither do field configurations and custom field options: see [Fields and options](#fields-and-options).
 
 The elevated tools are in the tool search, marked `"elevated": true`, and only Jira administrators see them.
 `jira_deleteWorkflow` deletes, so like every delete tool it needs `TOOLSETS`. `jira_runCode` never calls an elevated
@@ -314,6 +316,38 @@ Which toolset to use:
 
 Atlassian doesn't document the workflow designer's REST API. Its routes were read from the plugin bundled with Jira
 Software 11.3.13, so a later Jira release could change them. These tools haven't run against a live Jira yet.
+
+### Fields and options
+
+`jira_admin_fields` changes which fields a field configuration requires or hides, and sets a custom field's options,
+with your token. Jira answers all of these only for Jira administrators. The tool search offers all but
+`jira_replaceCustomFieldOptions`, which needs `TOOLSETS=default,jira_admin_fields`.
+
+| Tool | Does |
+|---|---|
+| `jira_getFieldConfiguration` | A field configuration's fields, a page at a time: required or hidden, whether Jira lets either change, the renderer and the screens that show it, and the projects that use the configuration |
+| `jira_updateFieldConfigurationItem` | Makes a field required or optional, or hides or shows it, for every project and issue type that uses the configuration |
+| `jira_getCustomFieldContexts` | A custom field's contexts: the projects and issue types each applies to, and its default value |
+| `jira_getCustomFieldOptions` | A context's options in order, with their ids and which are disabled |
+| `jira_replaceCustomFieldOptions` | Replaces every option of a context with the list given (destructive) |
+
+`-1` is the default field configuration. Jira has no REST route that names a project's field configuration, so the id
+of another one is in the address of its page under Jira administration > Issues > Field configurations.
+`jira_getFieldConfiguration` lists the projects that use it. Jira won't hide or make optional the fields it always
+needs, such as Summary, or change a field an app locks. The tool says so before sending anything. Hiding a required
+field takes `required: false` as well, and making a hidden field required takes `hidden: false`.
+
+Jira's REST API can't add, rename, disable or reorder one option at a time. Its only change replaces the whole list:
+Jira deletes the context's options and creates the list again, with new ids. Issues keep the ids of the options they
+held, so they lose those values, and disabled options come back enabled. `jira_replaceCustomFieldOptions` therefore
+counts the issues that hold a value of the field, in any context, and refuses while there are any, unless
+`issuesMayLoseValues` is set. It always refuses a cascading select's child options, which it can't set. It suits a
+new field, or one no issue uses yet. To change the options of a field in use, use Jira's own options page.
+
+Each change is read back before the tool answers. The field configuration and context routes are Jira's internal REST
+APIs, and the options change comes from Jira's project configuration plugin. Atlassian doesn't document them. They
+were read from the plugins bundled with Jira Software 11.3.13, so a later Jira release could change them. These tools
+haven't run against a live Jira yet.
 
 ## Jira apps
 

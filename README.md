@@ -27,7 +27,7 @@ npx -y mcp-jira-dc setup                    # ← saves your Jira address and to
 claude mcp add jira -- npx -y mcp-jira-dc   # ← connects Claude Code
 ```
 
-Claude now sees 14 Jira tools: the everyday ones for issues, comments and transitions, plus a search that reaches 63
+Claude now sees 14 Jira tools: the everyday ones for issues, comments and transitions, plus a search that reaches 67
 more when it needs them, and a sandbox where it can combine many reads into one answer.
 
 > A community project. Not affiliated with or endorsed by Atlassian. Jira, Confluence and Bitbucket are trademarks of
@@ -43,7 +43,7 @@ more when it needs them, and a sandbox where it can combine many reads into one 
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's hosted MCP server doesn't cover.
 - **A small tool list, with nothing out of reach**: every listed tool costs tokens in every request, so the everyday
-  tools are listed and the rest wait behind a search. The agent sees 14 Jira tools instead of 100, and can still use all
+  tools are listed and the rest wait behind a search. The agent sees 14 Jira tools instead of 105, and can still use all
   of them.
 - **Answers, not pages of JSON**: for a question that takes many calls, the agent writes a short script that makes the
   calls in a sandbox and returns only the answer. One example below returns 226 characters instead of 1,215.
@@ -80,7 +80,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow administration. 100 tools in 24 toolsets, plus 258 tools for 34 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow and field administration. 105 tools in 25 toolsets, plus 258 tools for 34 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 26 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -407,7 +407,7 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 
 | Guide | What it covers |
 |---|---|
-| [Jira server](packages/jira/README.md) | Settings, the 24 toolsets, the permission filter, attachments, deleting versions, administration |
+| [Jira server](packages/jira/README.md) | Settings, the 25 toolsets, the permission filter, attachments, deleting versions, administration |
 | [Confluence server](packages/confluence/README.md) | Settings, the 11 toolsets, attachments |
 | [Bitbucket server](packages/bitbucket/README.md) | Settings, the tools, allowing merges for named repositories |
 | [Supported apps](docs/supported-apps.md) | The apps with tools, the exact versions they were built from, and how they were checked |
@@ -425,8 +425,8 @@ describes them. Coming next:
 - more apps, one at a time, chosen from the Marketplace's most popular Data Center apps;
   [Supported apps](docs/supported-apps.md#roadmap) records each choice and why
 - running the app tools against live instances of each app, to move them out of beta
-- more Jira administration: conditions, validators and post functions on an active workflow's draft, and more of
-  Jira's admin pages
+- more Jira administration: conditions, validators and post functions on an active workflow's draft, adding,
+  renaming, ordering and disabling single custom field options, and more of Jira's admin pages
 
 ## Have a question? Want to help?
 
