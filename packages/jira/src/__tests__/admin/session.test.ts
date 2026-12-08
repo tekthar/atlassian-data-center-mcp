@@ -96,12 +96,16 @@ describe('AdminSession', () => {
     expect((await session.status()).state).toBe('ended');
   });
 
-  it('reaches only workflow admin pages', async () => {
+  it('reaches only the named workflow and issue configuration pages', async () => {
     const { session } = make();
     const { approvalUrl } = await session.request('Check the allowed admin pages');
     await approve(approvalUrl!, 'right');
-    await expect(session.call('GET', '/secure/admin/ViewApplicationProperties.jspa')).rejects.toThrow('Not an allowed admin page');
-    await expect(session.call('POST', '/rest/scriptrunner/latest/user/exec/')).rejects.toThrow('Not an allowed admin page');
+    expect((await session.call('GET', '/secure/admin/ViewStatuses.jspa')).status).toBe(200);
+    expect((await session.call('POST', '/secure/admin/EditCustomFieldOptions!add.jspa?fieldConfigId=1')).status).toBe(200);
+    for (const path of [
+      '/secure/admin/ViewApplicationProperties.jspa', '/secure/admin/user/UserBrowser.jspa', '/secure/admin/ViewStatusesX.jspa',
+      '/secure/project/EditProject.jspa?pid=1', '/secure/admin/../admin/workflows/ListWorkflows.jspa', '/rest/scriptrunner/latest/user/exec/',
+    ]) await expect(session.call('POST', path)).rejects.toThrow('Not an allowed admin page');
     await session.end('done');
   });
 

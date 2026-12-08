@@ -13,7 +13,7 @@ describe('gated', () => {
   it('runs the action at once in an active session', async () => {
     const { session, purposes } = sessionIn({ state: 'active' });
     await expect(gated(session, 'add a condition to "Test"', async () => ({ done: true }))()).resolves.toEqual({ done: true });
-    expect(purposes).toEqual(['Workflow administration, starting with: add a condition to "Test"']);
+    expect(purposes).toEqual(['Jira administration, starting with: add a condition to "Test"']);
   });
 
   it('runs nothing while the person hasn\'t approved, and says how to carry on', async () => {

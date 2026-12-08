@@ -58,6 +58,11 @@ settings allow. In scope:
   Always allow, or `<PRODUCT>_FILES_ASK=never`), reading a type that isn't on the
   allowed list, or reading a file other than the one the question named; and the question's page answering a request
   from another site.
+- **Administrator sessions**: an elevated Jira tool opening an admin page other than the ones the server names (for
+  example users and groups, apps, the script console or system settings); the password typed on the approval page
+  reaching the agent, logs or disk; a session for an account other than the token's; the approval page answering a
+  request from another site; or a delete tool removing an item that something still uses after the tool said it would
+  refuse.
 - **Credentials**: a token written to logs, error messages or tool results; sent to a host other than the configured
   one; or stored where other users of the machine can read it.
 - **Dependencies**: a vulnerability in a dependency that can be exploited through these servers.

@@ -12,17 +12,26 @@ const TYPE_PAGE = `<form action="AddWorkflowTransitionCondition.jspa" method="po
 <tr><td><input type="radio" name="type" id="p" value="system:permission-condition"></td><td><label for="p">Permission Condition</label></td><td>Users with a permission.</td></tr></table></form>`;
 const SETTINGS_PAGE = '<form action="AddWorkflowTransitionConditionParams.jspa" method="post"><input type="hidden" name="atl_token" value="t1"><input type="hidden" name="pluginModuleKey" value="system:permission-condition"><label for="perm">Permission</label><select id="perm" name="permission"><option value="10">Browse</option><option value="11">Edit</option></select></form>';
 
-/** A session whose Jira answers the admin pages from a script, and whose workflow gains a condition when one is added. */
-function fakeSession() {
+/**
+ * A session whose Jira answers the admin pages from a script, and whose workflow gains a condition when one is added.
+ * An active workflow is edited in its draft, which exists once Jira's edit link was opened.
+ */
+function fakeSession(options: { active?: boolean } = {}) {
   let xml = WORKFLOW_XML;
+  let hasDraft = false;
   const calls: { method: string; path: string; form?: Record<string, string> }[] = [];
   const addCondition = () => { xml = xml.replace('<conditions type="AND">', `<conditions type="AND">${ONLY_ASSIGNEE}`); };
-  const call = async (method: string, path: string, options: RequestOptions = {}): Promise<AdminResponse> => {
-    calls.push({ method, path, form: options.form });
+  const call = async (method: string, path: string, request: RequestOptions = {}): Promise<AdminResponse> => {
+    calls.push({ method, path, form: request.form });
+    if (path.includes('EditWorkflowDispatcher.jspa')) {
+      hasDraft = hasDraft || options.active === true;
+      return redirect(`ViewWorkflowSteps.jspa?workflowMode=${options.active ? 'draft' : 'live'}&workflowName=Test`);
+    }
+    if (path.includes('workflowMode=draft') && !hasDraft) return html('<title>Oops</title>', 404);
     if (path.includes('ViewWorkflowXml.jspa')) return { status: 200, contentType: 'text/xml', location: '', text: xml };
     if (path.includes('AddWorkflowTransitionCondition!default.jspa')) return html(TYPE_PAGE);
     if (path.endsWith('AddWorkflowTransitionCondition.jspa')) {
-      if (options.form?.type === 'system:onlyassignee-condition') { addCondition(); return redirect('/secure/admin/workflows/ViewWorkflowTransition.jspa?x'); }
+      if (request.form?.type === 'system:onlyassignee-condition') { addCondition(); return redirect('/secure/admin/workflows/ViewWorkflowTransition.jspa?x'); }
       return redirect('/secure/admin/workflows/AddWorkflowTransitionConditionParams!default.jspa?pluginModuleKey=system:permission-condition');
     }
     if (path.includes('AddWorkflowTransitionConditionParams!default.jspa')) return html(SETTINGS_PAGE);
@@ -97,6 +106,19 @@ describe('WorkflowAdmin', () => {
     const allowed = fakeSession();
     await expect(new WorkflowAdmin(allowed.session, { allowScriptedRules: true }).addRule('condition', ref, 'system:permission-condition', { expression: 'issue.get("x") == 1' }))
       .resolves.toMatchObject({ done: true });
+  });
+
+  it('changes an active workflow in its draft, which Jira\'s edit link creates, and reads the draft back', async () => {
+    const { session, calls } = fakeSession({ active: true });
+    const admin = new WorkflowAdmin(session);
+    expect(await admin.describe('Test', true)).toMatchObject({ draft: false, note: expect.stringContaining('no draft') });
+
+    const result = await admin.addRule('condition', ref, 'system:onlyassignee-condition');
+    expect(result).toMatchObject({ done: true, draft: true, next: expect.stringContaining('jira_publishWorkflowDraft') });
+    const afterDispatch = calls.slice(calls.findIndex((call) => call.path.includes('EditWorkflowDispatcher')) + 1);
+    expect(afterDispatch.filter((call) => call.path.includes('workflowMode=live'))).toEqual([]);
+    expect(calls.find((call) => call.method === 'POST')?.path).toContain('AddWorkflowTransitionCondition');
+    expect(await admin.describe('Test', true)).toMatchObject({ draft: true });
   });
 
   it('reports a transition the workflow doesn\'t have', async () => {
