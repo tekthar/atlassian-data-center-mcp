@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isGatewayTool, isToolAllowed, resolveToolPolicy } from '@mcp-dc/common';
+import { COMALA_CATALOG } from '../apps/comala/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { GLIFFY_CATALOG } from '../apps/gliffy/catalog.js';
 import { CONFLUENCE_CORE_CATALOG, CONFLUENCE_TOOL_CATALOG } from '../tool-catalog.js';
@@ -38,6 +39,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
   it.each([
     ['draw.io', DRAWIO_CATALOG, 'drawio_diagrams'],
     ['Gliffy', GLIFFY_CATALOG, 'gliffy_diagrams'],
+    ['Comala Document Management', COMALA_CATALOG, 'comala_workflows'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 

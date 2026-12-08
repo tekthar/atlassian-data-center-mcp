@@ -42,6 +42,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [AIO Tests](#aio-tests), test cases, cycles and runs | Jira | 4 | Beta, read-only |
 | [Easy Agile TeamRhythm](#easy-agile-teamrhythm), retrospectives and story maps | Jira | 16 | Beta, read-only |
 | [The Scheduler](#the-scheduler), recurring scheduled issues | Jira | 6 | Beta, read-only |
+| [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -2962,6 +2963,89 @@ installed, with one of them, and with `CONFLUENCE_APPS`.
 **Not covered yet:** creating and editing diagrams, which need an image Gliffy renders in the browser; drafts;
 comments on a diagram.
 
+## Comala Document Management
+
+Comala Document Management, by Appfire, Marketplace key `com.comalatech.workflow`. Teams put Confluence pages through
+review and approval workflows with it: a page moves through states such as Draft, In Review and Approved, approvers
+approve or reject it, tasks are assigned on it, readers are asked to confirm they read the approved version, and
+Comala records every action. Added on 2026-12-08; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Comala Document Management **10.2.0** for Data Center (Marketplace build 4005252, released 2026-12-07) |
+| Confluence | 10.0.1 to 10.2.23, as this build's Marketplace listing gives |
+| REST API used | `/rest/cw/1` and `/rest/cw/2`. Appfire documents the status route, the document activity routes and the CQL fields; the document report, read confirmation and space workflow routes are the ones Comala's own pages call |
+| Tools | 5, all read-only, in the toolset `comala_workflows` |
+| Detection | `GET /rest/cw/1/cql/hasWorkflow` at startup, the CQL helper behind `awphasworkflow`, which lists its one value to any signed-in user and changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`comala` for this one) |
+| Status | Beta, read-only: not yet run against a live Comala instance |
+
+**How the tools were built.** The plugin declares three REST modules: `adhocworkflows` version 1, and `cw` versions 1
+and 2. `javap` on the Jakarta resources in `com.comalatech.confluence.workflow.rest.resources`,
+`...workflow.cql`, `...workflow.restv2.resources`, `...readack.resources` and `...documentActivity.rest.resources`
+gave the routes, and on their model classes the fields. No servlet filter stands in front of `/rest/cw`, and each
+resource acts as the signed-in Confluence user, so a personal access token works. Appfire's REST API pages for Data
+Center agree with them on the status route (from Comala 7.5.0), the document activity routes with their filters and
+permissions, and the CQL fields. The tools use:
+
+| Tool | Request |
+|---|---|
+| `comala_searchDocuments` | `GET /rest/cw/2/report/search` with `cql`, `start` and `limit`. The CQL is built from the space and Comala's own fields `state`, `workflowname` and `approvalassignee`, with `awphasworkflow = "true"` when none of those three narrows it; any CQL given is ANDed on, with its `ORDER BY` kept last |
+| `comala_getDocumentStatus` | `GET /rest/cw/1/content/{pageId}/status?expand=state,states,approvals,actions,tasks` |
+| `comala_getDocumentActivity` | `POST /rest/cw/2/documentactivity/pages` with `filters.scope.pageIds`, or `.../spaces` with `filters.scope.spaceKeys`, and `fromDate`, `toDate`, `stateNames`, `sorting`, `offset` and `limit` |
+| `comala_getReadConfirmations` | `GET /rest/cw/2/readack/{pageId}?expand=true` |
+| `comala_getSpaceWorkflows` | `GET /rest/cw/2/space/{spaceKey}` |
+
+The answers:
+- **The document report** (`DocumentReport`) holds a page of `WorkflowsReportData` rows from Confluence's CQL search,
+  so it finds only pages the reader may see, with `totalSize`. Each row has the page, its workflow and state, when the
+  state began and who moved the page there, whether the state is final, its due date, its pending, approved and
+  rejected approvals and pending approvers, the last approved version and when, its tasks, and its read confirmation
+  counts. Comala writes the final flag as the string `"true"` or `"false"`; the tools make it a boolean.
+- **A page's status** (`ContentWorkflowResponse`) holds the workflow's name, the current state with its description,
+  due date and transitions, the published state, each approval with its minimum and every approver's vote and comment,
+  the tasks with their assignees and due dates, and the actions the reader may take now. The page's parameters come
+  with the action that edits them. With `states` it also lists the workflow's states and where each goes on approval,
+  rejection and Comala's other events. A page without a workflow answers 204, which the tool reports as no workflow.
+- **Document activity** (`DocumentActivityResult`) lists actions newest first unless asked otherwise, each with its
+  time, type and subtype (such as `approval` and `approved`), who did it, the page and version, and details with the
+  people they name, and says whether there are more. Comala defaults to 100 entries; the tools ask for the server's
+  page size. A page's activity needs permission to see its workflow, and a space's needs space administrator
+  permission; Comala answers 400 naming the pages or spaces the reader lacks it for.
+- **Read confirmations** (`ReadAckPageStatus`) hold the page's status (pending, acknowledged or overdue), the reader's
+  own, the due date, how many have and haven't confirmed, and with `expand=true` each reader with their status, when
+  they confirmed and the version they read. A page that asks no one answers 204. The tool lists up to 500 readers and
+  counts the rest.
+- **A space's workflows** (`RestWorkflow`) each have their key, name, description, whether they are active, the labels
+  that start them, their parameters, and their states, each with its due date, transitions, approvals with their
+  minimum, users and groups, tasks, and whether it asks for read confirmations. The route needs space administrator
+  permission.
+
+Dates are epoch milliseconds, which the tools give as ISO times. People come as a username beside a display name,
+which the tools join. Avatars, colours, translations, links and the page banner's own flags are left out.
+
+**What reading changes.** `javap -c` on the routes the tools call and the services behind them found two writes. The
+read confirmation route sets up a page's read confirmations the first time it is read, when the page's workflow asks
+for them on their own and none were set up yet: Comala saves the list of readers and tells them. The page itself calls
+the same route whenever someone opens it, so the tool does no more than a visit would. The report route saves a report
+macro's view options when given the macro's `pageId` and `macroId`, which the tool never sends. The status, activity
+and space workflow routes only read.
+
+**How they were checked.** Unit tests cover:
+- the CQL a search builds, with values quoted, the default `awphasworkflow`, and extra CQL with its `ORDER BY`;
+- a search's request and rows, with the final flag as a boolean and no colours, links or icons;
+- a page's status with each approver's vote, tasks, parameters, the actions on offer and the workflow's states, and a
+  page without a workflow;
+- a page's and a space's activity with the filters, order and paging Comala takes, and a request with neither;
+- read confirmations with each reader, and a page that asks no one;
+- a space's workflows with their states, approvals and transitions;
+- the messages for a 404 and a 403.
+
+Detection is tested with draw.io, Gliffy and Comala installed, with only some of them, and with `CONFLUENCE_APPS`.
+
+**Not covered yet:** the read confirmation report for a space, the workflow and state names the CQL helpers suggest,
+e-signatures, and approving, rejecting, assigning, changing state, setting parameters and confirming a read, which
+write.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -3346,6 +3430,28 @@ Apps are added in this order, each step in its own release-ready change.
        history with its failures
      - [ ] Read: calendars on their own, and The Scheduler's project and global settings
      - [ ] Write: run a scheduled issue now, and pause and resume it (opt-in)
+   - **Comala Document Management** (`com.comalatech.workflow`), by Appfire, chosen on 2026-12-08. Since Git
+     Integration for Jira, each choice compared Jira's list only; this one checked Confluence's and Bitbucket's too. On
+     Confluence, after draw.io and Gliffy, supported already, and Lucidchart (25,038) and Table Filter (14,911), passed
+     over earlier, the most installed Data Center apps were Scroll PDF Exporter (8,578), Cloud companion (8,055), Just
+     Add+ (7,874), Mermaid Diagrams for Confluence (6,020) and Comala Document Management (5,877), all above the next
+     Jira app, Project Management, Resource Planning & Gantt Chart for Jira (2,849); Bitbucket's most installed app has
+     1,975 installs. Scroll PDF Exporter turns pages into files and Cloud companion helps move to Cloud; neither keeps
+     data of its own. Just Add+ renders Markdown, diagrams and code from a page's macros or from Git, and Mermaid keeps
+     each diagram as text in its macro's body, which the Confluence server already reads in a page's storage format.
+     Comala keeps its own data on every page it governs: the workflow state, each approval with every approver's vote
+     and comment, tasks, read confirmations, and a record of who did what and when; agents are asked whether a page is
+     approved, who still has to approve it and who hasn't read it. Appfire documents its status and document activity
+     REST APIs, which act as the signed-in user, so a personal access token works. The next on Confluence are PlantUML
+     Diagrams for Confluence (5,122) and Numbered Headings (5,078), page content and formatting, then ScriptRunner for
+     Confluence (4,794), which keeps its own scripts, jobs and listeners; Scroll Word Exporter (4,491), Mosaic (4,263),
+     AURA (4,027), PlantUML for Confluence (3,978) and Refined Macro Toolkit (3,302) export or format pages again, and
+     Questions for Confluence (3,531) keeps its own questions and answers. For Jira the next are the DevSamurai app
+     (2,849), Easy Reports (2,779) and Backbone Work Sync (2,743).
+     - [x] Read: find pages by workflow state, workflow or approver; a page's state with every approver's vote, its
+       tasks and parameters, its activity and its read confirmations; and a space's workflows
+     - [ ] Read: a space's read confirmation report
+     - [ ] Write: approve, reject, assign approvers, change state and confirm a read (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

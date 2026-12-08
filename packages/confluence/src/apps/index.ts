@@ -9,6 +9,9 @@ import {
   type ToolPolicy,
 } from '@mcp-dc/common';
 import type { ConfluenceToolContext } from '../tools/context.js';
+import { COMALA_CATALOG } from './comala/catalog.js';
+import { probeComala } from './comala/client.js';
+import { registerComalaReadTools } from './comala/read-tools.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
 import { startDrawioRequest } from './drawio/client.js';
 import { registerDrawioReadTools } from './drawio/read-tools.js';
@@ -40,6 +43,14 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // Lists Gliffy's file converters for any signed-in user.
     probe: (timeoutMs) => withTimeout(startGliffyRequest({ method: 'GET', url: '/transform/config' }), timeoutMs),
     register: registerGliffyReadTools,
+  },
+  {
+    id: 'comala',
+    name: 'Comala Document Management',
+    pluginKeys: ['com.comalatech.workflow'],
+    catalog: COMALA_CATALOG,
+    probe: probeComala,
+    register: registerComalaReadTools,
   },
 ];
 

@@ -50,6 +50,21 @@ in the administrator session you approve, as for workflows. The rules of an acti
   at a time on Jira's options page, so option ids stay and issues keep their values, unlike
   `jira_replaceCustomFieldOptions`.
 
+* **confluence:** Comala Document Management, read-only for now, in a `comala_workflows` toolset that the tool search
+  offers when Comala is installed:
+  * `comala_searchDocuments` finds pages by workflow state, workflow, space, who must approve them, or more CQL, with
+    each page's state, approvals, last approved version and read confirmations;
+  * `comala_getDocumentStatus` reads where a page stands: its state and due date, each approval with every approver's
+    vote and comment, its tasks and parameters, what you may do next, and the workflow's states and transitions;
+  * `comala_getDocumentActivity` reads who approved, rejected, assigned or moved a page and when, or every page in a
+    space for space administrators;
+  * `comala_getReadConfirmations` lists who must confirm they read a page, who has and when;
+  * `comala_getSpaceWorkflows` lists a space's workflows with their states, approvals and transitions, for space
+    administrators.
+
+  Reading a page's read confirmations sets them up when its workflow asks for them and they weren't set up yet, as
+  opening the page does. See [Supported apps](docs/supported-apps.md#comala-document-management).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
