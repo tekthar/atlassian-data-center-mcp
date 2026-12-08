@@ -117,6 +117,10 @@ is. No setting is needed.
   On **Allow**, it copies the file into the folder, and the agent attaches it with `confluence_uploadAttachment`. The
   copy is removed once it's attached; the original is never touched. With no path, the page has a **Choose file**
   button.
+- **Not asked every time.** The question also offers **Allow until restart** (no more questions until your AI app
+  restarts) and **Always allow** (saves `CONFLUENCE_FILES_ASK=never` in your settings file; delete that line to be
+  asked again). The checks below still apply to every file. Without a question, the agent could send any document
+  it's led to, for example by a page someone else wrote; use them where you trust what the agent reads.
 - **Files you put in the folder yourself** can be attached without a question. `confluence_listFiles` lists the folder.
 - **Saving attachments.** `confluence_downloadAttachment` with `save: true` saves into the folder, under the page id. A
   name that's taken gets " (2)"; nothing is overwritten.
@@ -217,7 +221,7 @@ keychain.
 | `CONFLUENCE_FILES` | `off` turns local files off: no uploads, no saved downloads, no `confluence_requestFile`. See [Files](#files). |
 | `CONFLUENCE_FILES_DIR` | Another folder, as a full path. Default `Confluence files` in your Documents folder. |
 | `CONFLUENCE_FILES_TYPES` | The types `confluence_requestFile` may copy in from elsewhere. `default` is the standard list; `default,json` adds `.json`; `pdf,png` allows only those. |
-| `CONFLUENCE_FILES_ASK` | `page` always asks on the browser page, even when the chat could ask. |
+| `CONFLUENCE_FILES_ASK` | `page` always asks on the browser page, even when the chat could ask. `never` copies files in without asking (the type and size checks still apply); it's what **Always allow** saves. |
 | `CONFLUENCE_ATTACHMENTS_MAX_UPLOAD_BYTES`, `CONFLUENCE_ATTACHMENTS_MAX_DOWNLOAD_BYTES` | Size limits. Default 100 MiB to send and 500 MiB to save. |
 | `CONFLUENCE_ATTACHMENTS_UPLOAD_ENABLED`, `CONFLUENCE_ATTACHMENTS_DOWNLOAD_ENABLED`, `CONFLUENCE_ATTACHMENTS_UPLOAD_ROOTS`, `CONFLUENCE_ATTACHMENTS_DOWNLOAD_ROOTS`, `CONFLUENCE_ATTACHMENTS_DIR` | The older settings. Once a direction's `_ENABLED` is set, it decides that direction, with its roots (separated like your OS `PATH`) and the files folder; `false` turns it off. `CONFLUENCE_ATTACHMENTS_DIR` is the files folder when `CONFLUENCE_FILES_DIR` isn't set. |
 

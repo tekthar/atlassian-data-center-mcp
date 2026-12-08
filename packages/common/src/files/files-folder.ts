@@ -14,6 +14,8 @@ import { parseFileTypes } from './file-types.js';
 
 type Env = Record<string, string | undefined>;
 
+export type FilesAsk = 'auto' | 'page' | 'never';
+
 export interface FilesSettings {
   /** False when `<PRODUCT>_FILES=off`, or when the folder can't be created. */
   enabled: boolean;
@@ -21,10 +23,13 @@ export interface FilesSettings {
   dir: string;
   /** Extensions the server may copy in from elsewhere; see file-types.ts. */
   types: Set<string>;
-  /** `page` always asks through the browser page, even where the chat could ask. */
-  ask: 'auto' | 'page';
+  /**
+   * `page` always asks through the browser page, even where the chat could ask; `never` copies files of the allowed
+   * types without asking, which is what the person's "Always allow" saves.
+   */
+  ask: FilesAsk;
   /** Setting names, for the steps that change them. */
-  settings: { files: string; types: string; dir: string };
+  settings: { files: string; types: string; dir: string; ask: string };
   /** Why files are off, and the setting lines that turn them back on, when they are off. */
   offReason?: string;
   turnOn?: Record<string, string>;
@@ -66,17 +71,22 @@ const folderName = (product: ProductDefinition) => `${product.id[0].toUpperCase(
 
 const isOff = (value: string | undefined) => ['0', 'false', 'no', 'off'].includes((value ?? '').trim().toLowerCase());
 
+function parseAsk(value: string | undefined): FilesAsk {
+  const ask = (value ?? '').trim().toLowerCase();
+  return ask === 'page' || ask === 'never' ? ask : 'auto';
+}
+
 /** The files settings from the environment; the folder isn't created here. */
 export function resolveFilesSettings(product: ProductDefinition, env: Env = process.env, deps: FilesFolderDeps = defaultDeps): FilesSettings {
   const p = product.id.toUpperCase();
-  const settings = { files: `${p}_FILES`, types: `${p}_FILES_TYPES`, dir: `${p}_FILES_DIR` };
+  const settings = { files: `${p}_FILES`, types: `${p}_FILES_TYPES`, dir: `${p}_FILES_DIR`, ask: `${p}_FILES_ASK` };
   const chosen = [env[settings.dir], env[`${p}_ATTACHMENTS_DIR`]].map((value) => value?.trim()).find((value) => value && isAbsolute(value));
   const off = isOff(env[settings.files]);
   return {
     enabled: !off,
     dir: chosen ?? join(documentsFolder(deps), folderName(product)),
     types: parseFileTypes(env[settings.types]),
-    ask: env[`${p}_FILES_ASK`]?.trim().toLowerCase() === 'page' ? 'page' : 'auto',
+    ask: parseAsk(env[settings.ask]),
     settings,
     ...(off ? { offReason: `${settings.files} is off.`, turnOn: { [settings.files]: 'on' } } : {}),
   };

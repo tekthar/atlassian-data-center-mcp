@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { HomeFileSource, getHomeFilePath } from '../../sources/home-file.js';
 import { legacyHomeFilePath } from '../../names.js';
+import { applySettingsFiles, resetSettingOrigins, saveSetting } from '../../settings-files.js';
 import type { ProductDefinition } from '../../source.js';
 
 const JIRA: ProductDefinition = {
@@ -202,5 +203,52 @@ describe('HomeFileSource', () => {
       expect(restrict).not.toHaveBeenCalled();
     });
   });
-});
 
+  describe('saving one setting the person chose', () => {
+    const file = () => getHomeFilePath(JIRA);
+    const writeFile = (contents: string) => {
+      fs.mkdirSync(path.dirname(file()), { recursive: true });
+      fs.writeFileSync(file(), contents);
+    };
+    const source = () => new HomeFileSource({ restrictToCurrentUser: () => undefined });
+
+    afterEach(() => resetSettingOrigins());
+
+    it('adds the line and keeps the rest of the file, comments included', () => {
+      writeFile('# set up by setup\r\nJIRA_HOST=h\r\nTOOLSETS=default');
+
+      expect(source().saveSetting(JIRA, 'JIRA_FILES_ASK', 'never')).toBe(file());
+
+      expect(fs.readFileSync(file(), 'utf8')).toBe('# set up by setup\r\nJIRA_HOST=h\r\nTOOLSETS=default\nJIRA_FILES_ASK=never\n');
+    });
+
+    it('changes the line where it is already there', () => {
+      writeFile('JIRA_FILES_ASK=page\r\nJIRA_HOST=h\r\n');
+
+      source().saveSetting(JIRA, 'JIRA_FILES_ASK', 'never');
+
+      expect(fs.readFileSync(file(), 'utf8')).toBe('JIRA_FILES_ASK=never\r\nJIRA_HOST=h\r\n');
+    });
+
+    it('creates the file, copying in what an earlier version saved first', () => {
+      fs.mkdirSync(path.dirname(legacyHomeFilePath('jira')), { recursive: true });
+      fs.writeFileSync(legacyHomeFilePath('jira'), 'JIRA_HOST=old-host\n');
+
+      source().saveSetting(JIRA, 'JIRA_FILES_ASK', 'never');
+
+      expect(fs.readFileSync(file(), 'utf8')).toBe('JIRA_HOST=old-host\nJIRA_FILES_ASK=never\n');
+      expect(fs.readFileSync(legacyHomeFilePath('jira'), 'utf8')).toBe('JIRA_HOST=old-host\n');
+    });
+
+    it("isn't saved where the client's configuration sets it, since that would still win", () => {
+      applySettingsFiles(JIRA, { JIRA_FILES_ASK: 'page' });
+
+      expect(saveSetting(JIRA, 'JIRA_FILES_ASK', 'never', source())).toEqual({ saved: false, why: "your MCP client's configuration sets JIRA_FILES_ASK" });
+      expect(fs.existsSync(file())).toBe(false);
+    });
+
+    it('is saved in the settings file otherwise', () => {
+      expect(saveSetting(JIRA, 'JIRA_FILES_ASK', 'never', source())).toEqual({ saved: true, file: file() });
+    });
+  });
+});

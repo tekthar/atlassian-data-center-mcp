@@ -80,7 +80,9 @@ describe('the files folder', () => {
     const settings = resolveFilesSettings(PRODUCT, { JIRA_FILES: 'off', JIRA_FILES_TYPES: 'pdf', JIRA_FILES_ASK: 'page' }, deps());
     expect(settings).toMatchObject({ enabled: false, ask: 'page', offReason: 'JIRA_FILES is off.', turnOn: { JIRA_FILES: 'on' } });
     expect([...settings.types]).toEqual(['pdf']);
-    expect(resolveFilesSettings(PRODUCT, {}, deps())).toMatchObject({ enabled: true, ask: 'auto' });
+    expect(resolveFilesSettings(PRODUCT, {}, deps())).toMatchObject({ enabled: true, ask: 'auto', settings: { ask: 'JIRA_FILES_ASK' } });
+    expect(resolveFilesSettings(PRODUCT, { JIRA_FILES_ASK: ' Never ' }, deps()).ask).toBe('never');
+    expect(resolveFilesSettings(PRODUCT, { JIRA_FILES_ASK: 'sometimes' }, deps()).ask).toBe('auto');
   });
 
   it('creates the folder, and turns files off with a reason when it can not', () => {
