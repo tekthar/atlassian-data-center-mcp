@@ -17,6 +17,7 @@
   "scripts": {
     "build": "tsc --build",
     "test": "npm run test --workspaces",
+    "docs:check": "node scripts/check-docs.mjs",
     "dev:jira": "npm run dev --workspace=packages/jira",
     "dev:confluence": "npm run dev --workspace=packages/confluence",
     "dev:bitbucket": "npm run dev --workspace=packages/bitbucket",

@@ -115,9 +115,25 @@ Resolution order for each key is `process.env` → `MCP_DC_CONFIG_FILE` → home
 ```bash
 npm run build
 npm test
+npm run docs:check
 ```
 
 Add a test that would have caught the bug you fixed, and an entry under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) for anything a user would notice. A new tool needs an entry in its server's tool catalog, with a toolset and an access level; the server refuses to start without one.
+
+### Keeping the docs current
+
+The docs change in the same pull request as the code:
+
+| When you | Update |
+|---|---|
+| add, rename or remove a tool or toolset | the toolset table in the server's README; for an app's tools, its section in [docs/supported-apps.md](docs/supported-apps.md) |
+| add a setting | the settings table in the server's README, or [docs/configuration.md](docs/configuration.md) for one every server reads |
+| add an app, or run its tools against a live instance | its row and section in [docs/supported-apps.md](docs/supported-apps.md) |
+| change anything a user would notice | a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) |
+
+`npm run docs:check` (after `npm run build`) starts the built servers and compares the docs with them. It checks the numbers of tools, toolsets and apps that the README states, that every tool, toolset, setting and app is documented, and that no doc names a tool that no longer exists. When it fails, it says which line to change and to what. The Docs workflow runs it on every pull request. That workflow also fails a pull request that changes server code without changing `CHANGELOG.md`; label it `no-changelog` when nothing changes for anyone using the servers.
+
+When you reword a sentence that states a number, update its pattern in `scripts/check-docs.mjs` too: the check fails when it can't find a sentence it knows.
 
 ## Releasing
 

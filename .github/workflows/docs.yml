@@ -1,0 +1,45 @@
+name: Docs
+
+# Keeps the docs in step with the code on every pull request:
+# - scripts/check-docs.mjs: the numbers of tools, toolsets and apps the docs state, every tool and toolset name, every
+#   setting the code reads and every supported app match the built servers;
+# - scripts/check-changelog.mjs: a pull request that changes server code adds a line to CHANGELOG.md, unless it's
+#   labelled no-changelog.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.22.2'
+      # See ci.yml: npm 11 runs through npx because upgrading the runner's npm in place breaks it.
+      - name: Install dependencies
+        run: npx -y npm@11.21.1 ci
+      - name: Build
+        run: npx -y npm@11.21.1 run build
+      - name: Check the docs match the code
+        run: node scripts/check-docs.mjs
+      - name: Check the changelog
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'no-changelog')
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          node scripts/check-changelog.mjs "$BASE_SHA"
