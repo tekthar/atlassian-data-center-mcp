@@ -54,7 +54,8 @@ settings allow. In scope:
   decline allowlists.
 - **Files**: reading or writing outside the files folder and the configured attachment folders (for example through
   `..` or a symbolic link), or a saved attachment overwriting an existing file; `jira_requestFile` or
-  `confluence_requestFile` reading a file without the person's Allow for that file, reading a type that isn't on the
+  `confluence_requestFile` reading a file without the person's Allow for that file (or their Allow until restart or
+  Always allow, or `<PRODUCT>_FILES_ASK=never`), reading a type that isn't on the
   allowed list, or reading a file other than the one the question named; and the question's page answering a request
   from another site.
 - **Credentials**: a token written to logs, error messages or tool results; sent to a host other than the configured

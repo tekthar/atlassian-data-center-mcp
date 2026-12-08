@@ -14,6 +14,10 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
     and size, asks the person itself (in the chat through MCP elicitation, or on a one-time page in their browser), and
     on Allow copies it into the folder. The copy is removed once it's attached. With no path, the page offers a file
     picker. The client's own "always allow" never answers this question.
+  * Besides Allow and Deny, the question offers **Allow until restart**, remembered until the server restarts, and
+    **Always allow**, which saves `<PRODUCT>_FILES_ASK=never` in the settings file `setup` wrote. Then later files
+    are copied without a question; the type and size checks still apply, and each result tells the agent the file
+    was sent without asking and how to have the question back.
   * Only documents, images, videos, audio, logs and zip files are copied in; `.json`, `.env`, `.pem`, scripts and
     files with no extension are refused, with the steps to allow a type (`JIRA_FILES_TYPES=default,json`). Files the
     person puts in the folder themselves can always be attached.
@@ -23,7 +27,8 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
     under the issue key or page id; a taken name gets " (2)", and large files are written to disk as they arrive.
     Since a download can now write to disk, `jira_downloadAttachment` and `confluence_downloadAttachment` are marked
     as writing tools: the client asks before them as for other writes, and `jira_runCode` no longer calls the Jira one.
-  * New settings: `<PRODUCT>_FILES=off`, `<PRODUCT>_FILES_DIR`, `<PRODUCT>_FILES_TYPES`, `<PRODUCT>_FILES_ASK=page`.
+  * New settings: `<PRODUCT>_FILES=off`, `<PRODUCT>_FILES_DIR`, `<PRODUCT>_FILES_TYPES`, `<PRODUCT>_FILES_ASK`
+    (`page` or `never`).
     Upload and download limits default to 100 MiB and 500 MiB for the folder. The `<PRODUCT>_ATTACHMENTS_*` settings
     still work and win when set.
 

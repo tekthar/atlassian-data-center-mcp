@@ -2,10 +2,11 @@ import type http from 'node:http';
 import { readdir, realpath, rm, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { freeFileName } from '../attachment-gateway.js';
+import { saveSetting, settingOrigin, type SaveSettingResult } from '../config/settings-files.js';
 import type { ProductDefinition } from '../config/source.js';
 import type { LocalPage } from '../local-page.js';
 import { settingSteps } from '../turn-on-steps.js';
-import { openConsentPage, type FileQuestion } from './consent-page.js';
+import { openConsentPage, type FileAnswer, type FileQuestion } from './consent-page.js';
 import { formatBytes, insideFolder, inspectLocalFile, isRefusal, type LocalFile, type Refusal } from './file-checks.js';
 import { copyCheckedFile, TooLargeError, writeCapped } from './file-copy.js';
 import { describeFileTypes, fileType, isAllowedFileType } from './file-types.js';
@@ -21,6 +22,10 @@ import type { FilesSettings } from './files-folder.js';
  * The client's own "allow this tool?" prompt isn't enough here: people set it to "always allow". So the server asks
  * itself. A page waits up to 40 seconds per call and stays open for 10 minutes, so the agent can call again for the
  * answer. Copies made here are temporary: once one is sent, it is removed.
+ *
+ * The person may answer "Allow until restart" (remembered by this process) or "Always allow" (saved as
+ * <PRODUCT>_FILES_ASK=never); then later files are copied without a question, and each result says so. The type and
+ * size checks still apply to every file.
  */
 
 type Env = Record<string, string | undefined>;
@@ -31,12 +36,14 @@ export interface ProductLimits {
   uploadLimit?: number;
 }
 
-export type ChatAnswer = 'allow' | 'deny' | 'unavailable';
+/** Allow this file, every file until the AI app restarts, or every file from now on. */
+export type Permission = Exclude<FileAnswer, 'deny'>;
+export type ChatAnswer = FileAnswer | 'unavailable';
 /** Asks the person in the chat; `unavailable` when the client can't, so the page asks instead. */
 export type AskInChat = (message: string) => Promise<ChatAnswer>;
 
 export type FileRequestResult =
-  | { status: 'ready'; name: string; size: number; folder: string; copied: boolean }
+  | { status: 'ready'; name: string; size: number; folder: string; copied: boolean; asked?: false; note?: string }
   | { status: 'waiting'; url: string; openedInBrowser: boolean; openUntil: string }
   | { status: 'declined'; message: string }
   | { status: 'refused'; why: string; howToTurnOn?: string[] };
@@ -52,6 +59,8 @@ export interface FileRequestsDeps {
   env?: Env;
   waitMs?: number;
   pageMinutes?: number;
+  /** Saves "Always allow" in the settings file; by default the one `setup` writes. */
+  saveSetting?: (name: string, value: string) => SaveSettingResult;
 }
 
 export interface ListedFile {
@@ -79,8 +88,12 @@ const MAX_LISTED = 200;
 export class FileRequests {
   private pending?: Pending;
   private readonly temporary = new Set<string>();
+  /** Set when the person chose to skip the question, or when the settings say never to ask. */
+  private allowed?: { until: 'restart' | 'always'; file?: string };
 
-  constructor(private readonly deps: FileRequestsDeps) {}
+  constructor(private readonly deps: FileRequestsDeps) {
+    if (deps.files.ask === 'never') this.allowed = { until: 'always' };
+  }
 
   get enabled(): boolean {
     return this.deps.files.enabled && this.deps.upload.enabled;
@@ -112,10 +125,11 @@ export class FileRequests {
     if (inFolder) return this.ready(inFolder, file.size, false);
     const refusal = this.typeRefusal(file.name) ?? (await this.sizeRefusal(file.name, file.size));
     if (refusal) return { status: 'refused', ...refusal };
+    if (this.allowed) return this.copyIn(file, { asked: false, note: this.notAskedNote() });
     if (this.deps.files.ask !== 'page') {
       const answer = await askInChat(this.chatQuestion(file, args.purpose));
-      if (answer === 'allow') return this.copyIn(file);
       if (answer === 'deny') return DECLINED;
+      if (answer !== 'unavailable') return this.allow(file, answer);
     }
     const shown = { name: file.name, from: file.folder, size: formatBytes(file.size) };
     return this.ask(key, { ...this.question(args.purpose), file: shown }, file);
@@ -157,11 +171,43 @@ export class FileRequests {
 
   private chatQuestion(file: LocalFile, purpose: string): string {
     return `Allow the agent to send ${file.name} (${formatBytes(file.size)}, from ${file.folder}) to ${this.deps.productName}?\n`
-      + `Purpose: ${purpose}\nIt is copied into ${this.folder} first; the original stays where it is.`;
+      + `Purpose: ${purpose}\nIt is copied into ${this.folder} first; the original stays where it is.\n`
+      + 'Allow until restart, or Always allow, sends the files the agent asks for later without this question. The checks on type and size always apply.';
   }
 
-  private ready(name: string, size: number, copied: boolean): FileRequestResult {
-    return { status: 'ready', name, size, folder: this.folder, copied };
+  private ready(name: string, size: number, copied: boolean, extra: { asked?: false; note?: string } = {}): FileRequestResult {
+    return { status: 'ready', name, size, folder: this.folder, copied, ...extra };
+  }
+
+  /** Copies the file the person allowed, remembering "until restart" or saving "always" first. */
+  private async allow(file: LocalFile, permission: Permission): Promise<FileRequestResult> {
+    return this.copyIn(file, permission === 'once' ? {} : { note: this.remember(permission) });
+  }
+
+  private remember(permission: 'restart' | 'always'): string {
+    const later = 'the files the agent asks for are sent without asking';
+    if (permission === 'restart') {
+      this.allowed = { until: 'restart' };
+      return `You chose Allow until restart: until your AI app restarts, ${later}.`;
+    }
+    const name = this.deps.files.settings.ask;
+    const saved = (this.deps.saveSetting ?? ((key, value) => saveSetting(this.deps.product, key, value)))(name, 'never');
+    if (!saved.saved) {
+      this.allowed = { until: 'restart' };
+      return `You chose Always allow, but it couldn't be saved (${saved.why}), so ${later} only until your AI app restarts.`;
+    }
+    this.allowed = { until: 'always', file: saved.file };
+    return `You chose Always allow: from now on ${later}. To be asked again, delete the line ${name}=never from ${saved.file} and restart your AI app.`;
+  }
+
+  /** Why a file was copied without a question, and how to have the question back. */
+  private notAskedNote(): string {
+    if (this.allowed?.until === 'restart') return 'Not asked: you chose Allow until restart. Restart your AI app to be asked again.';
+    const name = this.deps.files.settings.ask;
+    const origin = settingOrigin(name);
+    const where = this.allowed?.file ?? (origin?.kind === 'file' ? origin.file : undefined);
+    const remove = where ? `delete the line ${name}=never from ${where}` : `remove ${name}=never from your MCP client's configuration`;
+    return `Not asked: Always allow is on (${name}=never). To be asked again, ${remove} and restart your AI app.`;
   }
 
   private typeRefusal(name: string): Refusal | undefined {
@@ -195,12 +241,12 @@ export class FileRequests {
     return { why: `${name} is ${formatBytes(size)}, and this server sends files up to ${formatBytes(limits.bytes)}.`, howToTurnOn: [smaller, ...settingSteps(product, { [setting]: String(size) }, { env: this.env })] };
   }
 
-  private async copyIn(file: LocalFile): Promise<FileRequestResult> {
+  private async copyIn(file: LocalFile, extra: { asked?: false; note?: string } = {}): Promise<FileRequestResult> {
     try {
       const destination = await freeFileName(join(this.folder, file.name));
       const size = await copyCheckedFile(file, destination, (await this.limits()).bytes);
       this.temporary.add(basename(destination));
-      return this.ready(basename(destination), size, true);
+      return this.ready(basename(destination), size, true, extra);
     } catch (error) {
       return { status: 'refused', why: error instanceof Error ? error.message : String(error) };
     }
@@ -219,7 +265,7 @@ export class FileRequests {
     const pending: Pending = { key, opened: false, openUntil: Date.now() + minutes * 60_000, waiters: [] };
     this.pending = pending;
     pending.page = await openConsentPage(question, {
-      onAnswer: async (allow) => this.settle(pending, allow && file ? await this.copyIn(file) : DECLINED),
+      onAnswer: async (answer) => this.settle(pending, answer !== 'deny' && file ? await this.allow(file, answer) : DECLINED),
       onFile: file ? undefined : (name, request) => this.receive(pending, name, request),
     });
     pending.timer = setTimeout(() => this.expire(pending, minutes), minutes * 60_000);
@@ -252,7 +298,7 @@ export class FileRequests {
     pending.result = result;
     pending.page?.close();
     pending.waiters.splice(0).forEach((wake) => wake());
-    if (result.status === 'ready') return `${result.name} is in your files folder. The agent can carry on; you can close this page.`;
+    if (result.status === 'ready') return `${result.name} is in your files folder. The agent can carry on; you can close this page.${result.note ? ` ${result.note}` : ''}`;
     return result.status === 'refused' ? result.why : 'Nothing was sent.';
   }
 

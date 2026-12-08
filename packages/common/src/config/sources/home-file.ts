@@ -123,14 +123,35 @@ export class HomeFileSource implements WritableSource {
     }
   }
 
+  /**
+   * Sets one setting in the file, such as JIRA_FILES_ASK=never, keeping its other lines and comments as they are;
+   * returns the file's path. A file a version before 0.50.0 left in ~/.atlassian-dc-mcp is copied in first.
+   */
+  saveSetting(product: ProductDefinition, name: string, value: string): string {
+    const values = this.readFileIgnoringErrors(product);
+    const filePath = getHomeFilePath(product);
+    const text = fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : serialize(values);
+    const line = `${name}=${serializeValue(value)}`;
+    const existing = new RegExp(`^[ \\t]*(?:export[ \\t]+)?${name}[ \\t]*=[^\\r\\n]*`, 'gm');
+    const next = text.search(existing) !== -1
+      ? text.replace(existing, line)
+      : `${text}${text && !text.endsWith('\n') ? '\n' : ''}${line}\n`;
+    this.writeText(product, next, dotenv.parse(next));
+    return filePath;
+  }
+
   private persist(product: ProductDefinition, values: ParsedEnvironment): void {
+    this.writeText(product, serialize(values), values);
+  }
+
+  private writeText(product: ProductDefinition, text: string, values: ParsedEnvironment): void {
     const filePath = getHomeFilePath(product);
     const dir = path.dirname(filePath);
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
 
     const tmpPath = `${filePath}.tmp-${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
     try {
-      fs.writeFileSync(tmpPath, serialize(values), { mode: 0o600 });
+      fs.writeFileSync(tmpPath, text, { mode: 0o600 });
       this.restrict(tmpPath, product, values);
       fs.renameSync(tmpPath, filePath);
     } catch (error) {

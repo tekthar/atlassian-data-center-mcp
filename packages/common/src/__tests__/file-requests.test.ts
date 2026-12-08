@@ -30,7 +30,7 @@ function post(url: string, body: string | Buffer, headers: Record<string, string
   });
 }
 
-const answer = (url: string, value: 'allow' | 'deny') => post(url, `answer=${value}`, { 'Content-Type': 'application/x-www-form-urlencoded' });
+const answer = (url: string, value: 'allow' | 'restart' | 'always' | 'deny') => post(url, `answer=${value}`, { 'Content-Type': 'application/x-www-form-urlencoded' });
 
 describe('FileRequests', () => {
   let root: string;
@@ -101,7 +101,7 @@ describe('FileRequests', () => {
 
   it('copies a markdown file from any folder once the person says yes, leaving the original', async () => {
     const original = write(path.join(outside, '.hidden'), 'notes.md');
-    const ask = jest.fn<ReturnType<AskInChat>, Parameters<AskInChat>>().mockResolvedValue('allow');
+    const ask = jest.fn<ReturnType<AskInChat>, Parameters<AskInChat>>().mockResolvedValue('once');
     const result = await make().request({ path: original, purpose: 'attach to ACS-1' }, ask);
 
     expect(result).toEqual({ status: 'ready', name: 'notes.md', size: 5, folder, copied: true });
@@ -113,7 +113,7 @@ describe('FileRequests', () => {
 
   it('picks a free name when the folder already has the file', async () => {
     write(folder, 'notes.md', 'mine');
-    const result = await make().request({ path: write(outside, 'notes.md'), purpose: 'test' }, async () => 'allow');
+    const result = await make().request({ path: write(outside, 'notes.md'), purpose: 'test' }, async () => 'once');
     expect(result).toMatchObject({ status: 'ready', name: 'notes (2).md' });
     expect(fs.readFileSync(path.join(folder, 'notes.md'), 'utf8')).toBe('mine');
   });
@@ -145,7 +145,7 @@ describe('FileRequests', () => {
 
   it('removes a copy once it is sent, and never a file the person put in the folder', async () => {
     const requests = make();
-    await requests.request({ path: write(outside, 'notes.md'), purpose: 'test' }, async () => 'allow');
+    await requests.request({ path: write(outside, 'notes.md'), purpose: 'test' }, async () => 'once');
     write(folder, 'own.pdf');
     await requests.afterUpload('notes.md');
     await requests.afterUpload('own.pdf');
@@ -155,7 +155,7 @@ describe('FileRequests', () => {
   it('lists the folder newest first, marking copies it made', async () => {
     const requests = make();
     write(path.join(folder, 'ACS-1'), 'saved.png');
-    await requests.request({ path: write(outside, 'notes.md'), purpose: 'test' }, async () => 'allow');
+    await requests.request({ path: write(outside, 'notes.md'), purpose: 'test' }, async () => 'once');
     const listed = await requests.list();
     expect(listed.folder).toBe(folder);
     expect(listed.files.map((file) => [file.name, file.temporary ?? false]).sort()).toEqual([['ACS-1/saved.png', false], ['notes.md', true]]);
@@ -163,10 +163,76 @@ describe('FileRequests', () => {
 
   it('says how to turn files on when they are off', async () => {
     const off = make({ files: { ...files, enabled: false, offReason: 'TESTPROD_FILES is off.', turnOn: { TESTPROD_FILES: 'on' } } });
-    const result = await off.request({ path: write(outside, 'a.pdf'), purpose: 'test' }, async () => 'allow');
+    const result = await off.request({ path: write(outside, 'a.pdf'), purpose: 'test' }, async () => 'once');
     expect(result).toMatchObject({ status: 'refused', why: 'TESTPROD_FILES is off.' });
     expect(result.status === 'refused' ? result.howToTurnOn?.join(' ') : '').toContain('TESTPROD_FILES=on');
     expect(off.enabled).toBe(false);
+  });
+
+  describe('Allow until restart and Always allow', () => {
+    const notAsked = () => jest.fn<ReturnType<AskInChat>, Parameters<AskInChat>>();
+
+    it('Allow until restart skips the question for later files, still checking type and size', async () => {
+      const requests = make({ upload: { enabled: true, maxBytes: 10 } });
+      const first = await requests.request({ path: write(outside, 'a.png'), purpose: 'test' }, async () => 'restart');
+      expect(first).toMatchObject({ status: 'ready', name: 'a.png', note: expect.stringContaining('until your AI app restarts') });
+
+      const ask = notAsked();
+      expect(await requests.request({ path: write(outside, 'b.png'), purpose: 'test' }, ask))
+        .toMatchObject({ status: 'ready', name: 'b.png', asked: false, note: 'Not asked: you chose Allow until restart. Restart your AI app to be asked again.' });
+      expect(await requests.request({ path: write(outside, 'c.json'), purpose: 'test' }, ask)).toMatchObject({ status: 'refused' });
+      expect(await requests.request({ path: write(outside, 'd.png', 'x'.repeat(50)), purpose: 'test' }, ask)).toMatchObject({ status: 'refused' });
+      expect(ask).not.toHaveBeenCalled();
+
+      const afterRestart = notAsked().mockResolvedValue('deny');
+      expect(await make().request({ path: write(outside, 'e.png'), purpose: 'test' }, afterRestart)).toMatchObject({ status: 'declined' });
+      expect(afterRestart).toHaveBeenCalled();
+    });
+
+    it('Always allow saves <PRODUCT>_FILES_ASK=never and skips the question from then on', async () => {
+      const saveSetting = jest.fn().mockReturnValue({ saved: true, file: '/home/me/.mcp-testprod-dc/settings.env' });
+      const requests = make({ saveSetting });
+      const first = await requests.request({ path: write(outside, 'a.png'), purpose: 'test' }, async () => 'always');
+      expect(saveSetting).toHaveBeenCalledWith('TESTPROD_FILES_ASK', 'never');
+      expect(first).toMatchObject({ status: 'ready', note: expect.stringContaining('delete the line TESTPROD_FILES_ASK=never from /home/me/.mcp-testprod-dc/settings.env') });
+
+      const ask = notAsked();
+      expect(await requests.request({ path: write(outside, 'b.png'), purpose: 'test' }, ask))
+        .toMatchObject({ status: 'ready', asked: false, note: expect.stringContaining('Always allow is on (TESTPROD_FILES_ASK=never)') });
+      expect(ask).not.toHaveBeenCalled();
+    });
+
+    it("Always allow that can't be saved lasts until restart, and says why", async () => {
+      const saveSetting = jest.fn().mockReturnValue({ saved: false, why: "your MCP client's configuration sets TESTPROD_FILES_ASK" });
+      const requests = make({ saveSetting });
+      expect(await requests.request({ path: write(outside, 'a.png'), purpose: 'test' }, async () => 'always'))
+        .toMatchObject({ note: expect.stringContaining("couldn't be saved (your MCP client's configuration sets TESTPROD_FILES_ASK)") });
+      expect(await requests.request({ path: write(outside, 'b.png'), purpose: 'test' }, notAsked()))
+        .toMatchObject({ asked: false, note: expect.stringContaining('Allow until restart') });
+    });
+
+    it('never asks with <PRODUCT>_FILES_ASK=never', async () => {
+      const ask = notAsked();
+      expect(await make({ files: { ...files, ask: 'never' } }).request({ path: write(outside, 'a.png'), purpose: 'test' }, ask))
+        .toMatchObject({ status: 'ready', asked: false, note: expect.stringContaining('Always allow is on') });
+      expect(ask).not.toHaveBeenCalled();
+    });
+
+    it('takes Allow until restart and Always allow on the page, and anything else there as Deny', async () => {
+      const saveSetting = jest.fn().mockReturnValue({ saved: true, file: 'settings.env' });
+      const requests = make({ saveSetting, waitMs: 5000 });
+      const pending = requests.request({ path: write(outside, 'a.png'), purpose: 'test' }, async () => 'unavailable');
+      const reply = await answer(await opens(), 'always');
+      expect(reply.text).toContain('Always allow');
+      expect(await pending).toMatchObject({ status: 'ready', note: expect.stringContaining('Always allow') });
+      expect(saveSetting).toHaveBeenCalledTimes(1);
+
+      opened = [];
+      const other = make({ waitMs: 5000 });
+      const denied = other.request({ path: write(outside, 'b.png'), purpose: 'test' }, async () => 'unavailable');
+      await post(await opens(), 'answer=constructor', { 'Content-Type': 'application/x-www-form-urlencoded' });
+      expect(await denied).toMatchObject({ status: 'declined' });
+    });
   });
 
   describe('on the page', () => {
@@ -200,19 +266,19 @@ describe('FileRequests', () => {
 
     it('takes a file chosen with the picker, refusing a type not on the list', async () => {
       const requests = make();
-      expect(await requests.request({ purpose: 'test' }, async () => 'allow')).toMatchObject({ status: 'waiting' });
+      expect(await requests.request({ purpose: 'test' }, async () => 'once')).toMatchObject({ status: 'waiting' });
       const refused = await post(opened[0], 'SECRET=1', { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent('prod.env') });
       expect(refused.status).toBe(422);
       expect(refused.text).toContain('.env files');
       const taken = await post(opened[0], 'png-bytes', { 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent('screen shot.png') });
       expect(taken.status).toBe(200);
-      expect(await requests.request({ purpose: 'test' }, async () => 'allow')).toMatchObject({ status: 'ready', name: 'screen shot.png', size: 9, copied: true });
+      expect(await requests.request({ purpose: 'test' }, async () => 'once')).toMatchObject({ status: 'ready', name: 'screen shot.png', size: 9, copied: true });
       expect(fs.readdirSync(folder)).toEqual(['screen shot.png']);
     });
 
     it('refuses a chosen file over the limit and keeps nothing of it', async () => {
       const requests = make({ upload: { enabled: true, maxBytes: 4 } });
-      await requests.request({ purpose: 'test' }, async () => 'allow');
+      await requests.request({ purpose: 'test' }, async () => 'once');
       const response = await post(opened[0], 'too many bytes', { 'Content-Type': 'application/octet-stream', 'X-File-Name': 'a.txt' });
       expect(response.status).toBe(422);
       expect(fs.readdirSync(folder)).toEqual([]);
@@ -247,8 +313,12 @@ describe('asking in the chat', () => {
   const ctx = (elicitInput: jest.Mock) => ({ mcpReq: { elicitInput } }) as unknown as ServerContext;
 
   it('maps the answer, and falls back to the page when the client can not ask', async () => {
-    expect(await chatAsker(ctx(jest.fn().mockResolvedValue({ action: 'accept', content: { allow: true } })), () => true)('q')).toBe('allow');
-    expect(await chatAsker(ctx(jest.fn().mockResolvedValue({ action: 'accept', content: { allow: false } })), () => true)('q')).toBe('deny');
+    const accept = (answer?: string) => ctx(jest.fn().mockResolvedValue({ action: 'accept', content: answer === undefined ? {} : { answer } }));
+    expect(await chatAsker(accept('Allow this file'), () => true)('q')).toBe('once');
+    expect(await chatAsker(accept('Allow until the app restarts'), () => true)('q')).toBe('restart');
+    expect(await chatAsker(accept('Always allow'), () => true)('q')).toBe('always');
+    expect(await chatAsker(accept(), () => true)('q')).toBe('once');
+    expect(await chatAsker(accept('constructor'), () => true)('q')).toBe('once');
     expect(await chatAsker(ctx(jest.fn().mockResolvedValue({ action: 'decline' })), () => true)('q')).toBe('deny');
     expect(await chatAsker(ctx(jest.fn().mockResolvedValue({ action: 'cancel' })), () => true)('q')).toBe('deny');
     expect(await chatAsker(ctx(jest.fn().mockRejectedValue(new Error('unsupported'))), () => true)('q')).toBe('unavailable');
@@ -271,8 +341,14 @@ describe('asking in the chat', () => {
       registerFileTools(registrar, { prefix: 'jira', productName: 'Jira', requests, canAskInChat: () => true, uploadTool: 'jira_uploadAttachment' });
 
       expect([...callbacks.keys()]).toEqual(['jira_requestFile', 'jira_listFiles']);
-      const reply = await callbacks.get('jira_requestFile')!({ path: source, purpose: 'attach' }, ctx(jest.fn().mockResolvedValue({ action: 'accept', content: { allow: true } })));
-      expect(JSON.parse(reply.content[0].text)).toMatchObject({ status: 'ready', name: 'notes.md', next: expect.stringContaining('jira_uploadAttachment, sourcePath "notes.md"') });
+      const elicit = jest.fn().mockResolvedValue({ action: 'accept', content: { answer: 'Allow until the app restarts' } });
+      const reply = await callbacks.get('jira_requestFile')!({ path: source, purpose: 'attach' }, ctx(elicit));
+      expect(elicit.mock.calls[0][0].requestedSchema.properties.answer.enum).toEqual(['Allow this file', 'Allow until the app restarts', 'Always allow']);
+      expect(JSON.parse(reply.content[0].text)).toMatchObject({
+        status: 'ready',
+        name: 'notes.md',
+        next: expect.stringMatching(/jira_uploadAttachment, sourcePath "notes\.md".*Tell the person, in your own words: You chose Allow until restart/),
+      });
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

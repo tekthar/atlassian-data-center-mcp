@@ -3,7 +3,7 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import type { ProductDefinition } from './source.js';
 import { LEGACY_SHARED_SETTING_PREFIX, SHARED_SETTING_PREFIX, legacyHomeFilePath, sharedSetting } from './names.js';
-import { getHomeFilePath } from './sources/home-file.js';
+import { getHomeFilePath, HomeFileSource } from './sources/home-file.js';
 
 /*
  * The settings files hold more than the connection: TOOLSETS, the opt-in flags, the files folder and the rest. The
@@ -66,4 +66,21 @@ export function settingOrigin(key: string): SettingOrigin | undefined {
 /** For tests: forget recorded origins. */
 export function resetSettingOrigins(): void {
   origins.clear();
+}
+
+export type SaveSettingResult = { saved: true; file: string } | { saved: false; why: string };
+
+/**
+ * Saves a setting the person chose (such as "Always allow") in the settings file `setup` writes. Not where the
+ * client's configuration or another settings file sets it, since that one would still win at the next start.
+ */
+export function saveSetting(product: ProductDefinition, name: string, value: string, source = new HomeFileSource()): SaveSettingResult {
+  const origin = settingOrigin(name);
+  if (origin?.kind === 'environment') return { saved: false, why: `your MCP client's configuration sets ${name}` };
+  if (origin?.kind === 'file' && path.resolve(origin.file) !== path.resolve(getHomeFilePath(product))) return { saved: false, why: `${origin.file} sets ${name}` };
+  try {
+    return { saved: true, file: source.saveSetting(product, name, value) };
+  } catch (error) {
+    return { saved: false, why: error instanceof Error ? error.message : String(error) };
+  }
 }
