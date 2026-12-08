@@ -130,10 +130,14 @@ where it is. No setting is needed.
   otherwise on a page it opens in your browser. "Allow the agent to send bug.mp4 (54 MB, from C:\Users\me\Desktop) to
   Jira?" On **Allow**, it copies the file into the folder, and the agent attaches it with `jira_uploadAttachment`. The
   copy is removed once it's attached; the original is never touched.
+- **Not asked every time.** Next to **Allow** (this file) and **Deny**, the question offers **Allow until restart**:
+  the files the agent asks for later are copied without a question until your AI app restarts. **Always allow** does
+  the same from then on, by saving `JIRA_FILES_ASK=never` in your settings file; delete that line to be asked again.
+  The checks below still apply to every file, and the agent is told the file was sent without a question.
 - **No path?** The page has a **Choose file** button instead.
 - **Files you put in the folder yourself** can be attached without a question. `jira_listFiles` lists the folder.
-- **Saving attachments.** `jira_downloadAttachment` with `save: true` saves into the folder, as
-  `Jira files\ACS-123\name`. A name that's taken gets " (2)"; nothing is overwritten. Videos are written to disk as
+- **Saving attachments.** `jira_downloadAttachment` with `save: true` saves into the folder: as
+  `Jira files\ACS-123\name` when asked for by issue key, in the folder itself when asked for by attachment id. A name that's taken gets " (2)"; nothing is overwritten. Videos are written to disk as
   they arrive.
 
 Before it asks you, the server checks the file:
@@ -148,7 +152,8 @@ Before it asks you, the server checks the file:
 - **That it's one ordinary file**, not a folder or a link.
 
 The question shows the file's name, folder, size and what it's for. The server can't tell what's inside a file:
-sending it is your call.
+sending it is your call. With **Allow until restart** or **Always allow** there's no question, so the agent could send
+any document it's led to, for example by an issue someone else wrote; use them where you trust what the agent reads.
 
 ## Toolsets
 
@@ -846,7 +851,7 @@ keychain.
 | `JIRA_FILES` | `off` turns local files off: no uploads, no saved downloads, no `jira_requestFile`. See [Files](#files). |
 | `JIRA_FILES_DIR` | Another folder, as a full path. Default `Jira files` in your Documents folder. |
 | `JIRA_FILES_TYPES` | The types `jira_requestFile` may copy in from elsewhere. `default` is the list in [Files](#files); `default,json` adds `.json`; `pdf,png` allows only those. |
-| `JIRA_FILES_ASK` | `page` always asks on the browser page, even when the chat could ask. |
+| `JIRA_FILES_ASK` | `page` always asks on the browser page, even when the chat could ask. `never` copies files in without asking (the type and size checks still apply); it's what **Always allow** saves. |
 | `JIRA_ATTACHMENTS_MAX_UPLOAD_BYTES`, `JIRA_ATTACHMENTS_MAX_DOWNLOAD_BYTES` | Size limits. Default 100 MiB to send and 500 MiB to save. Jira's own limit applies too. |
 | `JIRA_ATTACHMENTS_UPLOAD_ENABLED`, `JIRA_ATTACHMENTS_DOWNLOAD_ENABLED`, `JIRA_ATTACHMENTS_UPLOAD_ROOTS`, `JIRA_ATTACHMENTS_DOWNLOAD_ROOTS`, `JIRA_ATTACHMENTS_DIR` | The older settings. Once a direction's `_ENABLED` is set, it decides that direction, with its roots (separated like your OS `PATH`) and the files folder; `false` turns it off. `JIRA_ATTACHMENTS_DIR` is the files folder when `JIRA_FILES_DIR` isn't set. |
 

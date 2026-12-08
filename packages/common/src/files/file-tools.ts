@@ -3,7 +3,7 @@ import { basename } from 'node:path';
 import { z } from 'zod';
 import type { PolicyRegistrar } from '../policy-registrar.js';
 import { formatToolResponse } from '../tool-response.js';
-import type { AskInChat, FileRequestResult, FileRequests } from './file-requests.js';
+import type { AskInChat, FileRequestResult, FileRequests, Permission } from './file-requests.js';
 
 /*
  * `<prefix>_requestFile` and `<prefix>_listFiles`: the two tools that let an agent work with the person's files
@@ -24,6 +24,14 @@ export interface FileToolsOptions {
 // The person may take a while to read the question; past this, the browser page asks instead.
 const CHAT_QUESTION_TIMEOUT_MS = 5 * 60_000;
 
+// Plain choices, readable as they are: clients that show only the values still read well. Deny is the client's own
+// Decline button.
+const CHOICES = new Map<string, Permission>([
+  ['Allow this file', 'once'],
+  ['Allow until the app restarts', 'restart'],
+  ['Always allow', 'always'],
+]);
+
 /** Asks in the chat through MCP elicitation; `unavailable` when the client can't or the request fails. */
 export function chatAsker(ctx: ServerContext, canAsk: () => boolean): AskInChat {
   return async (message) => {
@@ -32,9 +40,15 @@ export function chatAsker(ctx: ServerContext, canAsk: () => boolean): AskInChat 
       const result = await ctx.mcpReq.elicitInput({
         mode: 'form',
         message,
-        requestedSchema: { type: 'object', properties: { allow: { type: 'boolean', title: 'Allow', description: 'Send this file', default: true } }, required: ['allow'] },
+        requestedSchema: {
+          type: 'object',
+          properties: { answer: { type: 'string', title: 'Send this file?', enum: [...CHOICES.keys()], default: 'Allow this file' } },
+          required: ['answer'],
+        },
       }, { timeout: CHAT_QUESTION_TIMEOUT_MS });
-      return result.action === 'accept' && result.content?.allow !== false ? 'allow' : 'deny';
+      if (result.action !== 'accept') return 'deny';
+      const answer = result.content?.answer;
+      return (typeof answer === 'string' && CHOICES.get(answer)) || 'once';
     } catch {
       return 'unavailable';
     }
@@ -44,7 +58,11 @@ export function chatAsker(ctx: ServerContext, canAsk: () => boolean): AskInChat 
 function withNextStep(result: FileRequestResult, options: FileToolsOptions): Record<string, unknown> {
   switch (result.status) {
     case 'ready':
-      return { ...result, next: `Send it with ${options.uploadTool}, sourcePath "${result.name}".${result.copied ? ' The copy is removed once it is sent.' : ''}` };
+      return {
+        ...result,
+        next: `Send it with ${options.uploadTool}, sourcePath "${result.name}".${result.copied ? ' The copy is removed once it is sent.' : ''}`
+          + `${result.note ? ` Tell the person, in your own words: ${result.note}` : ''}`,
+      };
     case 'waiting':
       return {
         ...result,

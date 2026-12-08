@@ -17,9 +17,14 @@ export interface FileQuestion {
   accept?: readonly string[];
 }
 
+/** Allow this file, every file until the AI app restarts, every file from now on; or Deny. */
+export type FileAnswer = 'once' | 'restart' | 'always' | 'deny';
+
+const ANSWERS = new Map<string, FileAnswer>([['allow', 'once'], ['restart', 'restart'], ['always', 'always']]);
+
 export interface ConsentHandlers {
-  /** Allow or Deny; returns what the page then says. */
-  onAnswer: (allow: boolean) => Promise<string>;
+  /** The person's answer; returns what the page then says. */
+  onAnswer: (answer: FileAnswer) => Promise<string>;
   /** A file chosen with the picker; `done: false` keeps the page open to choose another. */
   onFile?: (name: string, request: http.IncomingMessage) => Promise<{ done: boolean; message: string }>;
 }
@@ -33,8 +38,9 @@ function fileBody(question: FileQuestion, path: string): string {
 <p>An agent asks to send a file from your computer. It is copied into your files folder first; the original stays where it is.</p>
 <dl><dt>File</dt><dd>${escapeHtml(file.name)}</dd><dt>From</dt><dd>${escapeHtml(file.from)}</dd><dt>Size</dt><dd>${escapeHtml(file.size)}</dd>
 <dt>Purpose</dt><dd>${escapeHtml(question.purpose)}</dd><dt>Copied into</dt><dd>${escapeHtml(question.folder)}</dd></dl>
-${button(path, 'allow', 'Allow')}${button(path, 'deny', 'Deny')}
-<p class="note">Only this file is read, and only if you click Allow.</p>`;
+${button(path, 'allow', 'Allow')}${button(path, 'restart', 'Allow until restart')}${button(path, 'always', 'Always allow')}${button(path, 'deny', 'Deny')}
+<p class="note">Allow reads only this file. Allow until restart sends the files the agent asks for without this question until your AI app restarts;
+Always allow does so from now on, and is saved in your settings file. The checks on type and size always apply.</p>`;
 }
 
 function pickBody(question: FileQuestion, path: string, nonce: string): string {
@@ -72,8 +78,8 @@ export function openConsentPage(question: FileQuestion, handlers: ConsentHandler
     script: !question.file,
     render: ({ path, nonce }) => (question.file ? fileBody(question, path) : pickBody(question, path, nonce)),
     onForm: async (form) => {
-      const allow = form.get('answer') === 'allow' && !!question.file;
-      return finished(allow ? 'Allowed' : 'Not sent', await handlers.onAnswer(allow));
+      const answer = (question.file && ANSWERS.get(form.get('answer') ?? '')) || 'deny';
+      return finished(answer === 'deny' ? 'Not sent' : 'Allowed', await handlers.onAnswer(answer));
     },
     onUpload: async (request) => {
       const name = decodeURIComponent(String(request.headers['x-file-name'] ?? ''));
