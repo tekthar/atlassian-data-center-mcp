@@ -4,8 +4,9 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
-the draw.io and Gliffy diagram apps when they're installed, so an agent can read and explain your diagrams. Confluence's
-own permissions decide what you can do: the server can hide tools, never unlock them.
+the draw.io and Gliffy diagram apps and of Comala Document Management when they're installed, so an agent can read and
+explain your diagrams and where each page stands in its approval workflow. Confluence's own permissions decide what you
+can do: the server can hide tools, never unlock them.
 
 ```bash
 npx -y mcp-confluence-dc setup                          # saves your Confluence address and token
@@ -162,6 +163,7 @@ used.
 |---|---|---|
 | draw.io, diagrams | 16 | Beta, read-only |
 | Gliffy, diagrams | 13 | Beta, read-only |
+| Comala Document Management, page workflows, approvals and read confirmations | 10 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -181,6 +183,19 @@ Creating and editing diagrams isn't offered yet: draw.io saves need a preview im
 | `gliffy_listPageDiagrams` | Lists the diagrams a page shows, including ones from other pages. |
 | `gliffy_getDiagram` | Reads a diagram by its id, or by page and name. By default it returns the shapes it holds and the connections between them, by label; `format: "json"` returns Gliffy's own document instead. |
 | `gliffy_getDiagramHistory` | Lists a diagram's versions, with who saved each and when. |
+
+**Comala Document Management** tools, in the `comala_workflows` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `comala_searchDocuments` | Finds pages by workflow state, workflow, space, who must approve them, or more CQL, with each page's state, approvals, last approved version and read confirmations. |
+| `comala_getDocumentStatus` | Reads a page's workflow: its state and due date, each approval with every approver's vote and comment, its tasks and parameters, what you may do next, and the workflow's states and transitions. |
+| `comala_getDocumentActivity` | Reads who did what in a page's workflow, or in every page of a space (space administrators), and when: state changes, approvals, rejections, assignments and tasks. |
+| `comala_getReadConfirmations` | Lists who must confirm they read a page, who has and when, and the due date. |
+| `comala_getSpaceWorkflows` | Lists a space's workflows with their states, approvals, approvers and transitions (space administrators). |
+
+Approving, rejecting, changing state and confirming a read aren't offered yet.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -212,7 +227,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala` offers those without checking; `off` offers none. |
 
 **Files**
 

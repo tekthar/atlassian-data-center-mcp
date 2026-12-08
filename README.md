@@ -36,9 +36,9 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  265 of them for 35 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
+  270 of them for 36 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
   service portals, service levels, tables and checklists, dashboards, customer email, issue templates, configuration
-  management, issue sync, estimation, retrospectives, recurring issues and diagrams. See
+  management, issue sync, estimation, retrospectives, recurring issues, document approval and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's hosted MCP server doesn't cover.
@@ -81,7 +81,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 | Server | npm package | What the agent can do |
 |---|---|---|
 | **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 258 tools for 34 apps when they're installed. |
-| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
+| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams and Comala page workflows when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
 Install only the ones you use. They share one configuration format, so a single settings file can serve all three.
@@ -113,6 +113,7 @@ it, and every write or delete is marked as one.
 | **Estimation** | Planning Poker | Find how an issue was estimated, with every player's vote and the estimate the team accepted, and see which issues a game still has to estimate and who has voted in the current round |
 | **Retrospectives** | Easy Agile TeamRhythm | Read a board's retrospectives with their cards, votes, comments and mood, follow up on the action items they raised, and see how its story map is set up |
 | **Recurring issues** | The Scheduler | See which issues a project creates on a schedule and with what fields, when each will next be created, and which runs created what or failed and why |
+| **Document approval** | Comala Document Management | Find the pages waiting in a workflow state or on an approver, read where a page stands with every approver's vote and comment, its tasks and read confirmations, and the history of who approved, rejected or moved it and when |
 | **Diagrams** | draw.io (Jira and Confluence), Gliffy | Find diagrams and read them as shapes and connections an agent can explain, with their history |
 
 Every app's version and status:
@@ -156,6 +157,7 @@ Every app's version and status:
 | Easy Agile TeamRhythm, retrospectives and story maps | Jira | 16 | Beta, read-only |
 | The Scheduler, recurring scheduled issues | Jira | 6 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
+| Comala Document Management, page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
 checked, but not yet run against a live instance of the app. [Supported apps](docs/supported-apps.md) lists the
@@ -418,7 +420,7 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 ## Status and roadmap
 
 This is **0.50**: files you attach with your OK, workflow administration, and tools for 34 apps in the Jira server,
-plus draw.io and Gliffy in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
+plus draw.io, Gliffy and Comala Document Management in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
 running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
 

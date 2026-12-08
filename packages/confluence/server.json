@@ -48,7 +48,7 @@
           "name": "CONFLUENCE_API_TOKEN"
         },
         {
-          "description": "Which Confluence apps to offer tools for. Unset or \"auto\" checks whether draw.io and Gliffy are installed; a list such as \"drawio,gliffy\" offers those; \"off\" offers none.",
+          "description": "Which Confluence apps to offer tools for. Unset or \"auto\" checks whether draw.io, Gliffy and Comala Document Management are installed; a list such as \"drawio,gliffy,comala\" offers those; \"off\" offers none.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,

@@ -13,17 +13,26 @@ import { asRecord } from '../tools/context.js';
 /** A request to an app's REST API, with `url` relative to the app's base path. Bodies are JSON unless `mediaType` says otherwise. */
 export type AppRequest = Omit<ApiRequestOptions, 'url'> & { url: string };
 
+/** What to say instead of a bare 404, or a 401 or 403 when given. */
+export interface AppErrorMessages {
+  notFound: string;
+  forbidden?: (status: number) => string;
+}
+
 /** Starts a request to `<context root><basePath><url>`. */
 export function startAppRequest<T>(basePath: string, options: AppRequest): CancelablePromise<T> {
   return __request<T>(OpenAPI, { ...options, url: `${basePath}${options.url}`, mediaType: options.mediaType ?? 'application/json' });
 }
 
-/** Calls an app, replacing a 404 with `notFound` and passing other errors through. */
-export async function callApp<T>(basePath: string, options: AppRequest, notFound: string): Promise<T> {
+/** Calls an app, explaining the errors `messages` covers (a string covers a 404 only) and passing the rest through. */
+export async function callApp<T>(basePath: string, options: AppRequest, messages: string | AppErrorMessages): Promise<T> {
+  const { notFound, forbidden } = typeof messages === 'string' ? { notFound: messages, forbidden: undefined } : messages;
   try {
     return await startAppRequest<T>(basePath, options);
   } catch (error) {
-    if (asRecord(error).status === 404) throw new Error(notFound);
+    const status = asRecord(error).status;
+    if (status === 404) throw new Error(notFound);
+    if ((status === 401 || status === 403) && forbidden) throw new Error(forbidden(status));
     throw error;
   }
 }
