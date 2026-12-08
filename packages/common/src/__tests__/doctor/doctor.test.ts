@@ -57,7 +57,7 @@ describe('doctor checks', () => {
   it('reports the keychain holding the token, a machine without one, and the off switch', () => {
     expect(keychainCheck(registry(keychain(true, TOKEN)), JIRA, 'p', {}).detail).toBe('token kept in Windows Credential Manager');
     expect(keychainCheck(registry(keychain(false)), JIRA, 'p', {}).detail).toContain('none on this machine');
-    expect(keychainCheck(registry(keychain(true)), JIRA, 'p', { ATLASSIAN_DC_MCP_KEYCHAIN: 'off' }).detail).toContain('=off');
+    expect(keychainCheck(registry(keychain(true)), JIRA, 'p', { MCP_DC_KEYCHAIN: 'off' }).detail).toContain('=off');
   });
 
   it('signs in with the resolved settings and reports who the token is', async () => {

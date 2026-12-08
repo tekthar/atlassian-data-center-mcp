@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { JSD_EXTENSION_CATALOG } from '../../apps/jsdextension/catalog.js';
 import { registerJsdExtensionReadTools } from '../../apps/jsdextension/read-tools.js';

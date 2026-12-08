@@ -1,5 +1,5 @@
 import { deflateRawSync } from 'node:zlib';
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { DRAWIO_CATALOG } from '../../apps/drawio/catalog.js';
 import { registerDrawioReadTools } from '../../apps/drawio/read-tools.js';

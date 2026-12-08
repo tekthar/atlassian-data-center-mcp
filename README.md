@@ -198,9 +198,9 @@ Cursor, VS Code and other clients with an `mcpServers` file:
 ```json
 {
   "mcpServers": {
-    "jira": { "command": "npx", "args": ["-y", "mcp-jira-dc"] },
-    "confluence": { "command": "npx", "args": ["-y", "mcp-confluence-dc"] },
-    "bitbucket": { "command": "npx", "args": ["-y", "mcp-bitbucket-dc"] }
+    "mcp-jira-dc": { "command": "npx", "args": ["-y", "mcp-jira-dc"] },
+    "mcp-confluence-dc": { "command": "npx", "args": ["-y", "mcp-confluence-dc"] },
+    "mcp-bitbucket-dc": { "command": "npx", "args": ["-y", "mcp-bitbucket-dc"] }
   }
 }
 ```
@@ -219,7 +219,7 @@ Every setting is optional. Unset, Jira and Confluence list their everyday tools 
 | `TOOL_GATEWAY=off` | Turns the search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION=off` | Removes the code sandbox. |
 | `PERMISSION_FILTER=off` | Lists Jira tools without checking your permissions first. |
-| `ATLASSIAN_DC_MCP_AUDIT=1` | Keeps an audit log: one line per tool call, with the tool, outcome and duration, never the arguments or results. Tools run through the search or from code are recorded too. |
+| `MCP_DC_AUDIT=1` | Keeps an audit log: one line per tool call, with the tool, outcome and duration, never the arguments or results. Tools run through the search or from code are recorded too. |
 
 Each server's README lists its toolsets and the settings that turn on risky tools:
 [Jira](packages/jira/README.md), [Confluence](packages/confluence/README.md),
@@ -236,7 +236,7 @@ mcp-jira-dc doctor
 
 ✓ Node.js   22.22.2
 ✓ Settings  everything needed is set
-            JIRA_HOST: jira.example.com, from C:\Users\alice\.atlassian-dc-mcp\jira.env
+            JIRA_HOST: jira.example.com, from C:\Users\alice\.mcp-jira-dc\settings.env
             JIRA_API_BASE_PATH: (not set)
             JIRA_API_TOKEN: ••••HcU1, from Windows Credential Manager
             JIRA_DEFAULT_PAGE_SIZE: 25 (default)
@@ -356,7 +356,7 @@ The same Jira server with `TOOLSETS=all`, against the defaults:
   `JIRA_VERSION_DELETE_ENABLED`.
 - **It never retries a call on its own.** If a request fails, the agent sees the error and decides what to do.
 - **It never waits forever.** Every request to your instance times out after 30 seconds by default
-  (`ATLASSIAN_DC_MCP_REQUEST_TIMEOUT_MS`), and every script after 30 seconds or 50 tool calls.
+  (`MCP_DC_REQUEST_TIMEOUT_MS`), and every script after 30 seconds or 50 tool calls.
 - **It stays out of your files.** Attachments are read from and saved to only the folders you name, and a saved file
   never overwrites an existing one.
 

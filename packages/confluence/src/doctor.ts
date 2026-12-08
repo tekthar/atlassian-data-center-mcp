@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { runDoctorCli } from '@atlassian-dc-mcp/common';
+import { runDoctorCli } from '@mcp-dc/common';
 import { CONFLUENCE_PRODUCT } from './config.js';
 import { validateConfluenceCredentials } from './credentials.js';
 

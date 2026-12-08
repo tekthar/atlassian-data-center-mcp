@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../confluence-client/core/request.js';
 import { GLIFFY_CATALOG } from '../../apps/gliffy/catalog.js';
 import { summarizeGliffyDiagram } from '../../apps/gliffy/gon.js';

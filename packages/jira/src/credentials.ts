@@ -1,4 +1,4 @@
-import { credentialValidator } from '@atlassian-dc-mcp/common';
+import { credentialValidator } from '@mcp-dc/common';
 import { JiraService } from './jira-service.js';
 
 /** Checks a host, base path and token with one request to Jira; `setup` and `doctor` both use it. */

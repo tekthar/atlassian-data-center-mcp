@@ -20,9 +20,15 @@ export type SpawnClaude = (command: string, args: string[], options: { stdio: 'i
 
 export interface InstallTarget {
   packageName: string;
-  /** The name the client lists the server under, such as `jira`. */
+  /** The name the client lists the server under, by default the package's own, such as `mcp-jira-dc`. */
   name: string;
+  /** The name versions before 0.50.0 used (`jira`): an entry under it that starts this package is replaced. */
+  formerName?: string;
 }
+
+/** Whether a Claude Desktop entry starts this package. */
+const startsPackage = (entry: unknown, packageName: string): boolean =>
+  Array.isArray((entry as { args?: unknown } | undefined)?.args) && (entry as { args: unknown[] }).args.includes(packageName);
 
 export const launchCommand = (packageName: string) => ({ command: 'npx', args: ['-y', packageName] });
 
@@ -71,11 +77,16 @@ export function installClaudeDesktop(target: InstallTarget, log: Log, file = cla
   } else {
     fs.mkdirSync(path.dirname(file), { recursive: true });
   }
-  const replacing = config.mcpServers?.[target.name] !== undefined;
-  config.mcpServers = { ...config.mcpServers, [target.name]: launchCommand(target.packageName) };
+  const servers = { ...config.mcpServers };
+  const replacing = servers[target.name] !== undefined;
+  const former = target.formerName !== undefined && target.formerName !== target.name
+    && startsPackage(servers[target.formerName], target.packageName) ? target.formerName : undefined;
+  if (former) delete servers[former];
+  config.mcpServers = { ...servers, [target.name]: launchCommand(target.packageName) };
   const temporary = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(temporary, `${JSON.stringify(config, null, 2)}\n`);
   fs.renameSync(temporary, file);
+  if (former) log(`Removed '${former}', the name an earlier version gave this server.`);
   log(`${replacing ? `Replaced '${target.name}' in` : `Added '${target.name}' to`} ${file}. Restart Claude Desktop to load it.`);
 }
 
@@ -121,9 +132,9 @@ function warnIfNotSetUp(product: ProductDefinition, packageName: string, log: Lo
 export function runInstallCli(product: ProductDefinition, packageName: string, log: Log = (line) => process.stdout.write(`${line}\n`),
   registry: ConfigRegistry = buildDefaultRegistry()): void {
   const args = parseInstallArgs(process.argv.slice(3));
-  const target = { packageName, name: args.name ?? product.id };
+  const target = { packageName, name: args.name ?? packageName, formerName: product.id };
   if (args.help || !args.client) {
-    log(HELP(packageName, product.id));
+    log(HELP(packageName, packageName));
     if (!args.help) process.exitCode = 1;
     return;
   }

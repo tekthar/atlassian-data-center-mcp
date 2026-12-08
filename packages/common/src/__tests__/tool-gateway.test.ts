@@ -140,13 +140,27 @@ describe('createPolicyRegistrar with the gateway', () => {
     expect((await runRead({ tool: 'getIssue' }, {})).isError).toBe(true);
   });
 
+  it('answers a run of a switched-off tool with why and the steps, not "unknown tool"', async () => {
+    const { callbacks } = registerAll();
+    const result = await callbacks.get('jira_runWriteTool')!({ tool: 'deleteSprint', arguments: { sprintId: 3 } }, {});
+
+    expect(result.isError).toBe(true);
+    const body = JSON.parse(result.content[0].text);
+    expect(body.error).toContain('deleteSprint is switched off on this server');
+    expect(body.howToTurnOn.join(' ')).toContain('TOOLSETS=default,agile');
+  });
+
   it('returns matching tools with their schemas from the search tool', async () => {
     const { callbacks } = registerAll();
     const result = await callbacks.get('jira_searchTools')!({ query: 'sprint' }, {});
     const { tools } = JSON.parse(result.content[0].text);
 
-    expect(tools.map((tool: { name: string }) => tool.name)).toEqual(['getSprint', 'createSprint']);
+    expect(tools.map((tool: { name: string }) => tool.name)).toEqual(['getSprint', 'createSprint', 'deleteSprint']);
     expect(tools[0]).toMatchObject({ access: 'read', inputSchema: { required: ['sprintId'] } });
+    // A deleting tool outside TOOLSETS is found too, marked off, with the line that turns it on.
+    expect(tools[2]).toMatchObject({ available: false, why: expect.stringContaining('TOOLSETS') });
+    expect(tools[2].howToTurnOn.join(' ')).toContain('TOOLSETS=default,agile');
+    expect(tools[2].inputSchema).toBeUndefined();
   });
 
   it('points to the gap tool when nothing matches, by the way it is reachable', async () => {

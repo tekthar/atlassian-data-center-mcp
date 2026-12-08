@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { formatToolResponse } from './tool-response.js';
-import { runOperation, summarizeOperation, type GatewayOperation, type ToolGateway } from './tool-gateway.js';
+import { runOperation, summarizeOperation, type GatewayOperation, type ToolGateway, type UnavailableTool } from './tool-gateway.js';
 import type { ToolsetDefinition } from './tool-policy.js';
 
 export interface GatewayToolsOptions {
@@ -16,6 +16,8 @@ export interface GatewayToolsOptions {
   gapTool?: string;
   /** True when the gap tool is listed directly rather than offered through the gateway. */
   gapToolListed?: boolean;
+  /** Offer the search for tools that are switched off, even when no tool is in the gateway (not when TOOL_GATEWAY is off). */
+  searchOff?: boolean;
 }
 
 const MAX_SEARCH_RESULTS = 20;
@@ -54,6 +56,15 @@ function elevatedHint(gateway: ToolGateway, { product }: GatewayToolsOptions): s
   return ` Tools marked "elevated" need ${product} administrator access: run one and it asks the person to approve a short session in their own browser first, then carries on; you never handle their password.`;
 }
 
+const OFF_HINT = ' A tool you expect may be switched off: search for it anyway. Such tools come back with available: false, why and howToTurnOn; tell the person why and give them the steps as they are, and do not try to run the tool.';
+
+const summarizeUnavailable = ({ name, toolset, access, why, howToTurnOn }: UnavailableTool) =>
+  ({ name, toolset, access, available: false as const, why, howToTurnOn });
+
+/** The answer for a tool that is switched off: why, and how the person turns it on. */
+export const unavailableResult = (tool: UnavailableTool): CallToolResult =>
+  formatToolResponse({ success: false, error: `${tool.name} is switched off on this server. ${tool.why}`, howToTurnOn: tool.howToTurnOn });
+
 function registerSearchTool(server: McpServer, gateway: ToolGateway, options: GatewayToolsOptions): void {
   const { prefix, product } = options;
   const overview = toolsetOverview(gateway.operations(), options);
@@ -61,16 +72,17 @@ function registerSearchTool(server: McpServer, gateway: ToolGateway, options: Ga
   server.registerTool(
     `${prefix}_searchTools`,
     {
-      description: `Find more ${product} tools that are not listed directly. Returns each match with its description and inputSchema; run it with ${prefix}_runReadTool (access "read") or ${prefix}_runWriteTool (access "write").${options.codeTool ? ` Read tools can also be called from ${options.codeTool}, apart from elevated ones.` : ''}${elevatedHint(gateway, options)}${gap} Toolsets available this way:\n${overview}`,
+      description: `Find more ${product} tools that are not listed directly. Returns each match with its description and inputSchema; run it with ${prefix}_runReadTool (access "read") or ${prefix}_runWriteTool (access "write").${options.codeTool ? ` Read tools can also be called from ${options.codeTool}, apart from elevated ones.` : ''}${elevatedHint(gateway, options)}${OFF_HINT}${gap} Toolsets available this way:\n${overview}`,
       inputSchema: searchSchema,
       annotations: { readOnlyHint: true },
     },
     async ({ query, toolset, limit }) => {
       const found = gateway.search(query, { toolset, limit });
-      if (found.length === 0) {
+      const off = gateway.searchUnavailable(query, { toolset }).map(summarizeUnavailable);
+      if (found.length === 0 && off.length === 0) {
         return formatToolResponse({ tools: [], hint: `No tool matched "${query}". Try other words or one of these toolsets:\n${overview}${gap ? `\n${gap.trim()}` : ''}` });
       }
-      return formatToolResponse({ tools: found.map(summarizeOperation) });
+      return formatToolResponse({ tools: [...found.map(summarizeOperation), ...off] });
     },
   );
 }
@@ -90,6 +102,8 @@ function registerRunTool(server: McpServer, gateway: ToolGateway, options: Gatew
     },
     async ({ tool, arguments: args }, ctx) => {
       const operation = gateway.get(tool);
+      const off = operation ? undefined : gateway.unavailable(tool);
+      if (off) return unavailableResult(off);
       if (!operation) return errorResult(`Unknown tool "${tool}". Find tools with ${prefix}_searchTools.`);
       if (!fits(operation)) return errorResult(`${tool} has access "${operation.access}"; run it with ${other}.`);
       return runOperation(operation, args ?? {}, ctx);
@@ -100,7 +114,8 @@ function registerRunTool(server: McpServer, gateway: ToolGateway, options: Gatew
 /** Registers the search tool plus a run tool for each access level the gateway holds. Returns their names. */
 export function registerGatewayTools(server: McpServer, gateway: ToolGateway, options: GatewayToolsOptions): string[] {
   const operations = gateway.operations();
-  if (operations.length === 0) return [];
+  // Switched-off tools only need the search: it answers with why and the steps, and they aren't run.
+  if (operations.length === 0 && !(options.searchOff && gateway.unavailableTools().length > 0)) return [];
   const { prefix } = options;
   const names = [`${prefix}_searchTools`];
   registerSearchTool(server, gateway, options);

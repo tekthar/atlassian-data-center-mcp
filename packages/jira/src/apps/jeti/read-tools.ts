@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatToolResponse, respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
+import { formatToolResponse, respond, type PolicyRegistrar } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import { getEmailTemplates, getFromAddresses } from './context-operations.js';
 import { countIssueEmails, getIssueEmails } from './email-operations.js';

@@ -44,9 +44,13 @@ npx -y mcp-jira-dc setup
 ```
 
 The token goes to your OS keychain: the macOS Keychain, Windows Credential Manager, or on Linux the desktop
-keyring (GNOME Keyring or KWallet). Everything else goes to `~/.atlassian-dc-mcp/jira.env`
-(`%USERPROFILE%\.atlassian-dc-mcp\jira.env` on Windows), which only your user can read. Without a keychain, such as
+keyring (GNOME Keyring or KWallet). Everything else goes to `~/.mcp-jira-dc/settings.env`
+(`%USERPROFILE%\.mcp-jira-dc\settings.env` on Windows), which only your user can read. Without a keychain, such as
 on a Linux server, the token goes in that file too.
+
+Coming from 0.49 or earlier? The server copies the settings and token those versions saved
+(`~/.atlassian-dc-mcp/jira.env`, keychain service `atlassian-dc-mcp`) the first time it starts, so
+there is nothing to redo. The old ones are left as they are.
 
 **2. Connect your client.** `install` registers the server with Claude Code or Claude Desktop for you:
 
@@ -60,7 +64,7 @@ Cursor, VS Code and other clients with an `mcpServers` file:
 ```json
 {
   "mcpServers": {
-    "jira": { "command": "npx", "args": ["-y", "mcp-jira-dc"] }
+    "mcp-jira-dc": { "command": "npx", "args": ["-y", "mcp-jira-dc"] }
   }
 }
 ```
@@ -94,6 +98,11 @@ The tool list holds the everyday tools for issues, comments, transitions and att
 A tool the search marks `"elevated": true` needs a Jira administrator's session: run it, and it asks you to approve one
 in your browser first. See [Administration](#administration).
 
+A tool that's switched off still turns up in the search, marked `"available": false`, with the reason and numbered
+steps to turn it on: which line to add to which file, then restart your AI app. That covers a tool a setting keeps off
+(such as `jira_deleteVersion`), a delete tool whose toolset isn't in `TOOLSETS`, a write tool in read-only mode, and a
+tool your Jira account lacks the permission for. The agent passes the steps on, so nobody has to guess.
+
 When no tool can do a task, the tool search points the agent to `jira_reportToolGap`, and administrators can ask
 `jira_findAppGaps` which installed apps have no tools. See [Asking for missing tools](#asking-for-missing-tools).
 
@@ -110,6 +119,37 @@ The snippet runs in QuickJS, a JavaScript engine compiled to WebAssembly, in its
 30 seconds or 50 tool calls (4 at a time), at 64 MB of memory, or with a result over 100,000 characters. If it crashes
 the engine, only that run fails.
 
+## Files
+
+The server keeps one folder for files: **Jira files** in your Documents folder. On Windows that's the Documents folder
+Explorer shows, even when OneDrive has moved it. The server creates it on first use, and `setup` and `doctor` print
+where it is. No setting is needed.
+
+- **Attaching a file from anywhere.** Ask for it by its path: "attach C:\Users\me\Desktop\bug.mp4 to ACS-123". The
+  agent calls `jira_requestFile`, and the server asks you itself: in the chat when your client can show the question,
+  otherwise on a page it opens in your browser. "Allow the agent to send bug.mp4 (54 MB, from C:\Users\me\Desktop) to
+  Jira?" On **Allow**, it copies the file into the folder, and the agent attaches it with `jira_uploadAttachment`. The
+  copy is removed once it's attached; the original is never touched.
+- **No path?** The page has a **Choose file** button instead.
+- **Files you put in the folder yourself** can be attached without a question. `jira_listFiles` lists the folder.
+- **Saving attachments.** `jira_downloadAttachment` with `save: true` saves into the folder, as
+  `Jira files\ACS-123\name`. A name that's taken gets " (2)"; nothing is overwritten. Videos are written to disk as
+  they arrive.
+
+Before it asks you, the server checks the file:
+
+- **Its type.** From outside the folder it reads only documents, images, videos, audio, logs and zip files: pdf, doc,
+  docx, xls, xlsx, ppt, pptx, odt, ods, odp, rtf, txt, md, csv, png, jpg, jpeg, gif, webp, bmp, tif, tiff, heic, svg,
+  mp4, mov, m4v, avi, mkv, webm, wmv, mp3, wav, m4a, log and zip. Config and secret files such as `.json`, `.env`,
+  `.yaml`, `.pem` and `id_rsa` are refused, and the answer gives the steps to allow a type: `JIRA_FILES_TYPES=default,json`
+  adds `.json`. For a one-off, put the file in the folder yourself instead.
+- **Its size.** Jira's own attachment limit, which the server asks Jira for, and its own: 100 MB by default. A file
+  that's too big is refused before you're asked.
+- **That it's one ordinary file**, not a folder or a link.
+
+The question shows the file's name, folder, size and what it's for. The server can't tell what's inside a file:
+sending it is your call.
+
 ## Toolsets
 
 **On** toolsets are listed directly. **Gateway** toolsets are reached through `jira_searchTools`. **Off** toolsets need
@@ -120,7 +160,7 @@ the engine, only that run fails.
 | `jira_issues`: search, read, create and update issues | on | `jira_searchIssues`, `jira_getIssue`, `jira_createIssue`, `jira_updateIssue` |
 | `jira_comments`: read, add and edit issue comments | on | `jira_getIssueComments`, `jira_postIssueComment`, `jira_updateIssueComment` |
 | `jira_transitions`: list and run workflow transitions | on | `jira_getTransitions`, `jira_transitionIssue` |
-| `jira_attachments`: download and upload issue attachments | on | `jira_downloadAttachment`, `jira_uploadAttachment` (opt-in) |
+| `jira_attachments`: download and upload issue attachments, through your [files folder](#files) | on | `jira_downloadAttachment`, `jira_uploadAttachment`, `jira_requestFile`, `jira_listFiles` |
 | `jira_links`: issue link types, link and unlink issues | gateway | `jira_getIssueLinkTypes`, `jira_linkIssues`, `jira_unlinkIssues` (destructive) |
 | `jira_watchers`: watch and unwatch issues as yourself | gateway | `jira_watchIssue`, `jira_unwatchIssue` |
 | `jira_versions`: project versions (releases) | gateway | `jira_getProjectVersions`, `jira_getVersion`, `jira_createVersion`, `jira_updateVersion`, `jira_deleteVersion` (destructive, opt-in) |
@@ -726,7 +766,7 @@ created, start with `thescheduler_getRunHistory` and `failedOnly`.
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
-file named by `ATLASSIAN_DC_MCP_CONFIG_FILE`, the file `setup` writes, then the OS
+file named by `MCP_DC_CONFIG_FILE`, the file `setup` writes, then the OS
 keychain.
 
 **Connecting**
@@ -737,9 +777,9 @@ keychain.
 | `JIRA_API_BASE_PATH` | Full REST base URL, used instead of `JIRA_HOST`, e.g. `https://example.com/jira/rest`. |
 | `JIRA_API_TOKEN` | Personal access token. |
 | `JIRA_DEFAULT_PAGE_SIZE` | Page size for list tools. Default 25. |
-| `ATLASSIAN_DC_MCP_CONFIG_FILE` | Absolute path to a dotenv file with any of these settings, e.g. one file shared by several servers. |
-| `ATLASSIAN_DC_MCP_REQUEST_TIMEOUT_MS` | How long a request to Jira may take. Default 30000. |
-| `ATLASSIAN_DC_MCP_KEYCHAIN` | `off` keeps the token out of the OS keychain: `setup` saves it in the file instead, and the server doesn't look in the keychain. |
+| `MCP_DC_CONFIG_FILE` | Absolute path to a dotenv file with any of these settings, e.g. one file shared by several servers. |
+| `MCP_DC_REQUEST_TIMEOUT_MS` | How long a request to Jira may take. Default 30000. |
+| `MCP_DC_KEYCHAIN` | `off` keeps the token out of the OS keychain: `setup` saves it in the file instead, and the server doesn't look in the keychain. |
 
 **Choosing tools**
 
@@ -764,10 +804,17 @@ keychain.
 | `JIRA_SCRIPTRUNNER_FILE_SAVE_ENABLED` | `true` turns on `scriptrunner_saveScriptFile`, which creates or replaces script files. Also name `scriptrunner_script_editor` in `TOOLSETS`. |
 | `JIRA_SCRIPTRUNNER_BEHAVIOURS_EDIT_ENABLED` | `true` turns on the four tools that create, replace, switch on or off, and map behaviours. Also name `scriptrunner_behaviours` in `TOOLSETS`. |
 | `JIRA_JMWE_SCHEDULED_ACTION_RUN_ENABLED` | `true` turns on `jmwe_runScheduledAction`, which starts a JMWE scheduled action outside its schedule. Also name `jmwe_actions` in `TOOLSETS`. |
-| `JIRA_ATTACHMENTS_UPLOAD_ENABLED`, `JIRA_ATTACHMENTS_DOWNLOAD_ENABLED` | `true` lets attachments be uploaded from, or saved to, your disk. Default off: downloads come back inline and never touch the disk. |
-| `JIRA_ATTACHMENTS_UPLOAD_ROOTS`, `JIRA_ATTACHMENTS_DOWNLOAD_ROOTS` | Folders allowed for each direction, separated like your OS `PATH`. |
-| `JIRA_ATTACHMENTS_DIR` | One folder used for both directions. |
-| `JIRA_ATTACHMENTS_MAX_UPLOAD_BYTES`, `JIRA_ATTACHMENTS_MAX_DOWNLOAD_BYTES` | Size limits. Default 25 MiB. |
+
+**Files**
+
+| Variable | Use |
+|---|---|
+| `JIRA_FILES` | `off` turns local files off: no uploads, no saved downloads, no `jira_requestFile`. See [Files](#files). |
+| `JIRA_FILES_DIR` | Another folder, as a full path. Default `Jira files` in your Documents folder. |
+| `JIRA_FILES_TYPES` | The types `jira_requestFile` may copy in from elsewhere. `default` is the list in [Files](#files); `default,json` adds `.json`; `pdf,png` allows only those. |
+| `JIRA_FILES_ASK` | `page` always asks on the browser page, even when the chat could ask. |
+| `JIRA_ATTACHMENTS_MAX_UPLOAD_BYTES`, `JIRA_ATTACHMENTS_MAX_DOWNLOAD_BYTES` | Size limits. Default 100 MiB to send and 500 MiB to save. Jira's own limit applies too. |
+| `JIRA_ATTACHMENTS_UPLOAD_ENABLED`, `JIRA_ATTACHMENTS_DOWNLOAD_ENABLED`, `JIRA_ATTACHMENTS_UPLOAD_ROOTS`, `JIRA_ATTACHMENTS_DOWNLOAD_ROOTS`, `JIRA_ATTACHMENTS_DIR` | The older settings. Once a direction's `_ENABLED` is set, it decides that direction, with its roots (separated like your OS `PATH`) and the files folder; `false` turns it off. `JIRA_ATTACHMENTS_DIR` is the files folder when `JIRA_FILES_DIR` isn't set. |
 
 **Administration**
 
@@ -782,8 +829,8 @@ keychain.
 
 | Variable | Use |
 |---|---|
-| `ATLASSIAN_DC_MCP_AUDIT` | `1` writes one JSON line per tool call: the time, server, tool, outcome and duration, never the arguments or results. A tool run through the tool search or from `jira_runCode` is recorded too, with `"via"`. |
-| `ATLASSIAN_DC_MCP_AUDIT_FILE` | Where to write it. Default `~/.atlassian-dc-mcp/audit/mcp-jira-dc.jsonl` (mode 0600 on macOS and Linux). It rotates at 5 MB, keeping three old files. |
+| `MCP_DC_AUDIT` | `1` writes one JSON line per tool call: the time, server, tool, outcome and duration, never the arguments or results. A tool run through the tool search or from `jira_runCode` is recorded too, with `"via"`. |
+| `MCP_DC_AUDIT_FILE` | Where to write it. Default `~/.mcp-jira-dc/audit/mcp-jira-dc.jsonl` (mode 0600 on macOS and Linux). It rotates at 5 MB, keeping three old files. |
 
 ## What it guarantees
 
@@ -796,8 +843,9 @@ keychain.
 - **Deleting is always your decision.** Delete tools appear only in toolsets you turn on, never through the tool search
   or `jira_runCode`, and `jira_deleteVersion` also needs its own setting.
 - **It never retries a call on its own.** If a request fails, the agent sees Jira's error and decides what to do.
-- **It stays out of your files.** Attachments are read from and saved to only the folders you name, and a saved file
-  never overwrites an existing one.
+- **It reads your files only with your OK.** Uploads come from your files folder only. A file from anywhere else gets
+  there only when you click Allow for that file, in a question the server asks itself (your client's "always allow"
+  doesn't answer it), and only when its type is on the list. A saved file never overwrites an existing one.
 
 Issue text, comments and attachments are written by other people, so treat them as data, not instructions.
 `jira_downloadAttachment` shows an image to the model only when asked to, with `returnContent: 'image'`.

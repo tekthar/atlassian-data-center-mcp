@@ -24,24 +24,24 @@
           "isRequired": false,
           "format": "string",
           "isSecret": false,
-          "name": "ATLASSIAN_DC_MCP_CONFIG_FILE"
+          "name": "MCP_DC_CONFIG_FILE"
         },
         {
-          "description": "Jira host domain (e.g. jira.example.com). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or JIRA_API_BASE_PATH.",
+          "description": "Jira host domain (e.g. jira.example.com). Required unless provided through MCP_DC_CONFIG_FILE or JIRA_API_BASE_PATH.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,
           "name": "JIRA_HOST"
         },
         {
-          "description": "Jira API base path (alternative to JIRA_HOST). Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE or JIRA_HOST.",
+          "description": "Jira API base path (alternative to JIRA_HOST). Required unless provided through MCP_DC_CONFIG_FILE or JIRA_HOST.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,
           "name": "JIRA_API_BASE_PATH"
         },
         {
-          "description": "Jira Personal Access Token or API token. Required unless provided through ATLASSIAN_DC_MCP_CONFIG_FILE.",
+          "description": "Jira Personal Access Token or API token. Required unless provided through MCP_DC_CONFIG_FILE.",
           "isRequired": false,
           "format": "string",
           "isSecret": true,

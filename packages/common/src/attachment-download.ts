@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
+import { writeCapped } from './files/file-copy.js';
 
 /**
  * How the downloaded bytes should be returned to the caller inline, in addition
@@ -77,6 +78,20 @@ async function resolveToken(token: string | (() => string | undefined)): Promise
  * the limit. Streams chunk-by-chunk when a web ReadableStream is available and
  * falls back to a buffered read with a post-check otherwise.
  */
+/** The body's chunks as they arrive; stopping early cancels the rest of the download. */
+async function* chunksOf(body: ReadableStream<Uint8Array>): AsyncGenerator<Uint8Array> {
+  const reader = body.getReader();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      yield value;
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+}
+
 async function readBodyWithCap(response: Response, cap: number | undefined, filename: string): Promise<Buffer> {
   const body = response.body as ReadableStream<Uint8Array> | null;
   if (cap !== undefined && body && typeof body.getReader === 'function') {
@@ -146,8 +161,15 @@ export async function downloadAttachment(params: {
     );
   }
 
-  const buffer = await readBodyWithCap(response, cap, filename);
   const resolvedMediaType = mediaType ?? response.headers.get('content-type') ?? undefined;
+  const returnContent = options.returnContent ?? 'none';
+  // Saved and not returned: written to disk as it arrives, so a large video is never held in memory.
+  if (options.destination && returnContent === 'none' && typeof response.body?.getReader === 'function') {
+    const size = await writeCapped(chunksOf(response.body), options.destination, cap, () => `Attachment "${filename}" exceeds the configured download limit of ${cap} bytes`);
+    return { filename: basename(filename), mediaType: resolvedMediaType, size, savedPath: options.destination };
+  }
+
+  const buffer = await readBodyWithCap(response, cap, filename);
 
   const result: AttachmentDownloadResult = {
     filename: basename(filename),
@@ -160,7 +182,6 @@ export async function downloadAttachment(params: {
     result.savedPath = options.destination;
   }
 
-  const returnContent = options.returnContent ?? 'none';
   if (returnContent !== 'none') {
     const inlineCap = options.maxInlineBytes ?? DEFAULT_MAX_INLINE_BYTES;
     if (buffer.length > inlineCap) {

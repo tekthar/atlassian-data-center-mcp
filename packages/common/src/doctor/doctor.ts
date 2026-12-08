@@ -1,6 +1,7 @@
 import type { ProductDefinition } from '../config/source.js';
 import { buildDefaultRegistry, type ConfigRegistry } from '../config/registry.js';
 import type { ValidateCredentials } from '../setup-cli.js';
+import { describeFilesFolder, hasFilesFolder, prepareFilesFolder } from '../files/files-folder.js';
 import { keychainCheck, nodeCheck, settingsCheck, signInCheck } from './checks.js';
 import { toolsCheck, type ServerCommand } from './tools-check.js';
 
@@ -43,7 +44,15 @@ export function doctorChecks(product: ProductDefinition, options: DoctorOptions,
     { name: 'Keychain', needs: ['Settings'], run: () => keychainCheck(registry, product, options.packageName, env) },
     { name: 'Sign-in', needs: ['Settings'], run: () => signInCheck(registry, product, options.validateCredentials, options.packageName) },
     { name: 'Tools', needs: ['Sign-in'], run: () => toolsCheck(options.server, env) },
+    ...(hasFilesFolder(product) ? [{ name: 'Files', run: () => filesCheck(product, env) }] : []),
   ];
+}
+
+function filesCheck(product: ProductDefinition, env: Record<string, string | undefined>): CheckResult {
+  const files = prepareFilesFolder(product, env);
+  if (files.enabled) return { status: 'ok', detail: describeFilesFolder(files) };
+  const lines = Object.entries(files.turnOn ?? {}).map(([key, value]) => `${key}=${value}`).join(' and ');
+  return { status: 'warn', detail: describeFilesFolder(files), fix: lines ? `set ${lines} in the settings file, then restart your AI app` : undefined };
 }
 
 /** Runs each check in order and prints it as it finishes. Returns the exit code: 1 when any check failed. */

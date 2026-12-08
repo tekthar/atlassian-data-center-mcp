@@ -1,4 +1,4 @@
-import { mergeToolCatalogs, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { mergeToolCatalogs, type ToolCatalog } from '@mcp-dc/common';
 import { CONFLUENCE_APPS_CATALOG } from './apps/index.js';
 import { CONFLUENCE_MODULES_CATALOG } from './tools/index.js';
 
@@ -22,6 +22,8 @@ export const CONFLUENCE_CORE_CATALOG: ToolCatalog = {
     confluence_searchSpace: { toolset: 'confluence_spaces', access: 'read' },
     confluence_downloadAttachment: { toolset: 'confluence_attachments', access: 'read' },
     confluence_uploadAttachment: { toolset: 'confluence_attachments', access: 'write' },
+    confluence_requestFile: { toolset: 'confluence_attachments', access: 'write' },
+    confluence_listFiles: { toolset: 'confluence_attachments', access: 'read' },
   },
 };
 

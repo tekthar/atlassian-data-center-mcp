@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type PolicyRegistrar, respond } from '@atlassian-dc-mcp/common';
+import { type PolicyRegistrar, respond } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import * as scriptRunner from './operations.js';
 import { scriptRunnerToolSchemas as schemas } from './schemas.js';

@@ -1,4 +1,4 @@
-import { mergeToolCatalogs, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { mergeToolCatalogs, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import type { ConfluenceToolContext } from './context.js';
 import { COLLABORATION_CATALOG, registerCollaborationTools } from './collaboration.js';
 import { PAGE_MANAGEMENT_CATALOG, registerPageManagementTools } from './page-management.js';

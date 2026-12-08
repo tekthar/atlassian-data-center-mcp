@@ -1,5 +1,5 @@
 {
-  "name": "@atlassian-dc-mcp/common",
+  "name": "@mcp-dc/common",
   "version": "0.43.2",
   "main": "build/index.js",
   "type": "module",

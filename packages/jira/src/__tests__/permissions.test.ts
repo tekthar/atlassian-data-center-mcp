@@ -1,4 +1,4 @@
-import { isToolAllowed, resolveToolPolicy, type ToolCatalog, type ToolPolicy } from '@atlassian-dc-mcp/common';
+import { isToolAllowed, resolveToolPolicy, type ToolCatalog, type ToolPolicy } from '@mcp-dc/common';
 import { MypermissionsService } from '../jira-client/index.js';
 import { applyJiraPermissionFilter, reportToolsHiddenByPermission } from '../permissions.js';
 

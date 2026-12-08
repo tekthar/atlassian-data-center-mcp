@@ -11,7 +11,7 @@ export type ProductRuntimeConfig = {
   defaultPageSize: number;
 };
 
-export { ATLASSIAN_DC_MCP_CONFIG_FILE_ENV_VAR } from './sources/env-file.js';
+export { CONFIG_FILE_ENV_VAR } from './sources/env-file.js';
 
 let registry: ConfigRegistry = buildDefaultRegistry();
 

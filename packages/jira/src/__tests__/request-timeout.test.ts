@@ -22,7 +22,7 @@ describe('jira request timeout', () => {
   });
 
   it('aborts fetch after the configured request timeout', async () => {
-    process.env = { ...originalEnv, ATLASSIAN_DC_MCP_REQUEST_TIMEOUT_MS: '1' };
+    process.env = { ...originalEnv, MCP_DC_REQUEST_TIMEOUT_MS: '1' };
     const fetchMock = jest.fn((_url: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
       return new Promise<Response>((_resolve, reject) => {
         init?.signal?.addEventListener('abort', () => {

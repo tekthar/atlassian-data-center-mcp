@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatToolResponse, handleApiOperation, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { formatToolResponse, handleApiOperation, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import { AttachmentsService, ContentResourceService, OpenAPI, SearchService } from '../confluence-client/index.js';
 import { request as __request } from '../confluence-client/core/request.js';
 import { confluenceStorageToText } from '../confluence-response-mapper.js';

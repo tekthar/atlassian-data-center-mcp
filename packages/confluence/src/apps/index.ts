@@ -7,7 +7,7 @@ import {
   type PolicyRegistrar,
   type ProductApp,
   type ToolPolicy,
-} from '@atlassian-dc-mcp/common';
+} from '@mcp-dc/common';
 import type { ConfluenceToolContext } from '../tools/context.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
 import { startDrawioRequest } from './drawio/client.js';

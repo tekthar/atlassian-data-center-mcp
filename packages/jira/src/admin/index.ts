@@ -1,10 +1,9 @@
 import { z } from 'zod';
-import { respond, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { openInBrowser, respond, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import { OpenAPI } from '../jira-client/core/OpenAPI.js';
 import { MyselfService } from '../jira-client/index.js';
 import { JIRA_ADMIN_PERMISSIONS as ADMIN } from '../permissions.js';
 import { asRecord, type JiraToolContext } from '../tools/context.js';
-import { openInBrowser } from './open-browser.js';
 import { AdminSession, readAdminSettings, type AdminStatus } from './session.js';
 import { WorkflowAdmin, type RuleKind } from './workflows.js';
 

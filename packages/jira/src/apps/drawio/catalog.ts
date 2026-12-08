@@ -1,4 +1,4 @@
-import type { ToolCatalog } from '@atlassian-dc-mcp/common';
+import type { ToolCatalog } from '@mcp-dc/common';
 
 /* draw.io's toolset is off by default and offered through the tool search once draw.io is found. */
 export const DRAWIO_CATALOG: ToolCatalog = {

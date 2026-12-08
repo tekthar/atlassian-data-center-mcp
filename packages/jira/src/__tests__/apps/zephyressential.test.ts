@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { ZEPHYR_ESSENTIAL_CATALOG } from '../../apps/zephyressential/catalog.js';
 import { ADD_TESTS_WAIT } from '../../apps/zephyressential/cycle-write-operations.js';

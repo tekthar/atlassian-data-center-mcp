@@ -1,6 +1,6 @@
-// Bundles a server package's tsc output into dist/, with @atlassian-dc-mcp/common inlined.
-// The published packages never depend on @atlassian-dc-mcp/common: that name belongs to the
-// upstream project on npm, and installing it would replace our shared code with theirs.
+// Bundles a server package's tsc output into dist/, with @mcp-dc/common inlined.
+// The published packages never depend on @mcp-dc/common: it's a private workspace that is never
+// published, and a package of that name on npm, if any, isn't ours.
 // Every npm dependency stays external and is installed from the server's own dependencies,
 // so each server must list the runtime dependencies of common as well as its own.
 // Run from a server package directory, after `tsc --build` (the package's prepack does both).

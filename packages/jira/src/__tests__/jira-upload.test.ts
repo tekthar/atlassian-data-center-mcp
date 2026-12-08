@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AttachmentGatewaySide } from '@atlassian-dc-mcp/common';
+import type { AttachmentGatewaySide } from '@mcp-dc/common';
 import { JiraService } from '../jira-service.js';
 import { IssueService } from '../jira-client/index.js';
 

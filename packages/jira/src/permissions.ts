@@ -7,7 +7,7 @@ import {
   type ToolCatalog,
   type ToolPolicy,
   withTimeout,
-} from '@atlassian-dc-mcp/common';
+} from '@mcp-dc/common';
 import { MypermissionsService } from './jira-client/index.js';
 import { asRecord } from './tools/context.js';
 

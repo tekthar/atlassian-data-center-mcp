@@ -1,4 +1,4 @@
-import { resolveToolPolicy } from '@atlassian-dc-mcp/common';
+import { resolveToolPolicy } from '@mcp-dc/common';
 import { CancelablePromise } from '../../jira-client/core/CancelablePromise.js';
 import { request } from '../../jira-client/core/request.js';
 import { detectJiraApps } from '../../apps/index.js';

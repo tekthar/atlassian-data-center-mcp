@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
-import { formatToolResponse, readOnlyToolAnnotations } from '@atlassian-dc-mcp/common';
+import { formatToolResponse, readOnlyToolAnnotations } from '@mcp-dc/common';
 import { BitbucketService, bitbucketToolSchemas } from './bitbucket-service.js';
 
 export function registerPullRequestCommentsTool(

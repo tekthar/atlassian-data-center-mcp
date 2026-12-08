@@ -12,7 +12,7 @@ import {
   resolveUploadSource,
   type AttachmentContentEncoding,
   type AttachmentGatewaySide,
-} from '@atlassian-dc-mcp/common';
+} from '@mcp-dc/common';
 import { CONFLUENCE_PRODUCT, getDefaultPageSize, getMissingConfig } from './config.js';
 import { ConfluenceBodyMode, shapeConfluenceContent } from './confluence-response-mapper.js';
 
@@ -267,10 +267,7 @@ export class ConfluenceService {
   }) {
     return handleApiOperation(async () => {
       if (params.save && !params.downloadSide.enabled) {
-        throw new Error(
-          'Saving attachments to disk is disabled on this server. Enable it with ' +
-            'CONFLUENCE_ATTACHMENTS_DOWNLOAD_ENABLED and configure a download directory.',
-        );
+        throw new Error(`Saving attachments to disk is off on this server. ${params.downloadSide.offReason ?? ''}`.trim());
       }
       const list = await AttachmentsService.getAttachments(params.contentId, undefined, params.filename);
       const results = ((list as any)?.results ?? []) as Array<any>;
@@ -295,7 +292,7 @@ export class ConfluenceService {
         let destination: string | undefined;
         if (params.save) {
           const requestedName = multiple ? name : params.saveName ?? name;
-          destination = await resolveDownloadDestination({ requestedName, side: params.downloadSide });
+          destination = await resolveDownloadDestination({ requestedName, side: params.downloadSide, subfolder: params.contentId });
         }
         attachments.push(
           await downloadAttachment({

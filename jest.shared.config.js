@@ -1,7 +1,7 @@
 export default {
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
-    '^@atlassian-dc-mcp/common$': '<rootDir>/../common/src/index.ts',
+    '^@mcp-dc/common$': '<rootDir>/../common/src/index.ts',
   },
   transform: {
     '^.+\\.ts$': ['@swc/jest', {
@@ -13,6 +13,8 @@ export default {
     }],
   },
   testEnvironment: 'node',
+  setupFiles: ['<rootDir>/../../jest.home.setup.cjs'],
+  globalTeardown: '<rootDir>/../../jest.home.teardown.cjs',
   watchman: false,
   testMatch: ['**/__tests__/**/*.test.ts'],
   collectCoverageFrom: [

@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { TIME_TO_SLA_CATALOG } from '../../apps/timetosla/catalog.js';
 import { registerTimeToSlaReadTools } from '../../apps/timetosla/read-tools.js';

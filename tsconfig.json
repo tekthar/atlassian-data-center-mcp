@@ -12,7 +12,7 @@
     "declarationMap": true,
     "sourceMap": true,
     "paths": {
-      "@atlassian-dc-mcp/*": ["./packages/*/src"]
+      "@mcp-dc/*": ["./packages/*/src"]
     },
     "isolatedModules": true,
     "types": ["node", "jest"]

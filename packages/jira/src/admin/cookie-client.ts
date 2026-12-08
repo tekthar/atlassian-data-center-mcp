@@ -3,6 +3,7 @@
  * the token-based client never keeps any. Redirects are read, not followed: where an admin page sends the browser
  * says whether a change was saved, refused, or needs the password again.
  */
+import { sharedSetting } from '@mcp-dc/common';
 
 export interface AdminResponse {
   status: number;
@@ -22,7 +23,7 @@ export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 const DEFAULT_TIMEOUT_MS = 30_000;
 
 export function requestTimeoutMs(env: Record<string, string | undefined> = process.env): number {
-  const parsed = Number.parseInt(env.ATLASSIAN_DC_MCP_REQUEST_TIMEOUT_MS?.trim() ?? '', 10);
+  const parsed = Number.parseInt(sharedSetting('REQUEST_TIMEOUT_MS', env)?.trim() ?? '', 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_TIMEOUT_MS;
 }
 

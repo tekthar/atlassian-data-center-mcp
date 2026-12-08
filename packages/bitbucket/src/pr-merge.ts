@@ -1,4 +1,4 @@
-import { handleApiOperation } from '@atlassian-dc-mcp/common';
+import { handleApiOperation } from '@mcp-dc/common';
 import { PullRequestsService } from './bitbucket-client/index.js';
 import {
   BitbucketMutationOutputMode,

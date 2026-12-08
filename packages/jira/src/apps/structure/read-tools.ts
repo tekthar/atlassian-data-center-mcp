@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
+import { respond, type PolicyRegistrar } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import { getStructureHistory } from './history.js';
 import * as structure from './operations.js';

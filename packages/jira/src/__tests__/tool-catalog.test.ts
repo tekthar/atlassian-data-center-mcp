@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { isGatewayTool, isToolAllowed, resolveToolPolicy } from '@atlassian-dc-mcp/common';
+import { isGatewayTool, isToolAllowed, resolveToolPolicy } from '@mcp-dc/common';
 import { JIRA_PERMISSION_KEYS } from '../permissions.js';
 import { JIRA_CORE_CATALOG, JIRA_TOOL_CATALOG } from '../tool-catalog.js';
 import { ASSETS_CATALOG } from '../apps/assets/catalog.js';
@@ -71,9 +71,11 @@ const sourceFilesIn = (dir: string): string[] =>
 
 const registeredInSource = (): string[] => {
   const files = [path.join(SOURCE_DIR, 'index.ts'), ...['tools', 'apps', 'admin'].flatMap((dir) => sourceFilesIn(path.join(SOURCE_DIR, dir)))];
-  return files.flatMap((file) =>
+  // registerFileTools (from common) registers <prefix>_requestFile and <prefix>_listFiles.
+  const fileTools = /registerFileTools\(/.test(fs.readFileSync(path.join(SOURCE_DIR, 'index.ts'), 'utf8')) ? ['jira_requestFile', 'jira_listFiles'] : [];
+  return [...fileTools, ...files.flatMap((file) =>
     [...fs.readFileSync(file, 'utf8').matchAll(/registerTool\(\s*['"]([A-Za-z_]+)['"]/g)].map((match) => match[1]),
-  );
+  )];
 };
 
 type Check = typeof isToolAllowed;

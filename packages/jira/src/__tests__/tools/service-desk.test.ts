@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { OpenAPI } from '../../jira-client/core/OpenAPI.js';
 import { request } from '../../jira-client/core/request.js';
 import { registerServiceDeskTools, SERVICE_DESK_CATALOG } from '../../tools/service-desk.js';

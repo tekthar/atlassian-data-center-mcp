@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { respond, type PolicyRegistrar, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { respond, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import type { JiraToolContext } from './context.js';
 import { getWorkflow } from './workflow-designer.js';
 import { getProjectWorkflowScheme, getStatuses } from './workflow-operations.js';

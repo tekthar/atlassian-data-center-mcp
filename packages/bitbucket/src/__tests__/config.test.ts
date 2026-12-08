@@ -10,7 +10,7 @@ describe('Bitbucket config', () => {
   beforeEach(() => {
     jest.resetModules();
     process.env = { ...originalEnv };
-    delete process.env.ATLASSIAN_DC_MCP_CONFIG_FILE;
+    delete process.env.MCP_DC_CONFIG_FILE;
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bitbucket-config-'));
     process.chdir(tempDir);
   });
@@ -44,7 +44,7 @@ describe('Bitbucket config', () => {
   it('reads the page size from the shared config file', async () => {
     const sharedConfigPath = path.join(tempDir, 'shared.env');
     fs.writeFileSync(sharedConfigPath, 'BITBUCKET_HOST=file-host\nBITBUCKET_API_TOKEN=file-token\nBITBUCKET_DEFAULT_PAGE_SIZE=35\n');
-    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = sharedConfigPath;
+    process.env.MCP_DC_CONFIG_FILE = sharedConfigPath;
 
     const { getBitbucketRuntimeConfig, getDefaultPageSize } = await import('../config.js');
 
@@ -55,7 +55,7 @@ describe('Bitbucket config', () => {
   it('keeps env values higher priority than the shared config file', async () => {
     const sharedConfigPath = path.join(tempDir, 'shared.env');
     fs.writeFileSync(sharedConfigPath, 'BITBUCKET_HOST=file-host\nBITBUCKET_API_TOKEN=file-token\nBITBUCKET_DEFAULT_PAGE_SIZE=35\n');
-    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = sharedConfigPath;
+    process.env.MCP_DC_CONFIG_FILE = sharedConfigPath;
     process.env.BITBUCKET_DEFAULT_PAGE_SIZE = '45';
 
     const { getDefaultPageSize } = await import('../config.js');

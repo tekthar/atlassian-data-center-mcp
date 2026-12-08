@@ -1,4 +1,4 @@
-import { mergeToolCatalogs, type ToolCatalog } from '@atlassian-dc-mcp/common';
+import { mergeToolCatalogs, type ToolCatalog } from '@mcp-dc/common';
 import { PROJECT_ADMIN_PERMISSIONS } from './permissions.js';
 import { ADMIN_CATALOG } from './admin/index.js';
 import { GAPS_CATALOG } from './apps/gaps.js';
@@ -45,6 +45,8 @@ export const JIRA_CORE_CATALOG: ToolCatalog = {
     jira_getIssueDevelopmentInfo: { toolset: 'jira_development', access: 'read' },
     jira_downloadAttachment: { toolset: 'jira_attachments', access: 'read' },
     jira_uploadAttachment: { toolset: 'jira_attachments', access: 'write', anyOfPermissions: ['CREATE_ATTACHMENTS'] },
+    jira_requestFile: { toolset: 'jira_attachments', access: 'write', anyOfPermissions: ['CREATE_ATTACHMENTS'] },
+    jira_listFiles: { toolset: 'jira_attachments', access: 'read' },
   },
 };
 

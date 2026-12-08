@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { BacklogService, BoardService, SprintService } from '../../jira-client/index.js';
 import { registerAgileTools } from '../../tools/agile.js';
 

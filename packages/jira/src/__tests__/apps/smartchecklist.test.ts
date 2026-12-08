@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { SMART_CHECKLIST_CATALOG } from '../../apps/smartchecklist/catalog.js';
 import { registerSmartChecklistReadTools } from '../../apps/smartchecklist/read-tools.js';

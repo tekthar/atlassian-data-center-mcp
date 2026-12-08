@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import dotenv from 'dotenv';
+import { legacyHomeFilePath, toolHomeDir } from '../names.js';
 import type { ConfigKey, ProductDefinition, SourceId, WritableSource } from '../source.js';
 import { getNonEmptyValue } from '../source.js';
 import {
@@ -11,11 +12,10 @@ import {
 } from './dotenv-file-cache.js';
 import { restrictToCurrentWindowsUser } from './windows-acl.js';
 
-const HOME_DIR_NAME = '.atlassian-dc-mcp';
-
+/** The settings file `setup` writes: ~/.mcp-jira-dc/settings.env. */
 function getHomeFilePath(product: ProductDefinition | string): string {
   const id = typeof product === 'string' ? product : product.id;
-  return path.join(os.homedir(), HOME_DIR_NAME, `${id}.env`);
+  return path.join(toolHomeDir(id), 'settings.env');
 }
 
 function needsQuoting(value: string): boolean {
@@ -64,7 +64,7 @@ export class HomeFileSource implements WritableSource {
   }
 
   describe(): string {
-    return `home-file (~/${HOME_DIR_NAME}/<product>.env)`;
+    return 'home-file (~/.mcp-<product>-dc/settings.env)';
   }
 
   describeForProduct(product: ProductDefinition): string {
@@ -89,15 +89,30 @@ export class HomeFileSource implements WritableSource {
   }
 
   private loadFile(product: ProductDefinition): ParsedEnvironment {
-    const filePath = getHomeFilePath(product);
     try {
-      return this.cache.load(filePath);
+      return this.cache.load(getHomeFilePath(product));
     } catch (error) {
       if (error instanceof DotenvFileNotFoundError) {
-        return {};
+        return this.adoptLegacyFile(product);
       }
       throw error;
     }
+  }
+
+  /** Copies the settings a version before 0.50.0 saved in ~/.atlassian-dc-mcp, leaving that file as it is. */
+  private adoptLegacyFile(product: ProductDefinition): ParsedEnvironment {
+    let values: ParsedEnvironment;
+    try {
+      values = dotenv.parse(fs.readFileSync(legacyHomeFilePath(product.id)));
+    } catch {
+      return {};
+    }
+    try {
+      this.persist(product, values);
+    } catch {
+      // Not copied, say because the file holding the token couldn't be limited to this user: read the old one.
+    }
+    return values;
   }
 
   private readFileIgnoringErrors(product: ProductDefinition): ParsedEnvironment {
@@ -146,4 +161,4 @@ export class HomeFileSource implements WritableSource {
   }
 }
 
-export { getHomeFilePath, HOME_DIR_NAME };
+export { getHomeFilePath };

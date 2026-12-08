@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatToolResponse, respond, type PolicyRegistrar } from '@atlassian-dc-mcp/common';
+import { formatToolResponse, respond, type PolicyRegistrar } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import { getAvailableTemplates, getCategories, getDefaultTemplates, getTemplates } from './operations.js';
 import { issueTemplatesToolSchemas as schemas } from './schemas.js';

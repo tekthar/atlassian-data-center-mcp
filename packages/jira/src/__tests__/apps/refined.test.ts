@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { REFINED_CATALOG } from '../../apps/refined/catalog.js';
 import { registerRefinedReadTools } from '../../apps/refined/read-tools.js';

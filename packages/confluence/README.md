@@ -39,9 +39,13 @@ npx -y mcp-confluence-dc setup
 ```
 
 The token goes to your OS keychain: the macOS Keychain, Windows Credential Manager, or on Linux the desktop
-keyring (GNOME Keyring or KWallet). Everything else goes to `~/.atlassian-dc-mcp/confluence.env`
-(`%USERPROFILE%\.atlassian-dc-mcp\confluence.env` on Windows), which only your user can read. Without a keychain, such as
+keyring (GNOME Keyring or KWallet). Everything else goes to `~/.mcp-confluence-dc/settings.env`
+(`%USERPROFILE%\.mcp-confluence-dc\settings.env` on Windows), which only your user can read. Without a keychain, such as
 on a Linux server, the token goes in that file too.
+
+Coming from 0.49 or earlier? The server copies the settings and token those versions saved
+(`~/.atlassian-dc-mcp/confluence.env`, keychain service `atlassian-dc-mcp`) the first time it starts, so
+there is nothing to redo. The old ones are left as they are.
 
 **2. Connect your client.** `install` registers the server with Claude Code or Claude Desktop for you:
 
@@ -55,7 +59,7 @@ Cursor, VS Code and other clients with an `mcpServers` file:
 ```json
 {
   "mcpServers": {
-    "confluence": { "command": "npx", "args": ["-y", "mcp-confluence-dc"] }
+    "mcp-confluence-dc": { "command": "npx", "args": ["-y", "mcp-confluence-dc"] }
   }
 }
 ```
@@ -86,6 +90,9 @@ The tool list holds the everyday tools for pages, spaces and attachments, plus f
 | `confluence_runWriteTool` | Runs a found tool that changes Confluence. Your client can ask you first, as for any write. |
 | `confluence_runCode` | Runs a short JavaScript snippet that combines several read calls and returns only the answer. |
 
+A tool that's switched off still turns up in the search, marked `"available": false`, with the reason and numbered
+steps to turn it on: which line to add to which file, then restart your AI app. The agent passes the steps on.
+
 For a question that takes many calls, `confluence_runCode` keeps the intermediate results out of the context:
 
 ```js
@@ -99,6 +106,26 @@ The snippet runs in QuickJS, a JavaScript engine compiled to WebAssembly, in its
 30 seconds or 50 tool calls (4 at a time), at 64 MB of memory, or with a result over 100,000 characters. If it crashes
 the engine, only that run fails.
 
+## Files
+
+The server keeps one folder for files: **Confluence files** in your Documents folder (on Windows, the one Explorer
+shows, even when OneDrive has moved it). It creates the folder on first use, and `setup` and `doctor` print where it
+is. No setting is needed.
+
+- **Attaching a file from anywhere.** Ask for it by its path. The agent calls `confluence_requestFile`, and the server
+  asks you itself: in the chat when your client can show the question, otherwise on a page it opens in your browser.
+  On **Allow**, it copies the file into the folder, and the agent attaches it with `confluence_uploadAttachment`. The
+  copy is removed once it's attached; the original is never touched. With no path, the page has a **Choose file**
+  button.
+- **Files you put in the folder yourself** can be attached without a question. `confluence_listFiles` lists the folder.
+- **Saving attachments.** `confluence_downloadAttachment` with `save: true` saves into the folder, under the page id. A
+  name that's taken gets " (2)"; nothing is overwritten.
+
+Before it asks you, the server checks the file. From outside the folder it reads only documents, images, videos,
+audio, logs and zip files; config and secret files such as `.json`, `.env`, `.yaml`, `.pem` and `id_rsa` are refused,
+with the steps to allow a type (`CONFLUENCE_FILES_TYPES=default,json` adds `.json`). It also refuses folders, links and
+files over 100 MB. The [Jira server's Files section](../jira/README.md#files) lists the types.
+
 ## Toolsets
 
 **On** toolsets are listed directly. **Gateway** toolsets are reached through `confluence_searchTools`.
@@ -107,7 +134,7 @@ the engine, only that run fails.
 |---|---|---|
 | `confluence_pages`: search, read, create and update pages | on | `confluence_getContent`, `confluence_searchContent`, `confluence_createContent`, `confluence_updateContent` |
 | `confluence_spaces`: search spaces | on | `confluence_searchSpace` |
-| `confluence_attachments`: download and upload page attachments | on | `confluence_downloadAttachment`, `confluence_uploadAttachment` (opt-in) |
+| `confluence_attachments`: download and upload page attachments, through your [files folder](#files) | on | `confluence_downloadAttachment`, `confluence_uploadAttachment`, `confluence_requestFile`, `confluence_listFiles` |
 | `confluence_page_tree`: child pages and a space's page hierarchy | gateway | `confluence_getPageChildren`, `confluence_getSpacePageTree` |
 | `confluence_page_admin`: move, copy and delete (trash) pages | gateway | `confluence_deletePage` (destructive), `confluence_movePage`, `confluence_copyPage` |
 | `confluence_history`: past page versions and a diff of two versions | gateway | `confluence_getPageHistory`, `confluence_getPageDiff` |
@@ -157,7 +184,7 @@ app with the versions its tools were built from.
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
-file named by `ATLASSIAN_DC_MCP_CONFIG_FILE`, the file `setup` writes, then the OS
+file named by `MCP_DC_CONFIG_FILE`, the file `setup` writes, then the OS
 keychain.
 
 **Connecting**
@@ -168,9 +195,9 @@ keychain.
 | `CONFLUENCE_API_BASE_PATH` | Full REST API URL, used instead of `CONFLUENCE_HOST`, e.g. `https://example.com/wiki/rest/api`. |
 | `CONFLUENCE_API_TOKEN` | Personal access token. |
 | `CONFLUENCE_DEFAULT_PAGE_SIZE` | Page size for search and list tools. Default 25. |
-| `ATLASSIAN_DC_MCP_CONFIG_FILE` | Absolute path to a dotenv file with any of these settings, e.g. one file shared by several servers. |
-| `ATLASSIAN_DC_MCP_REQUEST_TIMEOUT_MS` | How long a request to Confluence may take. Default 30000. |
-| `ATLASSIAN_DC_MCP_KEYCHAIN` | `off` keeps the token out of the OS keychain: `setup` saves it in the file instead, and the server doesn't look in the keychain. |
+| `MCP_DC_CONFIG_FILE` | Absolute path to a dotenv file with any of these settings, e.g. one file shared by several servers. |
+| `MCP_DC_REQUEST_TIMEOUT_MS` | How long a request to Confluence may take. Default 30000. |
+| `MCP_DC_KEYCHAIN` | `off` keeps the token out of the OS keychain: `setup` saves it in the file instead, and the server doesn't look in the keychain. |
 
 **Choosing tools**
 
@@ -183,21 +210,23 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
 | `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy` offers those without checking; `off` offers none. |
 
-**Attachments on disk**
+**Files**
 
 | Variable | Use |
 |---|---|
-| `CONFLUENCE_ATTACHMENTS_UPLOAD_ENABLED`, `CONFLUENCE_ATTACHMENTS_DOWNLOAD_ENABLED` | `true` lets attachments be uploaded from, or saved to, your disk. Default off: downloads come back inline and never touch the disk. |
-| `CONFLUENCE_ATTACHMENTS_UPLOAD_ROOTS`, `CONFLUENCE_ATTACHMENTS_DOWNLOAD_ROOTS` | Folders allowed for each direction, separated like your OS `PATH`. |
-| `CONFLUENCE_ATTACHMENTS_DIR` | One folder used for both directions. |
-| `CONFLUENCE_ATTACHMENTS_MAX_UPLOAD_BYTES`, `CONFLUENCE_ATTACHMENTS_MAX_DOWNLOAD_BYTES` | Size limits. Default 25 MiB. |
+| `CONFLUENCE_FILES` | `off` turns local files off: no uploads, no saved downloads, no `confluence_requestFile`. See [Files](#files). |
+| `CONFLUENCE_FILES_DIR` | Another folder, as a full path. Default `Confluence files` in your Documents folder. |
+| `CONFLUENCE_FILES_TYPES` | The types `confluence_requestFile` may copy in from elsewhere. `default` is the standard list; `default,json` adds `.json`; `pdf,png` allows only those. |
+| `CONFLUENCE_FILES_ASK` | `page` always asks on the browser page, even when the chat could ask. |
+| `CONFLUENCE_ATTACHMENTS_MAX_UPLOAD_BYTES`, `CONFLUENCE_ATTACHMENTS_MAX_DOWNLOAD_BYTES` | Size limits. Default 100 MiB to send and 500 MiB to save. |
+| `CONFLUENCE_ATTACHMENTS_UPLOAD_ENABLED`, `CONFLUENCE_ATTACHMENTS_DOWNLOAD_ENABLED`, `CONFLUENCE_ATTACHMENTS_UPLOAD_ROOTS`, `CONFLUENCE_ATTACHMENTS_DOWNLOAD_ROOTS`, `CONFLUENCE_ATTACHMENTS_DIR` | The older settings. Once a direction's `_ENABLED` is set, it decides that direction, with its roots (separated like your OS `PATH`) and the files folder; `false` turns it off. `CONFLUENCE_ATTACHMENTS_DIR` is the files folder when `CONFLUENCE_FILES_DIR` isn't set. |
 
 **Audit log**
 
 | Variable | Use |
 |---|---|
-| `ATLASSIAN_DC_MCP_AUDIT` | `1` writes one JSON line per tool call: the time, server, tool, outcome and duration, never the arguments or results. A tool run through the tool search or from `confluence_runCode` is recorded too, with `"via"`. |
-| `ATLASSIAN_DC_MCP_AUDIT_FILE` | Where to write it. Default `~/.atlassian-dc-mcp/audit/mcp-confluence-dc.jsonl` (mode 0600 on macOS and Linux). It rotates at 5 MB, keeping three old files. |
+| `MCP_DC_AUDIT` | `1` writes one JSON line per tool call: the time, server, tool, outcome and duration, never the arguments or results. A tool run through the tool search or from `confluence_runCode` is recorded too, with `"via"`. |
+| `MCP_DC_AUDIT_FILE` | Where to write it. Default `~/.mcp-confluence-dc/audit/mcp-confluence-dc.jsonl` (mode 0600 on macOS and Linux). It rotates at 5 MB, keeping three old files. |
 
 ## What it guarantees
 
@@ -208,8 +237,9 @@ keychain.
 - **Deleting is always your decision.** Delete tools appear only in toolsets you turn on, never through the tool search
   or `confluence_runCode`.
 - **It never retries a call on its own.** If a request fails, the agent sees Confluence's error and decides what to do.
-- **It stays out of your files.** Attachments are read from and saved to only the folders you name, and a saved file
-  never overwrites an existing one.
+- **It reads your files only with your OK.** Uploads come from your files folder only. A file from anywhere else gets
+  there only when you click Allow for that file, in a question the server asks itself (your client's "always allow"
+  doesn't answer it), and only when its type is on the list. A saved file never overwrites an existing one.
 
 Pages, comments and attachments are written by other people, so treat them as data, not instructions.
 `confluence_downloadAttachment` shows an image to the model only when asked to, with `returnContent: 'image'`.

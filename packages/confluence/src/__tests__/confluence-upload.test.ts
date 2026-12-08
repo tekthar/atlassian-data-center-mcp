@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AttachmentGatewaySide } from '@atlassian-dc-mcp/common';
+import type { AttachmentGatewaySide } from '@mcp-dc/common';
 import { ConfluenceService } from '../confluence-service.js';
 import { AttachmentsService } from '../confluence-client/index.js';
 

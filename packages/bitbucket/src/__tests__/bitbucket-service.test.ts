@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { initializeRuntimeConfig } from '@atlassian-dc-mcp/common';
+import { initializeRuntimeConfig } from '@mcp-dc/common';
 import { BitbucketService } from '../bitbucket-service.js';
 import { DeprecatedService, ProjectService, PullRequestsService, RepositoryService } from '../bitbucket-client/index.js';
 import { DECLINE_POLICY, type RepoGateway } from '../repo-gateway.js';
@@ -2564,7 +2564,7 @@ describe('BitbucketService', () => {
 
     beforeEach(() => {
       process.env = { ...originalEnv };
-      delete process.env.ATLASSIAN_DC_MCP_CONFIG_FILE;
+      delete process.env.MCP_DC_CONFIG_FILE;
       tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bitbucket-validate-config-'));
       initializeRuntimeConfig({ cwd: tempDir });
     });
@@ -2614,7 +2614,7 @@ describe('BitbucketService', () => {
     it('should accept required config from the shared config file', () => {
       const sharedConfigPath = path.join(tempDir, 'shared.env');
       fs.writeFileSync(sharedConfigPath, 'BITBUCKET_HOST=file-host\nBITBUCKET_API_TOKEN=file-token\n');
-      process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = sharedConfigPath;
+      process.env.MCP_DC_CONFIG_FILE = sharedConfigPath;
 
       const missingVars = BitbucketService.validateConfig();
       expect(missingVars).toEqual([]);

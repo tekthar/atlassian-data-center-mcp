@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { initializeRuntimeConfig } from '@atlassian-dc-mcp/common';
+import { initializeRuntimeConfig } from '@mcp-dc/common';
 import { JiraService } from '../jira-service.js';
 import { IssueLinkService, IssueLinkTypeService, IssueService, MyselfService, OpenAPI, ProjectService, SearchService } from '../jira-client/index.js';
 import { request as __request } from '../jira-client/core/request.js';
@@ -398,7 +398,7 @@ describe('JiraService', () => {
 
     beforeEach(() => {
       process.env = { ...originalEnv };
-      delete process.env.ATLASSIAN_DC_MCP_CONFIG_FILE;
+      delete process.env.MCP_DC_CONFIG_FILE;
       delete process.env.JIRA_API_TOKEN;
       delete process.env.JIRA_HOST;
       delete process.env.JIRA_API_BASE_PATH;
@@ -458,7 +458,7 @@ describe('JiraService', () => {
     it('should accept required config from the shared config file', () => {
       const sharedConfigPath = path.join(tempDir, 'shared.env');
       fs.writeFileSync(sharedConfigPath, 'JIRA_HOST=file-host\nJIRA_API_TOKEN=file-token\n');
-      process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = sharedConfigPath;
+      process.env.MCP_DC_CONFIG_FILE = sharedConfigPath;
 
       const missingVars = JiraService.validateConfig();
       expect(missingVars).toEqual([]);

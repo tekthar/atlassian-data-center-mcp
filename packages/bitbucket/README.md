@@ -40,9 +40,13 @@ npx -y mcp-bitbucket-dc setup
 ```
 
 The token goes to your OS keychain: the macOS Keychain, Windows Credential Manager, or on Linux the desktop
-keyring (GNOME Keyring or KWallet). Everything else goes to `~/.atlassian-dc-mcp/bitbucket.env`
-(`%USERPROFILE%\.atlassian-dc-mcp\bitbucket.env` on Windows), which only your user can read. Without a keychain, such as
+keyring (GNOME Keyring or KWallet). Everything else goes to `~/.mcp-bitbucket-dc/settings.env`
+(`%USERPROFILE%\.mcp-bitbucket-dc\settings.env` on Windows), which only your user can read. Without a keychain, such as
 on a Linux server, the token goes in that file too.
+
+Coming from 0.49 or earlier? The server copies the settings and token those versions saved
+(`~/.atlassian-dc-mcp/bitbucket.env`, keychain service `atlassian-dc-mcp`) the first time it starts, so
+there is nothing to redo. The old ones are left as they are.
 
 **2. Connect your client.** `install` registers the server with Claude Code or Claude Desktop for you:
 
@@ -56,7 +60,7 @@ Cursor, VS Code and other clients with an `mcpServers` file:
 ```json
 {
   "mcpServers": {
-    "bitbucket": { "command": "npx", "args": ["-y", "mcp-bitbucket-dc"] }
+    "mcp-bitbucket-dc": { "command": "npx", "args": ["-y", "mcp-bitbucket-dc"] }
   }
 }
 ```
@@ -78,7 +82,8 @@ To skip `setup`, put the settings in that entry instead:
 
 ## Tools
 
-27 tools, plus 2 for merging and declining that stay off until you allow them.
+27 tools, plus 2 for merging and declining that stay off until you allow them. While they're off, they're still listed:
+calling one changes nothing and answers why it's off and the steps to turn it on, which the agent passes on.
 
 | Area | Tools |
 |---|---|
@@ -100,7 +105,7 @@ BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essent
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
-file named by `ATLASSIAN_DC_MCP_CONFIG_FILE`, the file `setup` writes, then the OS
+file named by `MCP_DC_CONFIG_FILE`, the file `setup` writes, then the OS
 keychain.
 
 **Connecting**
@@ -111,29 +116,29 @@ keychain.
 | `BITBUCKET_API_BASE_PATH` | Full REST base URL, used instead of `BITBUCKET_HOST`, e.g. `https://example.com/bitbucket/rest`. |
 | `BITBUCKET_API_TOKEN` | HTTP access token. |
 | `BITBUCKET_DEFAULT_PAGE_SIZE` | Page size for list tools. Default 25. |
-| `ATLASSIAN_DC_MCP_CONFIG_FILE` | Absolute path to a dotenv file with any of these settings, e.g. one file shared by several servers. |
-| `ATLASSIAN_DC_MCP_REQUEST_TIMEOUT_MS` | How long a request to Bitbucket may take. Default 30000. |
-| `ATLASSIAN_DC_MCP_KEYCHAIN` | `off` keeps the token out of the OS keychain: `setup` saves it in the file instead, and the server doesn't look in the keychain. |
+| `MCP_DC_CONFIG_FILE` | Absolute path to a dotenv file with any of these settings, e.g. one file shared by several servers. |
+| `MCP_DC_REQUEST_TIMEOUT_MS` | How long a request to Bitbucket may take. Default 30000. |
+| `MCP_DC_KEYCHAIN` | `off` keeps the token out of the OS keychain: `setup` saves it in the file instead, and the server doesn't look in the keychain. |
 
 **Merging and declining pull requests**
 
-Both tools stay unlisted until you turn them on and name the repositories they may act on. The agent can't widen that
-list.
+Both tools stay off until you turn them on and name the repositories they may act on; until then, calling one only
+returns these steps. The agent can't widen that list.
 
 | Variable | Use |
 |---|---|
-| `BITBUCKET_MERGE_ENABLED` | `true` lists `bitbucket_mergePullRequest`. |
+| `BITBUCKET_MERGE_ENABLED` | `true` turns on `bitbucket_mergePullRequest`. |
 | `BITBUCKET_MERGE_ALLOWED_REPOS` | Required for merging. `PROJECT/repo` entries, comma-separated. `PROJECT/*` allows a whole project. |
 | `BITBUCKET_MERGE_ALLOWED_TARGET_REFS` | Optional. Branches that may be merged into, such as `develop,refs/heads/release/*`. |
-| `BITBUCKET_DECLINE_ENABLED` | `true` lists `bitbucket_declinePullRequest`. |
+| `BITBUCKET_DECLINE_ENABLED` | `true` turns on `bitbucket_declinePullRequest`. |
 | `BITBUCKET_DECLINE_ALLOWED_REPOS` | Required for declining. Same format as for merging. |
 
 **Audit log**
 
 | Variable | Use |
 |---|---|
-| `ATLASSIAN_DC_MCP_AUDIT` | `1` writes one JSON line per tool call: the time, server, tool, outcome and duration, never the arguments or results. |
-| `ATLASSIAN_DC_MCP_AUDIT_FILE` | Where to write it. Default `~/.atlassian-dc-mcp/audit/mcp-bitbucket-dc.jsonl` (mode 0600 on macOS and Linux). It rotates at 5 MB, keeping three old files. |
+| `MCP_DC_AUDIT` | `1` writes one JSON line per tool call: the time, server, tool, outcome and duration, never the arguments or results. |
+| `MCP_DC_AUDIT_FILE` | Where to write it. Default `~/.mcp-bitbucket-dc/audit/mcp-bitbucket-dc.jsonl` (mode 0600 on macOS and Linux). It rotates at 5 MB, keeping three old files. |
 
 ## What it guarantees
 

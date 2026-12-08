@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { invalidInput, isTruthy, type PolicyRegistrar, respond } from '@atlassian-dc-mcp/common';
+import { invalidInput, isTruthy, type PolicyRegistrar, respond } from '@mcp-dc/common';
 import type { JiraToolContext } from '../../tools/context.js';
 import { registerBehaviourEditTools } from './behaviour-tools.js';
 import * as scriptRunner from './opt-in-operations.js';
@@ -63,13 +63,15 @@ function registerFileSaveTool(tools: PolicyRegistrar, context: JiraToolContext):
     respond(() => scriptRunner.saveScriptFile(rootPath, filePath, content, overwrite ?? false), 'Error saving ScriptRunner script file'));
 }
 
-/** Registers the tools that run or save code, each only when its own setting is true. */
+/** Registers the tools that run or save code; each is off, with the steps to turn it on, until its own setting is true. */
 export function registerScriptRunnerOptInTools(tools: PolicyRegistrar, context: JiraToolContext, env: Env = process.env): void {
-  if (isTruthy(env[SCRIPTRUNNER_OPT_IN_SETTINGS.scriptrunner_runConsoleScript])) registerConsoleTool(tools, context);
-  if (isTruthy(env[SCRIPTRUNNER_OPT_IN_SETTINGS.scriptrunner_runBuiltInScript])) {
-    registerBuiltInRunTool(tools, context);
-    registerBuiltInCheckTools(tools, context);
-  }
-  if (isTruthy(env[SCRIPTRUNNER_OPT_IN_SETTINGS.scriptrunner_saveScriptFile])) registerFileSaveTool(tools, context);
-  if (isTruthy(env[SCRIPTRUNNER_OPT_IN_SETTINGS.scriptrunner_saveBehaviour])) registerBehaviourEditTools(tools, context);
+  const gated = (tool: keyof typeof SCRIPTRUNNER_OPT_IN_SETTINGS) => {
+    const setting = SCRIPTRUNNER_OPT_IN_SETTINGS[tool];
+    return tools.optIn(isTruthy(env[setting]), { [setting]: 'true' }, `It runs or saves code on Jira, so it is off until ${setting} is true.`);
+  };
+  registerConsoleTool(gated('scriptrunner_runConsoleScript'), context);
+  registerBuiltInRunTool(gated('scriptrunner_runBuiltInScript'), context);
+  registerBuiltInCheckTools(gated('scriptrunner_validateBuiltInScript'), context);
+  registerFileSaveTool(gated('scriptrunner_saveScriptFile'), context);
+  registerBehaviourEditTools(gated('scriptrunner_saveBehaviour'), context);
 }

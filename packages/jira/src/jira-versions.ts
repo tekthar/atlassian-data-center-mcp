@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { handleApiOperation } from '@atlassian-dc-mcp/common';
+import { handleApiOperation } from '@mcp-dc/common';
 import { ProjectService, VersionService } from './jira-client/index.js';
 import type { VersionBean } from './jira-client/models/VersionBean.js';
 

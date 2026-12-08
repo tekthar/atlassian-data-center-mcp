@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { OpenAPI, ProjectService, PullRequestsService, RepositoryService } from './bitbucket-client/index.js';
 import { request as __request } from './bitbucket-client/core/request.js';
-import { type ApiErrorResponse, handleApiOperation, resolveOpenApiBase } from '@atlassian-dc-mcp/common';
+import { type ApiErrorResponse, handleApiOperation, resolveOpenApiBase } from '@mcp-dc/common';
 import { simplifyInboxPullRequests } from './inbox-pr-mapper.js';
 import { cleanCodeSearchSnippets, describeUnhonoredQuery } from './code-search-mapper.js';
 import { CompareDiffResponse, formatCompareDiffAsUnified } from './compare-diff-mapper.js';

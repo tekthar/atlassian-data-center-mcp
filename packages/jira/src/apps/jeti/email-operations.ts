@@ -1,4 +1,4 @@
-import { htmlToPlainText } from '@atlassian-dc-mcp/common';
+import { htmlToPlainText } from '@mcp-dc/common';
 import { asArray, asRecord } from '../../tools/context.js';
 import { callJeti } from './client.js';
 import { DEFAULT_BODY_CHARS, DEFAULT_EMAILS, type EMAIL_SOURCES, type EMAIL_TYPES } from './schemas.js';

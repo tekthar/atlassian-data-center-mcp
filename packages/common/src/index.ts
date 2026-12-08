@@ -12,12 +12,23 @@ export * from './code-sandbox.js';
 export * from './code-tool.js';
 export * from './config/index.js';
 export * from './drawio-file.js';
+export * from './files/file-checks.js';
+export * from './files/file-copy.js';
+export * from './files/file-requests.js';
+export * from './files/file-tools.js';
+export * from './files/file-types.js';
+export * from './files/files-folder.js';
+export * from './local-page.js';
+export * from './open-browser.js';
+export * from './turn-on-steps.js';
+export * from './unavailable-tools.js';
 export { htmlToPlainText } from './html-text.js';
 export * from './xml-tags.js';
 export * from './gap-report.js';
 export * from './gateway-tools.js';
 export * from './path-encoding.js';
 export * from './redact.js';
+export * from './switched-off-tool.js';
 export * from './policy-registrar.js';
 export * from './recording-registrar.js';
 export * from './tool-gateway.js';
@@ -40,7 +51,7 @@ export const handleError = (error: Error) => {
 };
 
 // Create a base server setup function
-/** The MCP server, recording every tool call in the audit log when ATLASSIAN_DC_MCP_AUDIT is on. */
+/** The MCP server, recording every tool call in the audit log when MCP_DC_AUDIT is on. */
 export function createMcpServer(options: {
   name: string;
   version: string;

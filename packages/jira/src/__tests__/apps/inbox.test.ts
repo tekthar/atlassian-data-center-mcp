@@ -1,4 +1,4 @@
-import { createRecordingRegistrar } from '@atlassian-dc-mcp/common';
+import { createRecordingRegistrar } from '@mcp-dc/common';
 import { request } from '../../jira-client/core/request.js';
 import { INBOX_CATALOG } from '../../apps/inbox/catalog.js';
 import { registerInboxReadTools } from '../../apps/inbox/read-tools.js';

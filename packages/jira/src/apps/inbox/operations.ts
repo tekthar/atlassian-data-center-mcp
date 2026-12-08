@@ -1,4 +1,4 @@
-import { htmlToPlainText } from '@atlassian-dc-mcp/common';
+import { htmlToPlainText } from '@mcp-dc/common';
 import { IssueService } from '../../jira-client/index.js';
 import { asArray, asRecord } from '../../tools/context.js';
 import { callInbox } from './client.js';

@@ -42,6 +42,7 @@ describe('runtime config facade', () => {
   beforeEach(() => {
     jest.resetModules();
     process.env = { ...originalEnv };
+    delete process.env.MCP_DC_CONFIG_FILE;
     delete process.env.ATLASSIAN_DC_MCP_CONFIG_FILE;
     delete process.env.JIRA_HOST;
     delete process.env.JIRA_API_TOKEN;
@@ -70,7 +71,7 @@ describe('runtime config facade', () => {
   it('loads an explicit shared config file', async () => {
     const sharedConfigPath = path.join(tempDir, 'shared.env');
     fs.writeFileSync(sharedConfigPath, 'JIRA_HOST=file-host\nJIRA_API_TOKEN=file-token\n');
-    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = sharedConfigPath;
+    process.env.MCP_DC_CONFIG_FILE = sharedConfigPath;
 
     const { getProductRuntimeConfig, initializeRuntimeConfig } = await import('../index.js');
     initializeRuntimeConfig({ cwd: tempDir });
@@ -83,25 +84,25 @@ describe('runtime config facade', () => {
   });
 
   it('throws when the explicit shared config file is missing', async () => {
-    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = path.join(tempDir, 'missing.env');
+    process.env.MCP_DC_CONFIG_FILE = path.join(tempDir, 'missing.env');
     const { initializeRuntimeConfig } = await import('../index.js');
     expect(() => initializeRuntimeConfig({ cwd: tempDir })).toThrow(
-      `ATLASSIAN_DC_MCP_CONFIG_FILE points to a missing file: ${path.join(tempDir, 'missing.env')}`,
+      `MCP_DC_CONFIG_FILE points to a missing file: ${path.join(tempDir, 'missing.env')}`,
     );
   });
 
   it('requires an absolute shared config file path', async () => {
-    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = 'relative/shared.env';
+    process.env.MCP_DC_CONFIG_FILE = 'relative/shared.env';
     const { initializeRuntimeConfig } = await import('../index.js');
     expect(() => initializeRuntimeConfig({ cwd: tempDir })).toThrow(
-      'ATLASSIAN_DC_MCP_CONFIG_FILE must be an absolute path: relative/shared.env',
+      'MCP_DC_CONFIG_FILE must be an absolute path: relative/shared.env',
     );
   });
 
   it('keeps env variables higher priority than file values', async () => {
     const sharedConfigPath = path.join(tempDir, 'shared.env');
     fs.writeFileSync(sharedConfigPath, 'JIRA_HOST=file-host\nJIRA_API_TOKEN=file-token\nJIRA_DEFAULT_PAGE_SIZE=50\n');
-    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = sharedConfigPath;
+    process.env.MCP_DC_CONFIG_FILE = sharedConfigPath;
     process.env.JIRA_API_TOKEN = 'env-token';
     process.env.JIRA_DEFAULT_PAGE_SIZE = '10';
 
@@ -120,7 +121,7 @@ describe('runtime config facade', () => {
       path.join(tempDir, '.env'),
       'CONFLUENCE_HOST=cwd-host\nCONFLUENCE_API_TOKEN=cwd-token\nCONFLUENCE_DEFAULT_PAGE_SIZE=30\n',
     );
-    process.env.ATLASSIAN_DC_MCP_KEYCHAIN = 'off';
+    process.env.MCP_DC_KEYCHAIN = 'off';
     const stderr = jest.spyOn(process.stderr, 'write').mockImplementation(() => true);
     const { getProductRuntimeConfig, initializeRuntimeConfig } = await import('../index.js');
     initializeRuntimeConfig({ cwd: tempDir });
@@ -138,7 +139,7 @@ describe('runtime config facade', () => {
     fs.writeFileSync(sharedConfigPath, 'BITBUCKET_HOST=file-host\nBITBUCKET_API_TOKEN=token-a\n');
     const initialTime = new Date('2026-01-01T00:00:00.000Z');
     fs.utimesSync(sharedConfigPath, initialTime, initialTime);
-    process.env.ATLASSIAN_DC_MCP_CONFIG_FILE = sharedConfigPath;
+    process.env.MCP_DC_CONFIG_FILE = sharedConfigPath;
 
     const { getProductRuntimeConfig, initializeRuntimeConfig } = await import('../index.js');
     initializeRuntimeConfig({ cwd: tempDir });
@@ -151,7 +152,7 @@ describe('runtime config facade', () => {
     expect(getProductRuntimeConfig(BITBUCKET).token).toBe('token-b');
   });
 
-  it('reads the home file when env and env-file are empty', async () => {
+  it('reads the home file an earlier version saved in ~/.atlassian-dc-mcp when env and env-file are empty', async () => {
     fs.mkdirSync(path.join(tempHome, '.atlassian-dc-mcp'), { recursive: true });
     fs.writeFileSync(
       path.join(tempHome, '.atlassian-dc-mcp', 'jira.env'),
