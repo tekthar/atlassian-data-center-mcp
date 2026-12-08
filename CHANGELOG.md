@@ -29,8 +29,8 @@ in the administrator session you approve, as for workflows. The rules of an acti
   description and renderer (wiki or plain text) in a configuration.
 
 * **jira:** a `jira_admin_issue_constants` toolset: `jira_getIssueConstants` lists statuses, resolutions and
-  priorities with the token; adding, changing and deleting them is elevated. Deleting a resolution moves its issues to
-  another. Priorities take a colour.
+  priorities with the token; adding, changing and deleting them is elevated. Deleting a resolution or priority in use moves its
+  issues to another. Priorities take a colour.
 
 * **jira:** a `jira_admin_projects` toolset: `jira_getProjectSchemes` and `jira_setProjectSchemes` read and choose a
   project's permission, notification, issue security and priority schemes with the token, and its workflow scheme is

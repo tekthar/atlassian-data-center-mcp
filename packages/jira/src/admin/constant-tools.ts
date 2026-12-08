@@ -42,7 +42,7 @@ export const constantSchemas = {
   remove: {
     kind: issueConstantKind,
     idOrName,
-    replaceWith: z.string().min(1).optional().describe('Resolutions: the resolution its issues get instead (id or name). Jira asks for it'),
+    replaceWith: z.string().min(1).optional().describe('Resolutions and priorities: the one its issues get instead (id or name), when Jira asks for it'),
   },
   project: { projectKey: z.string().min(1).describe('The project\'s key, e.g. ACS') },
   setProject: {
@@ -68,7 +68,7 @@ function registerConstantTools(tools: PolicyRegistrar, context: JiraToolContext,
   }, async ({ kind, idOrName: which, ...given }) => respond(gated(session, `change the ${kind} "${which}"`, () => constants.update(kind, which, given)), `Error changing the ${kind}`));
 
   tools.registerTool('jira_deleteIssueConstant', {
-    description: `Delete a status, resolution or priority on the ${context.instanceType}. A resolution's issues move to the one given as replaceWith. Jira deletes a status only when no workflow uses it. Nothing undoes it. ${ELEVATED}`,
+    description: `Delete a status, resolution or priority on the ${context.instanceType}. Issues with a resolution or priority being deleted move to the one given as replaceWith, when Jira asks for one. Jira deletes a status only when no workflow uses it. Nothing undoes it. ${ELEVATED}`,
     inputSchema: z.object(constantSchemas.remove),
   }, async ({ kind, idOrName: which, replaceWith }) => respond(gated(session, `delete the ${kind} "${which}"`, () => constants.remove(kind, which, replaceWith)), `Error deleting the ${kind}`));
 }
