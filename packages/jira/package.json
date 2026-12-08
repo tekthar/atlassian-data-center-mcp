@@ -1,6 +1,6 @@
 {
   "name": "mcp-jira-dc",
-  "version": "0.50.0",
+  "version": "0.51.0",
   "description": "MCP server for Jira Data Center and Jira Server: search, create, update and transition issues, with sprints, worklogs and service desk. Works with Xray, Zephyr, ScriptRunner, Tempo, Structure, BigPicture and more apps. Not affiliated with Atlassian.",
   "keywords": [
     "mcp",
