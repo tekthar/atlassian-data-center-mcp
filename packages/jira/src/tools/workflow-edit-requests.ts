@@ -1,9 +1,8 @@
-import { OpenAPI } from '../jira-client/core/OpenAPI.js';
-import { request as __request } from '../jira-client/core/request.js';
 import { StatusService } from '../jira-client/index.js';
+import { adminRequest, jiraReason, type AdminMethod } from './admin-requests.js';
 import { asArray, asRecord } from './context.js';
 import {
-  DESIGNER_MISSING, DESIGNER_WORKFLOWS, designerReason, groupTransitions, readLayout, type DesignerLayout, type JsonRecord,
+  DESIGNER_MISSING, DESIGNER_WORKFLOWS, groupTransitions, readLayout, type DesignerLayout, type JsonRecord,
 } from './workflow-designer.js';
 import { isRefusal, statusOf, textOrUndefined } from './workflow-operations.js';
 
@@ -16,10 +15,9 @@ import { isRefusal, statusOf, textOrUndefined } from './workflow-operations.js';
  */
 
 type FormValue = string | number | boolean | undefined;
-type Method = 'POST' | 'PUT' | 'DELETE';
+type Method = Exclude<AdminMethod, 'GET'>;
 type Problem = { status?: unknown; transition?: unknown; severity: unknown; message: unknown };
 
-const NO_XSRF_CHECK = { 'X-Atlassian-Token': 'no-check' };
 const WHO_MAY_EDIT = 'Changing a workflow needs a Jira administrator; Jira\'s own "jira" workflow can\'t be changed.';
 const DRAFT_NOTE = 'The workflow is active, so the change is in its draft: projects keep using the published workflow ' +
   'until jira_publishWorkflowDraft publishes the draft. jira_discardWorkflowDraft throws the draft away.';
@@ -27,18 +25,13 @@ const DRAFT_NOTE = 'The workflow is active, so the change is in its draft: proje
 function explainEditError(workflowName: string, error: unknown): unknown {
   const status = statusOf(error);
   if (isRefusal(error)) return new Error(`Jira refused to change workflow "${workflowName}" (${status}). ${WHO_MAY_EDIT}`);
-  if (status === 400) return new Error(`Jira didn't change workflow "${workflowName}": ${designerReason(error) ?? 'no reason given'}.`);
+  if (status === 400) return new Error(`Jira didn't change workflow "${workflowName}": ${jiraReason(error) ?? 'no reason given'}.`);
   if (status === 404) return new Error(DESIGNER_MISSING);
   return error;
 }
 
-async function send<T>(workflowName: string, method: Method, path: string, body: unknown, mediaType?: string): Promise<T> {
-  try {
-    return await __request<T>(OpenAPI, { method, url: `${DESIGNER_WORKFLOWS}${path}`, body, mediaType, headers: NO_XSRF_CHECK });
-  } catch (error) {
-    throw explainEditError(workflowName, error);
-  }
-}
+const send = <T>(workflowName: string, method: Method, path: string, body: unknown, mediaType?: string): Promise<T> =>
+  adminRequest<T>({ method, url: `${DESIGNER_WORKFLOWS}${path}`, body, mediaType }, (error) => explainEditError(workflowName, error));
 
 /** Sends the designer's form fields, leaving out those not given, as its own page does. */
 export function sendForm<T = unknown>(method: Method, path: string, form: Record<string, FormValue> & { workflowName: string }) {

@@ -133,18 +133,20 @@ describe('JIRA_TOOL_CATALOG', () => {
     const adminEntries = Object.entries(JIRA_TOOL_CATALOG.tools).filter(([, entry]) => entry.toolset.startsWith('jira_admin'));
     const adminTools = adminEntries.map(([name]) => name);
     const destructive = adminEntries.filter(([, entry]) => entry.access === 'destructive').map(([name]) => name);
-    expect(adminTools).toEqual(expect.arrayContaining(['jira_requestAdminAccess', 'jira_addWorkflowStatus', 'jira_publishWorkflowDraft']));
+    expect(adminTools).toEqual(expect.arrayContaining(['jira_requestAdminAccess', 'jira_addWorkflowStatus', 'jira_publishWorkflowDraft',
+      'jira_updateFieldConfigurationItem']));
     expect(destructive.sort()).toEqual(['jira_deleteWorkflow', 'jira_deleteWorkflowTransition', 'jira_discardWorkflowDraft',
-      'jira_publishWorkflowDraft', 'jira_removeWorkflowStatus']);
+      'jira_publishWorkflowDraft', 'jira_removeWorkflowStatus', 'jira_replaceCustomFieldOptions']);
     const settings: Record<string, string>[] = [{}, { TOOLSETS: 'default,jira_agile' }];
     for (const env of settings) {
       expect(allowedBy(env).filter((name) => adminTools.includes(name))).toEqual([]);
       expect(gatewayBy(env).filter((name) => adminTools.includes(name)).sort()).toEqual(adminTools.filter((name) => !destructive.includes(name)).sort());
     }
-    const allAdmin = 'default,jira_admin,jira_admin_workflows,jira_admin_workflow_designer';
+    const allAdmin = 'default,jira_admin,jira_admin_workflows,jira_admin_workflow_designer,jira_admin_fields';
     expect(allowedBy({ TOOLSETS: allAdmin })).toEqual(expect.arrayContaining(adminTools));
     expect(allowedBy({ TOOLSETS: allAdmin, READ_ONLY_MODE: 'true' }).filter((name) => adminTools.includes(name)).sort())
-      .toEqual(['jira_getAdminAccess', 'jira_getWorkflowDefinition', 'jira_getWorkflowRuleTypes']);
+      .toEqual(['jira_getAdminAccess', 'jira_getCustomFieldContexts', 'jira_getCustomFieldOptions', 'jira_getFieldConfiguration',
+        'jira_getWorkflowDefinition', 'jira_getWorkflowRuleTypes']);
   });
 
   it('gates the workflow designer tools to Jira administrators, without the administrator session', () => {
@@ -152,6 +154,15 @@ describe('JIRA_TOOL_CATALOG', () => {
     expect(designer).toHaveLength(8);
     expect(designer.filter(([, entry]) => entry.elevated || entry.access === 'read')).toEqual([]);
     expect(designer.filter(([, entry]) => [...(entry.anyOfPermissions ?? [])].sort().join() !== 'ADMINISTER,SYSTEM_ADMIN')).toEqual([]);
+  });
+
+  it('gates the field administration changes to Jira administrators, without the administrator session', () => {
+    const fields = Object.entries(JIRA_TOOL_CATALOG.tools).filter(([, entry]) => entry.toolset === 'jira_admin_fields');
+    expect(fields.map(([name]) => name).sort()).toEqual(['jira_getCustomFieldContexts', 'jira_getCustomFieldOptions', 'jira_getFieldConfiguration',
+      'jira_replaceCustomFieldOptions', 'jira_updateFieldConfigurationItem']);
+    expect(fields.filter(([, entry]) => entry.elevated)).toEqual([]);
+    const changes = fields.filter(([, entry]) => entry.access !== 'read');
+    expect(changes.filter(([, entry]) => [...(entry.anyOfPermissions ?? [])].sort().join() !== 'ADMINISTER,SYSTEM_ADMIN')).toEqual([]);
   });
 
   it('marks every tool that needs the administrator session as elevated and gates it to Jira administrators', () => {

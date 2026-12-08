@@ -1,6 +1,7 @@
 import { OpenAPI } from '../jira-client/core/OpenAPI.js';
 import { request as __request } from '../jira-client/core/request.js';
 import { StatuscategoryService } from '../jira-client/index.js';
+import { jiraReason } from './admin-requests.js';
 import { asArray, asRecord } from './context.js';
 import { isRefusal, statusOf, textOrUndefined } from './workflow-operations.js';
 
@@ -34,20 +35,13 @@ const WHO_MAY_READ = 'Reading a workflow needs a Jira administrator, or a projec
   'Read-Only Workflow permission) of a project that uses it. jira_getProjectWorkflowScheme names the workflows a project uses.';
 
 /** The designer answers a failed change or read with its reason as a bare JSON string. */
-export function designerReason(error: unknown): string | undefined {
-  const body = asRecord(error).body;
-  if (typeof body === 'string') return textOrUndefined(body.replace(/^"|"$/g, ''));
-  const record = asRecord(body);
-  return textOrUndefined(asArray(record.errorMessages)[0]) ?? textOrUndefined(record.message);
-}
-
 export const DESIGNER_MISSING = 'The workflow designer REST API was not found (404). It is bundled with Jira Data Center; check that it is enabled.';
 
 function explainDesignerError(workflowName: string, error: unknown): unknown {
   const status = statusOf(error);
   if (isRefusal(error)) return new Error(`Jira refused to show workflow "${workflowName}" (${status}). ${WHO_MAY_READ}`);
   if (status === 400) {
-    return new Error(`Jira didn't show workflow "${workflowName}": ${designerReason(error) ?? 'no reason given'}. ` +
+    return new Error(`Jira didn't show workflow "${workflowName}": ${jiraReason(error) ?? 'no reason given'}. ` +
       `It answers this way when no workflow has that name (names are case-sensitive) or you may not read it. ${WHO_MAY_READ}`);
   }
   if (status === 404) return new Error(DESIGNER_MISSING);
