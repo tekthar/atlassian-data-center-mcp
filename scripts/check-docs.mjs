@@ -248,7 +248,7 @@ function settingsInCode() {
       const code = readFileSync(file, 'utf8');
       for (const match of code.matchAll(new RegExp(`(['"\`])(${prefix}_[A-Z0-9_]*[A-Z0-9])\\1`, 'g'))) names.add(match[2]);
       for (const match of code.matchAll(/sharedSetting\('([A-Z0-9_]+)'/g)) names.add(`MCP_DC_${match[1]}`);
-      for (const match of code.matchAll(/`(\$\{[^}`]+\}_[A-Z0-9_${}a-zA-Z.]*)`/g)) {
+      for (const match of code.matchAll(/`(\$\{[^}`]+\}_[\w${}.]*)`/g)) {
         const literal = match[1].replace(/\$\{[^}]+\}/g, '');
         if (!/^_[A-Z0-9_]*[A-Z]+[A-Z0-9_]*$/.test(literal)) continue;
         const body = match[1].split(/\$\{[^}]+\}/).map((part) => part.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('[A-Z<>_]+');
