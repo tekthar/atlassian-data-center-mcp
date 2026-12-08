@@ -57,9 +57,9 @@ export function shapeContext(value: unknown) {
   };
 }
 
-type FieldContext = ReturnType<typeof shapeContext>;
+export type FieldContext = ReturnType<typeof shapeContext>;
 
-async function readContexts(fieldKey: string): Promise<JsonRecord[]> {
+export async function readContexts(fieldKey: string): Promise<JsonRecord[]> {
   const contexts = await adminRequest({ method: 'GET', url: `/internal/2/field/${fieldKey}/context` }, (error) => explain(fieldKey, 'read the contexts of', error));
   return asArray(contexts).map(asRecord);
 }
@@ -71,7 +71,7 @@ export async function getCustomFieldContexts(fieldId: string) {
   return { fieldId: fieldKey, fieldName: asRecord(contexts[0]?.field).name, contexts: contexts.map(shapeContext) };
 }
 
-async function contextFor(fieldKey: string, contextId?: number): Promise<FieldContext> {
+export async function contextFor(fieldKey: string, contextId?: number): Promise<FieldContext> {
   const contexts = (await readContexts(fieldKey)).map(shapeContext);
   const listed = contexts.map((context) => `${String(context.id)} (${String(context.name)})`).join(', ') || 'none';
   if (contextId === undefined) {
@@ -123,7 +123,7 @@ export async function getCustomFieldOptions(fieldId: string, options: OptionsPag
   };
 }
 
-async function allOptions(fieldKey: string, context: FieldContext) {
+export async function allOptions(fieldKey: string, context: FieldContext) {
   return asArray((await readOptions(fieldKey, context, { query: '', page: 1, maxResults: WHOLE })).options).map(asRecord).map(shapeOption);
 }
 
@@ -134,7 +134,7 @@ export interface ReplaceOptions {
 }
 
 /** Problems Jira would refuse the list for, found before anything is sent. */
-function listProblem(names: string[]): string | undefined {
+export function listProblem(names: string[]): string | undefined {
   const seen = new Set<string>();
   for (const name of names) {
     if (name.trim() === '') return 'An option can\'t be empty.';

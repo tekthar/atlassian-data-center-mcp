@@ -3,6 +3,7 @@ import { respond, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common'
 import { JIRA_ADMIN_PERMISSIONS } from '../permissions.js';
 import type { JiraToolContext } from './context.js';
 import { getFieldConfiguration, updateConfiguredField } from './field-configuration-operations.js';
+import { createCustomFieldContext, deleteCustomFieldContext, updateCustomFieldContext } from './field-context-operations.js';
 import { getCustomFieldContexts, getCustomFieldOptions, replaceCustomFieldOptions } from './field-option-operations.js';
 
 /*
@@ -30,6 +31,10 @@ export const FIELD_ADMIN_CATALOG: ToolCatalog = {
     jira_getCustomFieldOptions: read,
     // Every option of the context is deleted and created again with a new id, so issues lose the options they hold.
     jira_replaceCustomFieldOptions: admin('destructive'),
+    jira_createCustomFieldContext: admin('write'),
+    jira_updateCustomFieldContext: admin('write'),
+    // The context's options go with it, and issues in its projects lose the values they held.
+    jira_deleteCustomFieldContext: admin('destructive'),
   },
 };
 
@@ -39,6 +44,11 @@ const customFieldId = z.string().min(1).describe('The custom field, as customfie
 const contextId = z.number().int().min(1).optional()
   .describe('The context, from jira_getCustomFieldContexts; may be left out when the field has only one');
 const page = z.number().int().min(1).optional().describe('Which page, from 1 (default 1)');
+const scope = {
+  projects: z.array(z.string().min(1)).max(500).optional().describe('Project keys or ids the context applies to; an empty list means every project'),
+  issueTypes: z.array(z.string().min(1)).max(200).optional().describe('Issue type names or ids the context applies to; an empty list means every issue type'),
+};
+const contextName = z.string().min(1).max(255);
 
 export const fieldAdminSchemas = {
   getFieldConfiguration: {
@@ -68,6 +78,15 @@ export const fieldAdminSchemas = {
     issuesMayLoseValues: z.boolean().optional()
       .describe('Replace the options even when issues hold a value of the field; those issues lose the options they hold (default false)'),
   },
+  createCustomFieldContext: { customFieldId, name: contextName.describe('The context\'s name'), description: z.string().max(1000).optional(), ...scope },
+  updateCustomFieldContext: {
+    customFieldId,
+    contextId: z.number().int().min(1).describe('The context, from jira_getCustomFieldContexts'),
+    name: contextName.optional(),
+    description: z.string().max(1000).optional(),
+    ...scope,
+  },
+  deleteCustomFieldContext: { customFieldId, contextId: z.number().int().min(1).describe('The context, from jira_getCustomFieldContexts') },
 };
 
 const CONFIRMED = 'The change is read back from Jira before the tool answers.';
@@ -101,7 +120,25 @@ function registerOptionTools(tools: PolicyRegistrar, context: JiraToolContext): 
   }, async ({ customFieldId: id, ...request }) => respond(() => replaceCustomFieldOptions(id, request), 'Error replacing the options'));
 }
 
+function registerContextTools(tools: PolicyRegistrar, context: JiraToolContext): void {
+  tools.registerTool('jira_createCustomFieldContext', {
+    description: `Add a context to a custom field on the ${context.instanceType}: the projects and issue types where it has its own options and default. Leave projects (or issueTypes) out for all. A project can be in only one context of a field. The new context starts without options.`,
+    inputSchema: z.object(fieldAdminSchemas.createCustomFieldContext),
+  }, async ({ customFieldId: id, ...values }) => respond(() => createCustomFieldContext(id, values), 'Error adding the context'));
+
+  tools.registerTool('jira_updateCustomFieldContext', {
+    description: `Rename a custom field's context on the ${context.instanceType}, or change its description, projects or issue types. What isn't given stays as it is; an empty projects (or issueTypes) list means all. ${CONFIRMED}`,
+    inputSchema: z.object(fieldAdminSchemas.updateCustomFieldContext),
+  }, async ({ customFieldId: id, contextId, ...values }) => respond(() => updateCustomFieldContext(id, contextId, values), 'Error changing the context'));
+
+  tools.registerTool('jira_deleteCustomFieldContext', {
+    description: `Delete a custom field's context on the ${context.instanceType}, with its options and default. Issues in its projects and issue types fall back to another context, if one applies, and lose option values that context doesn't have. Nothing undoes it.`,
+    inputSchema: z.object(fieldAdminSchemas.deleteCustomFieldContext),
+  }, async ({ customFieldId: id, contextId }) => respond(() => deleteCustomFieldContext(id, contextId), 'Error deleting the context'));
+}
+
 export function registerFieldAdminTools(tools: PolicyRegistrar, context: JiraToolContext): void {
   registerConfigurationTools(tools, context);
   registerOptionTools(tools, context);
+  registerContextTools(tools, context);
 }

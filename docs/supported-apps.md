@@ -3414,6 +3414,16 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read and write, with the token: a field configuration's required and hidden fields, a custom field's
        contexts and options, and replacing a context's options, in `jira_admin_fields`. The routes were read from Jira
        Software 11.3.13
-     - [ ] Write: conditions, validators and post functions on an active workflow's draft
-     - [ ] Write: add, rename, reorder, disable and enable single custom field options. Jira does this only on its
-       admin page, which the token can't reach
+     - [x] Write, elevated: conditions, validators and post functions on an active workflow's draft
+     - [x] Write, elevated: add, rename, reorder, disable and enable single custom field options, and a context's
+       default option, in `jira_admin_fields`. Jira does this only on its admin page, which the token can't reach
+   - **Issue configuration and users**, from Jira itself, so these no longer need admin scripts in ScriptRunner
+     - [x] Read: users with when each last signed in, in `jira_users`
+     - [x] Read and write, with the token: a screen's tabs and fields, in `jira_admin_screens`; a project's permission,
+       notification, issue security and priority schemes, in `jira_admin_projects`; creating, changing and deleting
+       custom field contexts, in `jira_admin_fields`
+     - [x] Write, elevated: screens, screen schemes and issue type screen schemes; field configurations and their
+       schemes, and a field's description and renderer; statuses, resolutions and priorities; a project's issue type
+       screen scheme and field configuration scheme. Tested on Jira Data Center 11.3.13
+     - [x] Write, elevated: a project's workflow scheme, for a project with no issues
+     - [ ] Write: editing workflow schemes, and switching a project with issues, which migrates them

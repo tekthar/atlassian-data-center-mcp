@@ -1,5 +1,6 @@
 import type { AdminResponse } from './cookie-client.js';
-import { errorsOf, findForm, textOf, type FormField, type HtmlForm } from './html.js';
+import { findForm, textOf, type FormField, type HtmlForm } from './html.js';
+import { pathIn, query, refused } from './pages.js';
 import { AdminSession } from './session.js';
 import { findInlineScripts, parseXml, scriptedRuleReason, stepsOf, transitionsOf, type TransitionRules } from './workflow-xml.js';
 
@@ -24,44 +25,56 @@ const RULE_PAGES: Record<RuleKind, { add: string; params: RegExp; remove: string
 export interface TransitionRef {
   workflowName: string;
   transitionId: number;
+  /** The active workflow's draft rather than the published workflow. */
+  draft?: boolean;
 }
 
-/** Only live workflows for now: editing an active workflow's draft and publishing it come later. */
-const mode = () => 'live';
-const query = (params: Record<string, string | number | undefined>) =>
-  new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)])).toString();
+const DRAFT_NOTE = 'The workflow is active, so the change is in its draft: projects keep the published workflow until jira_publishWorkflowDraft '
+  + 'publishes the draft. jira_discardWorkflowDraft throws it away.';
 
-function refused(response: AdminResponse, what: string): Error {
-  const errors = errorsOf(response.text);
-  return new Error(`${what}: ${errors.length ? errors.join(' ') : `Jira answered HTTP ${response.status}${response.location ? ` to ${response.location.split('?')[0]}` : ''}.`}`);
-}
-
-const pathOf = (action: string) => (action.startsWith('/') ? action : `${WF}${action}`);
+const modeOf = (draft?: boolean) => (draft ? 'draft' : 'live');
+const pathOf = (action: string) => pathIn(WF, action);
 
 export class WorkflowAdmin {
   constructor(private readonly session: AdminSession, private readonly options: { allowScriptedRules?: boolean } = {}) {}
 
-  /** The workflow's OSWorkflow XML. */
-  async exportXml(workflowName: string): Promise<string> {
-    const response = await this.session.call('GET', `${WF}ViewWorkflowXml.jspa?${query({ workflowMode: mode(), workflowName })}`);
+  /** The workflow's OSWorkflow XML, or its draft's. */
+  async exportXml(workflowName: string, draft = false): Promise<string> {
+    const response = await this.session.call('GET', `${WF}ViewWorkflowXml.jspa?${query({ workflowMode: modeOf(draft), workflowName })}`);
     if (response.status === 200 && /xml/i.test(response.contentType)) return response.text;
-    throw new Error(`Jira has no workflow "${workflowName}" to export (HTTP ${response.status}).`);
+    throw new Error(`Jira has no ${draft ? 'draft of the ' : ''}workflow "${workflowName}" to export (HTTP ${response.status}).`);
   }
 
-  async describe(workflowName: string) {
-    const workflow = parseXml(await this.exportXml(workflowName));
-    return { workflowName, steps: stepsOf(workflow), transitions: transitionsOf(workflow) };
+  /** The workflow's steps and transitions; with `draft`, its draft's when it has one. */
+  async describe(workflowName: string, draft = false) {
+    const fromDraft = draft && await this.exportXml(workflowName, true).then(() => true, () => false);
+    const xml = await this.exportXml(workflowName, fromDraft);
+    const workflow = parseXml(xml);
+    const note = draft && !fromDraft ? 'The workflow has no draft, so this is the published workflow.' : undefined;
+    return { workflowName, draft: fromDraft, note, steps: stepsOf(workflow), transitions: transitionsOf(workflow), xml };
   }
 
   async transition(ref: TransitionRef): Promise<TransitionRules> {
-    const found = transitionsOf(parseXml(await this.exportXml(ref.workflowName))).find((item) => item.id === ref.transitionId);
-    if (!found) throw new Error(`The workflow "${ref.workflowName}" has no transition ${ref.transitionId}.`);
+    const found = transitionsOf(parseXml(await this.exportXml(ref.workflowName, ref.draft))).find((item) => item.id === ref.transitionId);
+    if (!found) throw new Error(`The ${ref.draft ? 'draft of the ' : ''}workflow "${ref.workflowName}" has no transition ${ref.transitionId}.`);
     return found;
   }
 
   private async transitionQuery(ref: TransitionRef, kind: RuleKind) {
     const transition = await this.transition(ref);
-    return { transition, query: query({ workflowMode: mode(), workflowName: ref.workflowName, workflowStep: transition.scope === 'step' ? transition.stepId : undefined, workflowTransition: ref.transitionId, descriptorTab: RULE_PAGES[kind].tab }) };
+    const step = transition.stepId;
+    return { transition, query: query({ workflowMode: modeOf(ref.draft), workflowName: ref.workflowName, workflowStep: step, workflowTransition: ref.transitionId, descriptorTab: RULE_PAGES[kind].tab }) };
+  }
+
+  /**
+   * Where a change goes, as Jira's own edit link decides: an inactive workflow is changed directly, and an active one
+   * in its draft, which Jira creates when it has none.
+   */
+  private async editTarget(ref: TransitionRef): Promise<TransitionRef> {
+    const response = await this.session.call('GET', `${WF}EditWorkflowDispatcher.jspa?${query({ atl_token: this.xsrf(), wfName: ref.workflowName })}`);
+    const mode = new URLSearchParams(response.location.split('?')[1] ?? '').get('workflowMode');
+    if (response.status !== 302 || !mode) throw refused(response, `Jira didn't open the workflow "${ref.workflowName}" for editing`);
+    return { ...ref, draft: mode === 'draft' };
   }
 
   /** The rule types Jira offers for a transition: its own and every app's, by plugin module key. */
@@ -81,7 +94,8 @@ export class WorkflowAdmin {
     const scripted = this.options.allowScriptedRules ? undefined : scriptedRuleReason(type, params);
     if (scripted) throw new Error(`Refused: ${scripted}. ${SCRIPTS_OFF}`);
     const pages = RULE_PAGES[kind];
-    const { transition, query: params0 } = await this.transitionQuery(ref, kind);
+    const target = await this.editTarget(ref);
+    const { transition, query: params0 } = await this.transitionQuery(target, kind);
     const before = transition[pages.list].length;
     const page = await this.session.call('GET', `${WF}${pages.add}!default.jspa?${params0}`);
     const form = findForm(page.text, new RegExp(`${pages.add}\\.jspa`, 'i'));
@@ -94,7 +108,7 @@ export class WorkflowAdmin {
       const submitted = await this.session.call('POST', pathOf(settings.action), { form: { ...settings.values, ...params } });
       if (submitted.status !== 302) throw refused(submitted, `Jira refused the ${kind} settings`);
     } else if (chosen.status !== 302) throw refused(chosen, `Jira didn't add the ${kind}`);
-    return this.confirmCount(ref, kind, before + 1, `added a ${kind}`);
+    return this.confirmCount(target, kind, before + 1, `added a ${kind}`);
   }
 
   /** The settings form Jira shows after a type is chosen, when the type has settings. */
@@ -104,19 +118,21 @@ export class WorkflowAdmin {
   }
 
   async deleteRule(kind: RuleKind, ref: TransitionRef, index: string) {
-    const { transition, query: params } = await this.transitionQuery(ref, kind);
+    const target = await this.editTarget(ref);
+    const { transition, query: params } = await this.transitionQuery(target, kind);
     const rules = transition[RULE_PAGES[kind].list];
     if (!rules.some((rule) => rule.index === index)) throw new Error(`Transition ${ref.transitionId} has no ${kind} ${index}. Read its rules first.`);
     const response = await this.session.call('GET', `${WF}${RULE_PAGES[kind].remove}.jspa?${params}&${query({ count: index, atl_token: this.xsrf() })}`);
     if (response.status !== 302) throw refused(response, `Jira didn't delete the ${kind}`);
-    return this.confirmCount(ref, kind, rules.length - 1, `deleted ${kind} ${index}`);
+    return this.confirmCount(target, kind, rules.length - 1, `deleted ${kind} ${index}`);
   }
 
   private async confirmCount(ref: TransitionRef, kind: RuleKind, expected: number, done: string) {
     const after = await this.transition(ref);
     const count = after[RULE_PAGES[kind].list].length;
     if (count !== expected) throw new Error(`Jira answered as if it ${done}, but the transition now has ${count} ${kind} rules, not ${expected}.`);
-    return { done: true, transition: { id: after.id, name: after.name }, [RULE_PAGES[kind].list]: after[RULE_PAGES[kind].list] };
+    const draft = ref.draft ? { draft: true, next: DRAFT_NOTE } : {};
+    return { done: true, transition: { id: after.id, name: after.name }, [RULE_PAGES[kind].list]: after[RULE_PAGES[kind].list], ...draft };
   }
 
   async create(name: string, description = '') {

@@ -2,6 +2,7 @@ import { CookieClient, type AdminResponse, type FetchLike, type RequestOptions }
 import { openApprovalPage, type ApprovalPage, type ApprovalResult } from './approval-page.js';
 import { ADMIN_PROBE_PATH, closeAdminSession, openAdminSession } from './sign-in.js';
 import { isLoginRedirect, isWebSudoPage } from './html.js';
+import { ADMIN_PATH_ALLOWLIST } from './allowed-pages.js';
 
 /*
  * One administrator session at a time, approved by a person with their password and ended by a hard time limit.
@@ -55,9 +56,6 @@ export interface AdminSessionDeps {
   /** Opens a URL in the person's browser; returns whether it could. */
   openBrowser?: (url: string) => boolean;
 }
-
-/** Only the workflow admin pages are reachable through the session; never the script console, users, apps or licences. */
-export const ADMIN_PATH_ALLOWLIST = [/^\/secure\/admin\/workflows\/[A-Za-z]+(!\w+)?\.jspa(\?|$)/];
 
 const MAX_PASSWORD_ATTEMPTS = 2;
 

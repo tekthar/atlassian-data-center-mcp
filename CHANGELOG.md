@@ -3,6 +3,67 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## Unreleased
+
+**Users with their last sign-in, and the rest of Jira's issue configuration.** `jira_listUsers` answers "who are our
+active users, and when did they last log in?" with your own token. Screens, screen schemes, issue type screen schemes,
+field configurations and their schemes, statuses, resolutions, priorities, custom field contexts, options and defaults,
+and the schemes a project uses can now be read and changed: with your token where Jira's REST API allows it, otherwise
+in the administrator session you approve, as for workflows. The rules of an active workflow now change in its draft.
+
+### Features
+
+* **jira:** `jira_listUsers` in `jira_users` lists users with when each last signed in, newest first: active ones by
+  default, deactivated ones on request, and those who did or didn't sign in within a number of days. It reads up to
+  2000 users a call and carries on from a cursor.
+
+* **jira:** a `jira_admin_screens` toolset.
+  * With the token: `jira_getScreens` (with the screen schemes and workflows that use each screen), `jira_getScreen`,
+    `jira_addScreenField`, `jira_removeScreenField`, and `jira_setScreenLayout`, which makes a screen's tabs and fields
+    exactly the layout given, lists the steps with `dryRun`, and reads the screen back.
+  * Elevated: create, copy, rename and delete screens, screen schemes and issue type screen schemes, and choose the
+    screen each operation or issue type gets.
+
+* **jira:** a `jira_admin_field_configurations` toolset, elevated: create, copy, rename and delete field
+  configurations and field configuration schemes, choose the configuration each issue type gets, and set a field's
+  description and renderer (wiki or plain text) in a configuration.
+
+* **jira:** a `jira_admin_issue_constants` toolset: `jira_getIssueConstants` lists statuses, resolutions and
+  priorities with the token; adding, changing and deleting them is elevated. Deleting a resolution moves its issues to
+  another. Priorities take a colour.
+
+* **jira:** a `jira_admin_projects` toolset: `jira_getProjectSchemes` and `jira_setProjectSchemes` read and choose a
+  project's permission, notification, issue security and priority schemes with the token, and its workflow scheme is
+  read too. Its issue type screen scheme and field configuration scheme are chosen in an approved session.
+
+* **jira:** the rules of an active workflow can now be changed: `jira_addWorkflowRule` and `jira_deleteWorkflowRule`
+  change an active workflow's draft, which Jira creates on the first change, as its own editor does, and
+  `jira_getWorkflowDefinition` reads the draft with `draft`. Projects keep the published workflow until
+  `jira_publishWorkflowDraft`.
+
+* **jira:** `jira_setProjectWorkflowScheme` chooses the workflow scheme of a project with no issues, such as a new one.
+  A project with issues is refused, since Jira would migrate them; that stays on Jira's own page.
+
+* **jira:** `jira_admin_fields` gains `jira_createCustomFieldContext`, `jira_updateCustomFieldContext` and
+  `jira_deleteCustomFieldContext` with the token, and, elevated, `jira_setCustomFieldOptions` and
+  `jira_setCustomFieldDefault`. `jira_setCustomFieldOptions` renames, adds, enables, disables and reorders options one
+  at a time on Jira's options page, so option ids stay and issues keep their values, unlike
+  `jira_replaceCustomFieldOptions`.
+
+### Bug Fixes
+
+* **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
+  Jira Service Management's workflows): Jira's rule pages answered 404 without a step, and the tools now send one.
+
+### Security
+
+* **jira:** the administrator session may open the issue configuration pages these tools use, each named in the
+  server, besides the workflow pages: statuses, resolutions, priorities, screens, field configurations, their schemes,
+  custom field options, and a project's screen, field configuration and workflow schemes. Users and groups, apps, the script console, licences and system settings stay
+  out of reach.
+* **jira:** delete tools refuse an item that a scheme, workflow or project still uses, and say what uses it. Jira 11
+  deletes a screen that a screen scheme uses even though its page says it can't.
+
 ## [0.50.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.50.0) (2026-12-08)
 
 **Files with your OK, and workflow administration.** Attaching files works with no settings: each server keeps a

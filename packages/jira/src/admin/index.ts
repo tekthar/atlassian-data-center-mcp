@@ -1,11 +1,18 @@
 import { z } from 'zod';
-import { openInBrowser, respond, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
+import { mergeToolCatalogs, openInBrowser, respond, type PolicyRegistrar, type ToolCatalog } from '@mcp-dc/common';
 import { OpenAPI } from '../jira-client/core/OpenAPI.js';
 import { MyselfService } from '../jira-client/index.js';
 import { JIRA_ADMIN_PERMISSIONS as ADMIN } from '../permissions.js';
 import { asRecord, type JiraToolContext } from '../tools/context.js';
+import { CONSTANT_TOOLS_CATALOG, registerConstantAndProjectTools } from './constant-tools.js';
+import { FIELD_TOOLS_CATALOG, registerFieldAdminPageTools } from './field-tools.js';
+import { ELEVATED, elevated, gated, waitingStep } from './gate.js';
+import { AdminPages } from './pages.js';
+import { registerScreenAdminTools, SCREEN_TOOLS_CATALOG } from './screen-tools.js';
 import { AdminSession, readAdminSettings, type AdminStatus } from './session.js';
 import { WorkflowAdmin, type RuleKind } from './workflows.js';
+
+export { APPROVAL_WAIT_MS, gated } from './gate.js';
 
 /*
  * Jira administration that needs Jira's admin pages, which a token can't open: they ask for the administrator's
@@ -15,9 +22,9 @@ import { WorkflowAdmin, type RuleKind } from './workflows.js';
  */
 
 const WORKFLOWS = 'jira_admin_workflows';
-const elevated = (access: 'read' | 'write' | 'destructive', anyOfPermissions: readonly string[] = ADMIN) => ({ toolset: WORKFLOWS, access, anyOfPermissions, elevated: true });
+const workflowTool = (access: 'read' | 'write' | 'destructive', anyOfPermissions: readonly string[] = ADMIN) => elevated(WORKFLOWS, access, anyOfPermissions);
 
-export const ADMIN_CATALOG: ToolCatalog = {
+const WORKFLOW_CATALOG: ToolCatalog = {
   toolsets: {
     jira_admin: { description: 'The short administrator session that elevated tools ask a person to approve: ask for it up front, check it, end it', default: false },
     [WORKFLOWS]: { description: 'Workflows and their transitions\' conditions, validators and post functions, through Jira\'s admin pages (elevated: needs a Jira administrator\'s approval)', default: false },
@@ -26,23 +33,22 @@ export const ADMIN_CATALOG: ToolCatalog = {
     jira_requestAdminAccess: { toolset: 'jira_admin', access: 'write', anyOfPermissions: ADMIN },
     jira_getAdminAccess: { toolset: 'jira_admin', access: 'read' },
     jira_endAdminAccess: { toolset: 'jira_admin', access: 'write', anyOfPermissions: ADMIN },
-    jira_getWorkflowDefinition: elevated('read'),
-    jira_getWorkflowRuleTypes: elevated('read'),
-    jira_addWorkflowRule: elevated('write'),
-    // Rules live on inactive workflows only, and a deleted one can be added again, so this is an edit, not a loss.
-    jira_deleteWorkflowRule: elevated('write'),
-    jira_createWorkflow: elevated('write'),
-    jira_copyWorkflow: elevated('write'),
-    jira_updateWorkflow: elevated('write'),
-    jira_importWorkflowXml: elevated('write', ['SYSTEM_ADMIN']),
-    jira_deleteWorkflow: elevated('destructive'),
+    jira_getWorkflowDefinition: workflowTool('read'),
+    jira_getWorkflowRuleTypes: workflowTool('read'),
+    jira_addWorkflowRule: workflowTool('write'),
+    // A deleted rule can be added again, and an active workflow changes only in its draft, so this is an edit, not a loss.
+    jira_deleteWorkflowRule: workflowTool('write'),
+    jira_createWorkflow: workflowTool('write'),
+    jira_copyWorkflow: workflowTool('write'),
+    jira_updateWorkflow: workflowTool('write'),
+    jira_importWorkflowXml: workflowTool('write', ['SYSTEM_ADMIN']),
+    jira_deleteWorkflow: workflowTool('destructive'),
   },
 };
 
-/** How long an elevated tool waits for the person inside one call; clients usually allow a call 60 seconds. */
-export const APPROVAL_WAIT_MS = 40_000;
+/** The session tools, workflows, and the elevated tools of the issue configuration toolsets. */
+export const ADMIN_CATALOG = mergeToolCatalogs(WORKFLOW_CATALOG, CONSTANT_TOOLS_CATALOG, SCREEN_TOOLS_CATALOG, FIELD_TOOLS_CATALOG);
 
-const ELEVATED = 'Elevated: needs Jira administrator access. Without a session it asks the person for one (the approval page opens in their browser) and waits up to 40 seconds; if they haven\'t approved by then, it says so: tell them the code, then call it again with the same arguments.';
 const RULE_KINDS = ['condition', 'validator', 'postFunction'] as const;
 
 /** The site's address: the REST base without its /rest suffix. */
@@ -53,11 +59,6 @@ async function tokenAccount(): Promise<string> {
   account ??= String(asRecord(await MyselfService.getUser()).name ?? '');
   if (!account) throw new Error('Jira didn\'t say which account the token belongs to.');
   return account;
-}
-
-function waitingStep(status: AdminStatus): string {
-  const where = status.openedInBrowser ? 'The approval page is open in their browser' : `Give them the link ${status.approvalUrl}`;
-  return `${where}. Tell them the code ${status.code} and what you need administrator access for; they check the code and type their Jira password there, which never reaches you.`;
 }
 
 function nextStep(status: AdminStatus): string {
@@ -71,21 +72,6 @@ function nextStep(status: AdminStatus): string {
 
 const withNext = (status: AdminStatus) => ({ ...status, next: nextStep(status) });
 
-/**
- * Runs an elevated action: at once in an active session, otherwise after asking the person for one and waiting a
- * while. When they haven't approved yet, nothing runs and the reply says how to carry on.
- */
-export function gated<T>(session: AdminSession, purpose: string, action: () => Promise<T>, waitMs = APPROVAL_WAIT_MS) {
-  return async () => {
-    const status = await session.ready(`Workflow administration, starting with: ${purpose}`, waitMs);
-    if (status.state === 'active') return action();
-    const next = status.state === 'waiting'
-      ? `Nothing was done yet: the person hasn't approved. ${waitingStep(status)} Then call this tool again with the same arguments.`
-      : `Nothing was done: ${status.endReason ?? 'no session.'} Calling this tool again asks the person once more.`;
-    return { done: false, approvalRequired: true, state: status.state, code: status.code, approvalUrl: status.approvalUrl, openedInBrowser: status.openedInBrowser, approveBy: status.approveBy, next };
-  };
-}
-
 export const adminSchemas = {
   request: {
     purpose: z.string().min(10).max(300).describe('What the session is for, shown to the person on the approval page, e.g. "Add an Only Assignee condition to the Start transition of the Support workflow"'),
@@ -96,6 +82,7 @@ export const adminSchemas = {
     checkJira: z.boolean().optional().describe('Ask Jira whether its admin pages still open for the session'),
   },
   workflow: { workflowName: z.string().min(1).describe('The workflow\'s name, as Jira lists it') },
+  draft: z.boolean().optional().describe('Read an active workflow\'s draft, when it has one'),
   transition: {
     workflowName: z.string().min(1).describe('The workflow\'s name, as Jira lists it'),
     transitionId: z.number().int().min(1).describe('The transition\'s id, from jira_getWorkflowDefinition'),
@@ -111,6 +98,10 @@ export function registerAdminTools(tools: PolicyRegistrar, context: JiraToolCont
   registerWorkflowReadTools(tools, context, session, workflows);
   registerWorkflowRuleTools(tools, context, session, workflows);
   registerWorkflowChangeTools(tools, context, session, workflows);
+  const pages = new AdminPages(session);
+  registerConstantAndProjectTools(tools, context, session, pages, new AdminPages(session, '/secure/project/'));
+  registerScreenAdminTools(tools, context, session, pages);
+  registerFieldAdminPageTools(tools, context, session, pages);
 }
 
 function registerSessionTools(tools: PolicyRegistrar, context: JiraToolContext, session: AdminSession): void {
@@ -132,21 +123,24 @@ function registerSessionTools(tools: PolicyRegistrar, context: JiraToolContext, 
 
 function registerWorkflowReadTools(tools: PolicyRegistrar, context: JiraToolContext, session: AdminSession, workflows: WorkflowAdmin): void {
   tools.registerTool('jira_getWorkflowDefinition', {
-    description: `Read a workflow on the ${context.instanceType} from its XML export: steps with their status ids, and every transition with its conditions, validators and post functions, by type and settings. Rule indexes are what jira_deleteWorkflowRule takes. With includeXml, also the OSWorkflow XML itself. For statuses and transitions alone, jira_getWorkflow needs no approval. ${ELEVATED}`,
-    inputSchema: z.object({ ...adminSchemas.workflow, includeXml: z.boolean().optional().describe('Also return the workflow\'s XML') }),
-  }, async ({ workflowName, includeXml }) => respond(gated(session, `read the workflow "${workflowName}"`, async () => ({
-    ...(await workflows.describe(workflowName)), ...(includeXml ? { xml: await workflows.exportXml(workflowName) } : {}),
-  })), 'Error reading the workflow'));
+    description: `Read a workflow on the ${context.instanceType} from its XML export: steps with their status ids, and every transition with its conditions, validators and post functions, by type and settings. Rule indexes are what jira_deleteWorkflowRule takes. With draft, an active workflow's draft, which is where rule changes to an active workflow go. With includeXml, also the OSWorkflow XML itself. For statuses and transitions alone, jira_getWorkflow needs no approval. ${ELEVATED}`,
+    inputSchema: z.object({ ...adminSchemas.workflow, draft: adminSchemas.draft, includeXml: z.boolean().optional().describe('Also return the workflow\'s XML') }),
+  }, async ({ workflowName, draft, includeXml }) => respond(gated(session, `read the workflow "${workflowName}"`, async () => {
+    const { xml, ...definition } = await workflows.describe(workflowName, draft);
+    return { ...definition, ...(includeXml ? { xml } : {}) };
+  }), 'Error reading the workflow'));
 
   tools.registerTool('jira_getWorkflowRuleTypes', {
     description: `List the condition, validator or post function types Jira offers for a transition on the ${context.instanceType}: Jira's own and those of installed apps such as ScriptRunner and JMWE, each with the type key jira_addWorkflowRule takes. ${ELEVATED}`,
-    inputSchema: z.object(adminSchemas.transition),
+    inputSchema: z.object({ ...adminSchemas.transition, draft: adminSchemas.draft.describe('The transition is in an active workflow\'s draft, e.g. one added there') }),
   }, async ({ kind, ...ref }) => respond(gated(session, `list the ${kind} types of "${ref.workflowName}"`, () => workflows.ruleTypes(kind as RuleKind, ref)), 'Error listing rule types'));
 }
 
+const ACTIVE_IN_DRAFT = 'An active workflow is changed in its draft, which Jira creates when it has none: projects keep the published workflow until jira_publishWorkflowDraft publishes it.';
+
 function registerWorkflowRuleTools(tools: PolicyRegistrar, context: JiraToolContext, session: AdminSession, workflows: WorkflowAdmin): void {
   tools.registerTool('jira_addWorkflowRule', {
-    description: `Add a condition, validator or post function to a transition of an inactive workflow on the ${context.instanceType}, by type key from jira_getWorkflowRuleTypes. A type without settings is added at once. For a type with settings, call first without params: nothing is added (done: false), and the reply lists the settings fields; then call again with params naming each field. Returns the transition's rules of that kind afterwards. Types and settings that run scripts are refused unless an administrator allowed them. ${ELEVATED}`,
+    description: `Add a condition, validator or post function to a transition of a workflow on the ${context.instanceType}, by type key from jira_getWorkflowRuleTypes. ${ACTIVE_IN_DRAFT} A type without settings is added at once. For a type with settings, call first without params: nothing is added (done: false), and the reply lists the settings fields; then call again with params naming each field. Returns the transition's rules of that kind afterwards. Types and settings that run scripts are refused unless an administrator allowed them. ${ELEVATED}`,
     inputSchema: z.object({
       ...adminSchemas.transition,
       type: z.string().min(3).describe('The type key, e.g. com.atlassian.jira.plugin.system.workflow:onlyassignee-condition'),
@@ -155,7 +149,7 @@ function registerWorkflowRuleTools(tools: PolicyRegistrar, context: JiraToolCont
   }, async ({ kind, type, params, ...ref }) => respond(gated(session, `add a ${kind} to "${ref.workflowName}"`, () => workflows.addRule(kind as RuleKind, ref, type, params)), 'Error adding the workflow rule'));
 
   tools.registerTool('jira_deleteWorkflowRule', {
-    description: `Delete a condition, validator or post function from a transition of an inactive workflow on the ${context.instanceType}, by its index from jira_getWorkflowDefinition. Jira's own post functions that every transition needs can't be deleted. ${ELEVATED}`,
+    description: `Delete a condition, validator or post function from a transition of a workflow on the ${context.instanceType}, by its index from jira_getWorkflowDefinition (with draft, for an active workflow). ${ACTIVE_IN_DRAFT} Jira's own post functions that every transition needs can't be deleted. ${ELEVATED}`,
     inputSchema: z.object({ ...adminSchemas.transition, index: z.string().regex(/^\d+(\.\d+)*$/).describe('The rule\'s index, e.g. "1", or "2.1" for a condition inside a group') }),
   }, async ({ kind, index, ...ref }) => respond(gated(session, `delete a ${kind} from "${ref.workflowName}"`, () => workflows.deleteRule(kind as RuleKind, ref, index)), 'Error deleting the workflow rule'));
 }

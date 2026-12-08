@@ -172,7 +172,7 @@ any document it's led to, for example by an issue someone else wrote; use them w
 | `jira_development`: branches, commits and pull requests linked to issues | gateway | `jira_getIssueDevelopmentInfo` |
 | `jira_issue_management`: list a project's issues, bulk-create, assign and delete issues | gateway | `jira_getProjectIssues`, `jira_batchCreateIssues`, `jira_assignIssue`, `jira_deleteIssue` (destructive) |
 | `jira_watcher_management`: list an issue's watchers and add or remove other users | gateway | `jira_getIssueWatchers`, `jira_addWatcher`, `jira_removeWatcher` |
-| `jira_users`: look up user profiles and assignable users | gateway | `jira_getUserProfile`, `jira_searchAssignableUsers` |
+| `jira_users`: look up user profiles and assignable users, and [list users with when they last signed in](#users-and-last-sign-in) | gateway | `jira_getUserProfile`, `jira_searchAssignableUsers`, `jira_listUsers` |
 | `jira_fields`: find fields, issue-type create schemas and allowed values | gateway | `jira_searchFields`, `jira_getFieldOptions`, `jira_getCreateFields`, `jira_getProjectIssueTypes`, `jira_getProjectFields` |
 | `jira_projects`: list and search projects, list components, create versions in bulk | gateway | `jira_getAllProjects`, `jira_searchProjects`, `jira_getProjectComponents`, `jira_batchCreateVersions` |
 | `jira_workflows`: statuses and their categories, a project's workflow scheme, a workflow's statuses and transitions | gateway | `jira_getStatuses`, `jira_getProjectWorkflowScheme`, `jira_getWorkflow` |
@@ -185,7 +185,11 @@ any document it's led to, for example by an issue someone else wrote; use them w
 | `jira_admin`: a short administrator session a person approves with their password | gateway | `jira_requestAdminAccess`, `jira_getAdminAccess`, `jira_endAdminAccess` |
 | `jira_admin_workflows`: workflows and their conditions, validators and post functions; elevated, so each tool asks for an approved session | gateway | `jira_getWorkflowDefinition`, `jira_getWorkflowRuleTypes`, `jira_addWorkflowRule`, `jira_deleteWorkflowRule`, `jira_createWorkflow`, `jira_copyWorkflow`, `jira_updateWorkflow`, `jira_importWorkflowXml`, `jira_deleteWorkflow` (destructive) |
 | `jira_admin_workflow_designer`: a workflow's statuses and transitions, and an active workflow's draft, with your own token through Jira's workflow designer | gateway | `jira_addWorkflowStatus`, `jira_updateStatus`, `jira_removeWorkflowStatus` (destructive), `jira_addWorkflowTransition`, `jira_updateWorkflowTransition`, `jira_deleteWorkflowTransition` (destructive), `jira_publishWorkflowDraft` (destructive), `jira_discardWorkflowDraft` (destructive) |
-| `jira_admin_fields`: field configurations, and custom field contexts and options, with your own token | gateway | `jira_getFieldConfiguration`, `jira_updateFieldConfigurationItem`, `jira_getCustomFieldContexts`, `jira_getCustomFieldOptions`, `jira_replaceCustomFieldOptions` (destructive) |
+| `jira_admin_fields`: field configurations, and custom field contexts and options, with your own token; options and defaults one at a time, elevated | gateway | `jira_getFieldConfiguration`, `jira_updateFieldConfigurationItem`, `jira_getCustomFieldContexts`, `jira_getCustomFieldOptions`, `jira_replaceCustomFieldOptions` (destructive), `jira_createCustomFieldContext`, `jira_updateCustomFieldContext`, `jira_deleteCustomFieldContext` (destructive), `jira_setCustomFieldOptions`, `jira_setCustomFieldDefault` |
+| `jira_admin_field_configurations`: field configurations and their schemes, a field's description and renderer; elevated | gateway | `jira_getFieldConfigurations`, `jira_createFieldConfiguration`, `jira_updateFieldConfiguration`, `jira_deleteFieldConfiguration` (destructive), `jira_setFieldDescriptionAndRenderer`, `jira_getFieldConfigurationSchemes`, `jira_createFieldConfigurationScheme`, `jira_updateFieldConfigurationScheme`, `jira_deleteFieldConfigurationScheme` (destructive) |
+| `jira_admin_screens`: screens with their tabs and fields, with your own token; screen schemes and issue type screen schemes, elevated | gateway | `jira_getScreens`, `jira_getScreen`, `jira_addScreenField`, `jira_removeScreenField`, `jira_setScreenLayout`, `jira_createScreen`, `jira_updateScreen`, `jira_deleteScreen` (destructive), `jira_getScreenSchemes`, `jira_createScreenScheme`, `jira_updateScreenScheme`, `jira_deleteScreenScheme` (destructive), `jira_getIssueTypeScreenSchemes`, `jira_createIssueTypeScreenScheme`, `jira_updateIssueTypeScreenScheme`, `jira_deleteIssueTypeScreenScheme` (destructive) |
+| `jira_admin_issue_constants`: statuses, resolutions and priorities; changing them is elevated | gateway | `jira_getIssueConstants`, `jira_createIssueConstant`, `jira_updateIssueConstant`, `jira_deleteIssueConstant` (destructive) |
+| `jira_admin_projects`: the schemes a project uses; screens, field configurations and workflows are elevated | gateway | `jira_getProjectSchemes`, `jira_setProjectSchemes`, `jira_getProjectScreenAndFieldSchemes`, `jira_setProjectScreenAndFieldSchemes`, `jira_setProjectWorkflowScheme` |
 | `jira_service_desk_requests`: work Jira Service Management requests: search them, read SLAs, comment in public or internally, answer approvals, manage participants, take customer transitions, list organizations | off | `jira_searchCustomerRequests`, `jira_getRequestSlas`, `jira_getRequestComments`, `jira_addRequestComment`, `jira_getRequestApprovals`, `jira_answerApproval`, `jira_getRequestParticipants`, `jira_updateRequestParticipants`, `jira_getCustomerTransitions`, `jira_performCustomerTransition`, `jira_getOrganizations` |
 
 The tool search never offers a destructive tool. To use one, turn on its toolset with `TOOLSETS`.
@@ -213,6 +217,15 @@ The workflow designer and the project settings route that `jira_getProjectWorkfl
 internal REST APIs, which Atlassian doesn't document. Their routes and responses were read from the plugins bundled with
 Jira Software 11.3.13, so a later Jira release could change them.
 
+### Users and last sign-in
+
+`jira_listUsers` lists Jira's users with when each last signed in, newest first, for questions like "who are our active
+users and when did they last log in?" or a licence review. It lists active users unless `includeInactive` is set, and
+`signedInWithinDays` or `notSignedInForDays` keep only the users who did or didn't sign in in that time. `lastLogin` is
+`null` for someone who never signed in. It reads up to 2000 users a call (`maxUsers`); with more, or when it runs out
+of time, it answers `incomplete` with a `nextCursor` to carry on from. It uses your own token, and Jira shows the last
+sign-in to anyone who may browse users.
+
 ## Asking for missing tools
 
 Agents find the gaps: a task no tool can do, or an app no tool covers. Two tools in `jira_gaps` turn a gap into a link
@@ -230,7 +243,8 @@ email addresses and the token in what the agent writes. Read the issue before yo
 ## Administration
 
 Some of Jira's administration has no REST API that a token may use: workflow conditions, validators and post
-functions, creating, copying and importing workflows. These are Jira's admin pages, and Jira asks for the
+functions, creating, copying and importing workflows, and [screen schemes, field configurations, statuses and the
+like](#screens-field-configurations-statuses-and-project-schemes). These are Jira's admin pages, and Jira asks for the
 administrator's password again before opening them ("Administrator Access"). A token can't answer that, so these
 tools are **elevated**: each one asks a person to approve a short session before it does anything. A workflow's
 statuses and transitions need no session: see [Statuses, transitions and drafts](#statuses-transitions-and-drafts).
@@ -260,19 +274,20 @@ With `JIRA_ADMIN_ACCESS_OPEN_BROWSER=false` the server doesn't open the page its
 | It lasts `JIRA_ADMIN_ACCESS_MINUTES` at most (10 unless set); a tool may ask for less | A hard stop, whatever Jira does |
 | Every few minutes it opens a small admin page, so Jira's own idle time doesn't end it early. Set `JIRA_ADMIN_ACCESS_KEEPALIVE_MINUTES=0` to let Jira end it when idle | Jira doesn't say how long "Administrator Access" lasts |
 | `jira_getAdminAccess` with `checkJira` asks Jira whether its admin pages still open, and any tool that meets Jira's password page instead ends the session and says so | Jira can end the session on its own |
-| Only the workflow admin pages are reachable through the session: never the script console, users, apps or licences | Least privilege |
+| Only the admin pages these tools use are reachable through the session, each named in the server: workflows, and the issue configuration pages for statuses, resolutions, priorities, screens, field configurations, their schemes, custom field options and a project's screen, field configuration and workflow schemes. Never the script console, users and groups, apps, licences or system settings | Least privilege |
 | Rule types that run a script (ScriptRunner's, JMWE's Groovy types and the like), settings that hold code, and workflow XML whose rules run inline code are refused before anything is sent, unless `JIRA_ADMIN_ALLOW_SCRIPTED_RULES=true` | A script runs on the Jira server and can change anything there |
 | The link expires after 10 minutes, the page refuses posts from any other site, and a second wrong password ends the request | |
 
-What the tools do, all on inactive workflows. To change the rules of an active workflow, copy the workflow, change the
-copy, and switch the scheme to it. Its statuses and transitions can be changed in place, through its draft, with
-[`jira_admin_workflow_designer`](#statuses-transitions-and-drafts).
+What the tools do. As in Jira's own editor, the rules of an active workflow change in its draft, which Jira creates on
+the first change; projects keep the published workflow until `jira_publishWorkflowDraft` publishes it, and
+`jira_discardWorkflowDraft` throws it away (both in [`jira_admin_workflow_designer`](#statuses-transitions-and-drafts)).
+An inactive workflow changes directly.
 
 | Tool | Does |
 |---|---|
-| `jira_getWorkflowDefinition` | Steps with their status ids, and every transition with its conditions, validators and post functions, from the workflow's XML; with `includeXml`, the XML too |
+| `jira_getWorkflowDefinition` | Steps with their status ids, and every transition with its conditions, validators and post functions, from the workflow's XML; with `draft`, an active workflow's draft; with `includeXml`, the XML too |
 | `jira_getWorkflowRuleTypes` | The condition, validator or post function types Jira offers for a transition, Jira's own and every app's (ScriptRunner, JMWE, Assets…), by type key |
-| `jira_addWorkflowRule` | Adds a rule by type key. A type with settings first returns its settings form and adds nothing; call again with `params` |
+| `jira_addWorkflowRule` | Adds a rule by type key, in the draft when the workflow is active. A type with settings first returns its settings form and adds nothing; call again with `params` |
 | `jira_deleteWorkflowRule` | Deletes a rule by its index. `jira_addWorkflowRule` adds it back |
 | `jira_createWorkflow`, `jira_copyWorkflow`, `jira_updateWorkflow` | Create an empty workflow, copy one under a new name, rename one or change its description |
 | `jira_importWorkflowXml` | Creates a workflow from OSWorkflow XML. Jira allows it only for system administrators |
@@ -285,7 +300,7 @@ Limits:
 - The server must run on the computer of the person who approves, since the link is on `127.0.0.1`.
 - Jira must sign in with a password: two-step verification and single sign-on are not supported yet.
 - After several failed sign-ins, Jira asks for a captcha; sign in once in a browser to clear it.
-- Tested on Jira Data Center 10.3.18.
+- Tested on Jira Data Center 10.3.18 and 11.3.13.
 
 ### Statuses, transitions and drafts
 
@@ -324,9 +339,10 @@ Software 11.3.13, so a later Jira release could change them. These tools haven't
 
 ### Fields and options
 
-`jira_admin_fields` changes which fields a field configuration requires or hides, and sets a custom field's options,
-with your token. Jira answers all of these only for Jira administrators. The tool search offers all but
-`jira_replaceCustomFieldOptions`, which needs `TOOLSETS=default,jira_admin_fields`.
+`jira_admin_fields` changes which fields a field configuration requires or hides, and sets a custom field's contexts
+and options, with your token. Jira answers all of these only for Jira administrators. The tool search offers all but
+the destructive ones, `jira_replaceCustomFieldOptions` and `jira_deleteCustomFieldContext`, which need
+`TOOLSETS=default,jira_admin_fields`.
 
 | Tool | Does |
 |---|---|
@@ -335,6 +351,10 @@ with your token. Jira answers all of these only for Jira administrators. The too
 | `jira_getCustomFieldContexts` | A custom field's contexts: the projects and issue types each applies to, and its default value |
 | `jira_getCustomFieldOptions` | A context's options in order, with their ids and which are disabled |
 | `jira_replaceCustomFieldOptions` | Replaces every option of a context with the list given (destructive) |
+| `jira_createCustomFieldContext`, `jira_updateCustomFieldContext` | Adds a context for some projects and issue types, or all of them, or changes one. Jira refuses a project that another context of the field already covers |
+| `jira_deleteCustomFieldContext` | Deletes a context and its options; issues in its projects lose the values they held (destructive) |
+| `jira_setCustomFieldOptions` | Elevated. Renames, adds, enables, disables and reorders a context's options one at a time on Jira's options page, so option ids stay and issues keep their values. With `dryRun`, lists the steps |
+| `jira_setCustomFieldDefault` | Elevated. Sets a context's default option, or clears it |
 
 `-1` is the default field configuration. Jira has no REST route that names a project's field configuration, so the id
 of another one is in the address of its page under Jira administration > Issues > Field configurations.
@@ -347,12 +367,43 @@ Jira deletes the context's options and creates the list again, with new ids. Iss
 held, so they lose those values, and disabled options come back enabled. `jira_replaceCustomFieldOptions` therefore
 counts the issues that hold a value of the field, in any context, and refuses while there are any, unless
 `issuesMayLoseValues` is set. It always refuses a cascading select's child options, which it can't set. It suits a
-new field, or one no issue uses yet. To change the options of a field in use, use Jira's own options page.
+new field, or one no issue uses yet.
+
+To change the options of a field in use, `jira_setCustomFieldOptions` is the safe way: it works through Jira's own
+options page in an approved session, so nothing is deleted.
 
 Each change is read back before the tool answers. The field configuration and context routes are Jira's internal REST
 APIs, and the options change comes from Jira's project configuration plugin. Atlassian doesn't document them. They
-were read from the plugins bundled with Jira Software 11.3.13, so a later Jira release could change them. These tools
-haven't run against a live Jira yet.
+were read from the plugins bundled with Jira Software 11.3.13, so a later Jira release could change them. Tested on
+Jira Data Center 11.3.13.
+
+### Screens, field configurations, statuses and project schemes
+
+These toolsets cover the rest of Jira's issue configuration. Reading and changing a screen's tabs and fields, and a
+project's permission, notification, issue security and priority schemes, take your token alone. Everything that Jira
+only offers on its admin pages is elevated: it runs in a session you approve, as described in
+[Administration](#administration). Only Jira administrators see these tools. The tool search offers all but the
+destructive ones, which need their toolset in `TOOLSETS`, for example `TOOLSETS=default,jira_admin_screens`.
+
+| Toolset | With your token | Elevated |
+|---|---|---|
+| `jira_admin_screens` | `jira_getScreens` lists screens with the screen schemes and workflows that use each. `jira_getScreen` reads a screen's tabs and fields. `jira_addScreenField` and `jira_removeScreenField` change one field. `jira_setScreenLayout` makes the tabs and fields exactly the layout given, and with `dryRun` lists the steps first | Create, copy, rename and delete screens; screen schemes (a screen for the default, create, edit and view operations); issue type screen schemes (a screen scheme per issue type) |
+| `jira_admin_field_configurations` | | Create, copy, rename and delete field configurations; set a field's description and renderer (wiki or plain text) in one; field configuration schemes (a field configuration per issue type) |
+| `jira_admin_issue_constants` | `jira_getIssueConstants` lists statuses with their category, resolutions, and priorities with their icon and colour | Add, change and delete statuses, resolutions and priorities. Deleting a resolution moves its issues to `replaceWith` |
+| `jira_admin_projects` | `jira_getProjectSchemes` reads a project's permission, notification, issue security, priority and workflow schemes. `jira_setProjectSchemes` chooses the first four | `jira_getProjectScreenAndFieldSchemes` and `jira_setProjectScreenAndFieldSchemes`: the project's issue type screen scheme and field configuration scheme. `jira_setProjectWorkflowScheme`: the workflow scheme of a project with no issues |
+
+Things to know:
+- The tools that change a scheme's issue types (`jira_updateScreenScheme`, `jira_updateIssueTypeScreenScheme`,
+  `jira_updateFieldConfigurationScheme`) change only the entries given; `null` takes one back to the default. Each
+  has `dryRun`.
+- A delete is refused while something still uses the item, and the answer names what does. Jira 11 deletes a screen
+  that a screen scheme uses even though its page says it can't, so the tools check first instead of relying on Jira.
+- Jira's REST API leaves out statuses that no workflow uses, so the elevated status tools read Jira's statuses page.
+- Every change is read back before the tool answers.
+- `jira_setProjectWorkflowScheme` changes the workflow scheme of a project with no issues, such as a new one. With
+  issues, Jira moves each issue to its new workflow, mapping statuses on the way, so the tool refuses and points to
+  Jira's own Switch scheme page. Editing workflow schemes themselves isn't covered yet.
+- Tested on Jira Data Center 11.3.13.
 
 ## Jira apps
 

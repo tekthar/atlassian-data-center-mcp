@@ -62,7 +62,10 @@ export interface TransitionRules {
   name: string;
   /** Where the transition lives: the step it leaves, or global/common/initial. */
   scope: 'step' | 'global' | 'common' | 'initial';
-  /** The step id Jira's admin pages need for a transition that leaves one step. */
+  /**
+   * The step id Jira's admin pages need: the step a transition leaves, or for a common transition, which several steps
+   * share, the first of them (the pages answer 404 without one).
+   */
   stepId?: number;
   targetStepId?: number;
   conditionOperator?: string;
@@ -107,10 +110,16 @@ export function transitionsOf(workflow: XmlElement): TransitionRules[] {
   const describe = (action: XmlElement, scope: TransitionRules['scope'], stepId?: number): TransitionRules => ({
     id: Number(action.attributes.id), name: action.attributes.name ?? '', scope, stepId, ...rulesOf(action),
   });
+  const sharedBy = new Map<string, number>();
+  for (const step of childrenNamed(child(workflow, 'steps'), 'step')) {
+    for (const shared of childrenNamed(child(step, 'actions'), 'common-action')) {
+      if (!sharedBy.has(shared.attributes.id ?? '')) sharedBy.set(shared.attributes.id ?? '', Number(step.attributes.id));
+    }
+  }
   return [
     ...childrenNamed(child(workflow, 'initial-actions'), 'action').map((action) => describe(action, 'initial')),
     ...childrenNamed(child(workflow, 'global-actions'), 'action').map((action) => describe(action, 'global')),
-    ...childrenNamed(child(workflow, 'common-actions'), 'action').map((action) => describe(action, 'common')),
+    ...childrenNamed(child(workflow, 'common-actions'), 'action').map((action) => describe(action, 'common', sharedBy.get(action.attributes.id ?? ''))),
     ...childrenNamed(child(workflow, 'steps'), 'step').flatMap((step) =>
       childrenNamed(child(step, 'actions'), 'action').map((action) => describe(action, 'step', Number(step.attributes.id)))),
   ];
