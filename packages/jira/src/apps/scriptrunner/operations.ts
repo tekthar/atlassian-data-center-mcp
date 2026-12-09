@@ -1,4 +1,8 @@
-import { asArray, asRecord, stripNoise } from '../../tools/context.js';
+import {
+  decodeScriptFile, requireConfiguredItem, scriptRootsQuery, shapeBuiltInScripts, shapeScriptRoots, stripNoise,
+  type BuiltInScript, type ScriptRoot,
+} from '@mcp-dc/common';
+import { asArray, asRecord } from '../../tools/context.js';
 import { callScriptRunner, type ScriptRunnerApi } from './client.js';
 
 type Query = Record<string, string | boolean | undefined>;
@@ -6,30 +10,14 @@ type Query = Record<string, string | boolean | undefined>;
 const get = async (api: ScriptRunnerApi, url: string, subject: string, query?: Query, path?: Record<string, string>) =>
   stripNoise(await callScriptRunner(api, { method: 'GET', url, query, path }, subject));
 
-interface FileMeta {
-  isFile?: boolean;
-  file?: boolean;
-}
-
-interface ScriptRoot {
-  info?: { rootPath?: string; defaultRoot?: boolean };
-  files?: Record<string, FileMeta>;
-}
-
-const isDirectory = (meta: FileMeta | undefined) => meta?.isFile === false || meta?.file === false;
-
 /** The script editor's roots, each with the paths of its files; directories end with a slash. */
 export async function listScriptFiles(groovyOnly: boolean, includeDirectories: boolean) {
   const roots = await callScriptRunner<ScriptRoot[] | undefined>('scriptrunner', {
     method: 'GET',
     url: '/idea/scriptroots',
-    query: { showDirectories: includeDirectories, groovyFilesOnly: groovyOnly },
+    query: scriptRootsQuery(groovyOnly, includeDirectories),
   }, 'The script roots');
-  return (roots ?? []).map(({ info, files }) => ({
-    rootPath: info?.rootPath,
-    defaultRoot: info?.defaultRoot ?? false,
-    files: Object.entries(files ?? {}).map(([filePath, meta]) => (isDirectory(meta) ? `${filePath}/` : filePath)),
-  }));
+  return shapeScriptRoots(roots);
 }
 
 /** One script editor file, decoded: ScriptRunner sends its content as base64. */
@@ -39,31 +27,13 @@ export async function getScriptFile(rootPath: string, filePath: string) {
     url: '/idea/file',
     query: { rootPath, filePath },
   }, `Script file ${filePath}`);
-  return { rootPath, filePath, content: Buffer.from(file?.content ?? '', 'base64').toString('utf8') };
+  return decodeScriptFile(rootPath, filePath, file);
 }
-
-interface BuiltInScript {
-  className?: string;
-  /** ScriptRunner 10.20 sends the class name as `class`. */
-  class?: string;
-  name?: string;
-  description?: string;
-  tags?: string[];
-  helpUrl?: string;
-}
-
-const classNameOf = (script: BuiltInScript) => script.className ?? script.class;
-
-const mentions = (script: BuiltInScript, text: string) =>
-  [script.name, script.description, classNameOf(script), ...(script.tags ?? [])].some((value) => value?.toLowerCase().includes(text));
 
 /** The built-in scripts this ScriptRunner offers, optionally only those whose name, description or tags mention `search`. */
 export async function listBuiltInScripts(search: string | undefined) {
   const scripts = await callScriptRunner<BuiltInScript[] | undefined>('scriptrunner', { method: 'GET', url: '/canned/available' }, 'The built-in scripts');
-  const text = search?.trim().toLowerCase();
-  return (scripts ?? [])
-    .filter((script) => !text || mentions(script, text))
-    .map((script) => ({ className: classNameOf(script), name: script.name, description: script.description, tags: script.tags, helpUrl: script.helpUrl }));
+  return shapeBuiltInScripts(scripts, search);
 }
 
 /** The parameters a built-in script asks for, given the values chosen so far; ScriptRunner computes them and runs nothing. */
@@ -84,12 +54,7 @@ export const getJqlFunctions = () => get('scriptrunner-jira', '/jqlfunctions/doc
 /** Every configured item of a ScriptRunner feature, or one by id: each route answers `GET <url>` and `GET <url>/{id}`. */
 async function getConfigured(api: ScriptRunnerApi, url: string, feature: string, item: string, id: string | undefined) {
   if (id === undefined) return get(api, url, `The ScriptRunner ${feature}`);
-  const found = await get(api, `${url}/{id}`, `${item} ${id}`, undefined, { id });
-  // ScriptRunner 10.20 answers an unknown scripted field, job, REST endpoint or fragment with 200 and null.
-  if (found === null || found === undefined) {
-    throw new Error(`${item} ${id} was not found. List the ${feature} without an id to see their ids.`);
-  }
-  return found;
+  return requireConfiguredItem(await get(api, `${url}/{id}`, `${item} ${id}`, undefined, { id }), item, id, feature);
 }
 
 /*
