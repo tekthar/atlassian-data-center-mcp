@@ -44,6 +44,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [The Scheduler](#the-scheduler), recurring scheduled issues | Jira | 6 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
+| [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -3112,6 +3113,67 @@ connections, whose settings can hold passwords), the exception history, and the 
 built-in script. Running or saving anything will be destructive and off until its own setting turns it on, as in
 ScriptRunner for Jira.
 
+## Questions for Confluence
+
+Questions for Confluence, by Atlassian, Marketplace key `com.atlassian.confluence.plugins.confluence-questions`. It
+adds a questions and answers site to Confluence: people ask questions, file them under topics, answer them, comment,
+vote, and accept the answer that solved it, and the people whose answers are voted up gain reputation. Added on
+2026-12-09; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Questions for Confluence **9.0.0** for Data Center (Marketplace build 1099000099, released 2026-10-09) |
+| Confluence | 11.0.0 to 11.0.1, as this build's Marketplace listing gives |
+| REST API used | `/rest/questions/1.0`, the API Questions' own pages call |
+| Tools | 7, all read-only, in the toolset `questions_qa` |
+| Detection | `GET /rest/questions/1.0/info/version` at startup, the app's version, which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`questions` for this one) |
+| Status | Beta, read-only: not yet run against a live Questions for Confluence instance |
+
+**How the tools were built.** `javap` on the plugin's Jakarta REST resources gave the routes, their parameters, the
+beans they answer and the filters on each. No servlet filter stands in front of `/rest/questions`. Questions' own
+request filters ask for a valid Questions licence and the signed-in user's permission to use Questions, so a personal
+access token works. Questions, answers and comments are Confluence content in a space, so reading one also needs
+permission to see its space; votes, accepted answers and bounties are kept in Questions' own tables. The tools use:
+
+| Tool | Request |
+|---|---|
+| `questions_listQuestions` | `GET /rest/questions/1.0/questions` with `filter` (`recent`, `popular`, `unanswered`, `my`, `watched` or `answered_by`), `spaceKey`, `topicId`, `username`, `limit` and `start` |
+| `questions_searchQuestions` | `GET /rest/questions/1.0/search?type=question` with `query`, `spaceKey`, `highlightMatches=false`, `limit` and `start` |
+| `questions_getQuestion` | `GET /rest/questions/1.0/questions/{questionId}`, the question with its comments and every answer |
+| `questions_getAnswers` | `GET /rest/questions/1.0/questions/{questionId}/answers`, or `GET /rest/questions/1.0/answers?username=` for one person's answers, with `limit` and `start` |
+| `questions_getTopics` | `GET /rest/questions/1.0/topic` with `isFeatured`, `loadQuestionsCount` and `loadLatestQuestionTitle`, or `GET /rest/questions/1.0/topic/search?name=` for one topic by name |
+| `questions_getTopic` | `GET /rest/questions/1.0/topic/{topicId}/stats` |
+| `questions_getExperts` | `GET /rest/questions/1.0/experts/period/{alltime or weeks}?limit=`, or `GET /rest/questions/1.0/experts?topicId=` for one topic |
+
+The answers:
+- **Questions** come with their title, space, who asked and when, how many answers, the accepted answer's id, up and
+  down votes, topics, and whether the question is in the trash. Read in full, a question adds its text, its comments
+  and every answer.
+- **Answers** come with who answered and when, whether and when the answer was accepted, its votes, its text and its
+  comments. One person's answers also name the question each answers.
+- **Topics** come with their description, whether an administrator featured them, how many questions they have and
+  the latest one's title. A topic's statistics add its answer count and who watches it, up to 50 watchers.
+- **Experts** come ranked by reputation. Over a period, the leader also comes with their answer and accepted answer
+  counts, the topics they answer most and the latest questions they asked and answered.
+
+Text comes as plain text, cut to a few thousand characters. People are given as their display name and username;
+their email address, phone number, position, department, location and avatar are left out, as are Questions'
+"friendly" dates and the ids it repeats as strings. Questions answers a page without a total, so a full page says more
+may follow.
+
+**How they were checked.** Unit tests cover:
+- each tool's request, with its filters, paging and defaults;
+- the shaping of questions, answers, comments, topics, topic statistics and experts, with email addresses and phone
+  numbers left out;
+- a user's answers with their questions, and `questions_getAnswers` refusing both or neither of a question and a user;
+- the messages for a 404 and a 403.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner and Questions installed, with only some of them, and
+with `CONFLUENCE_APPS`.
+
+**Not covered yet:** asking, answering and commenting, voting, accepting an answer, watching questions and topics,
+managing topics and experts, bounties, and Questions' administration, which write or need an administrator.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -3533,6 +3595,20 @@ Apps are added in this order, each step in its own release-ready change.
      - [ ] Read: the exception history, and ScriptRunner's resources without their passwords
      - [ ] Write: run console scripts and built-in scripts, and save script files, under ScriptRunner for Jira's rule
        (destructive, its own setting, never offered by the tool search or `confluence_runCode`) (opt-in)
+   - **Questions for Confluence** (`com.atlassian.confluence.plugins.confluence-questions`), by Atlassian, chosen on
+     2026-12-09. After ScriptRunner, the most installed Data Center apps for Confluence were Scroll Word Exporter
+     (4,487), Mosaic (4,263), AURA (4,026), PlantUML for Confluence (3,981), Advanced Tables for Confluence (3,644),
+     MultiExcerpt (3,560) and Questions for Confluence (3,536). The first six export, format, draw or reuse a page's own
+     content, which the Confluence server already reads. Questions keeps its own data: questions, answers and comments
+     as Confluence content of its own types, and votes, accepted answers and bounties in its own tables, which agents
+     are asked to search and summarise. Its REST API takes the signed-in user, so a personal access token works.
+     The next on Confluence are Refined Macro Toolkit (3,293), Scroll Sites (3,091), LaTeX Math (3,079) and Table
+     Library (2,979), which format, render or publish pages; Scroll Sites publishes spaces as sites from settings of its
+     own, which haven't been checked. For Jira the next are the DevSamurai app (2,849), Easy Reports (2,779) and
+     Backbone Work Sync (2,743).
+     - [x] Read: list and search questions, read one with its answers and comments, a question's or a person's answers,
+       topics with their statistics and watchers, and the experts over a period or in a topic
+     - [ ] Write: ask, answer, comment, vote, accept an answer and watch (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
