@@ -100,7 +100,7 @@ default is `compact`.
 ## Supported apps
 
 No Bitbucket apps (Marketplace plugins) are supported yet. The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner,
-BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io, and the Confluence server, `mcp-confluence-dc`, for draw.io, Gliffy, Comala Document Management and ScriptRunner for Confluence; [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists them with the versions they were built from.
+BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io, and the Confluence server, `mcp-confluence-dc`, for draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence and Questions for Confluence; [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists them with the versions they were built from.
 
 ## Settings
 

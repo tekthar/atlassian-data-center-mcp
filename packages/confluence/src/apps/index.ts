@@ -18,6 +18,9 @@ import { registerDrawioReadTools } from './drawio/read-tools.js';
 import { GLIFFY_CATALOG } from './gliffy/catalog.js';
 import { startGliffyRequest } from './gliffy/client.js';
 import { registerGliffyReadTools } from './gliffy/read-tools.js';
+import { QUESTIONS_CATALOG } from './questions/catalog.js';
+import { probeQuestions } from './questions/client.js';
+import { registerQuestionsReadTools } from './questions/read-tools.js';
 import { SCRIPTRUNNER_CATALOG } from './scriptrunner/catalog.js';
 import { probeScriptRunner } from './scriptrunner/client.js';
 import { registerScriptRunnerReadTools } from './scriptrunner/read-tools.js';
@@ -63,6 +66,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // GET /rest/scriptrunner-confluence/latest/cql-suggestions/functions, the names of its CQL functions, for any signed-in user.
     probe: probeScriptRunner,
     register: registerScriptRunnerReadTools,
+  },
+  {
+    id: 'questions',
+    name: 'Questions for Confluence',
+    pluginKeys: ['com.atlassian.confluence.plugins.confluence-questions'],
+    catalog: QUESTIONS_CATALOG,
+    // GET /rest/questions/1.0/info/version, the app's version, which needs only its licence and the "use Questions" permission.
+    probe: probeQuestions,
+    register: registerQuestionsReadTools,
   },
 ];
 

@@ -80,6 +80,13 @@ in the administrator session you approve, as for workflows. The rules of an acti
   10.22.0; the tools share their shaping and input checks with ScriptRunner for Jira's. See
   [Supported apps](docs/supported-apps.md#scriptrunner-for-confluence).
 
+* **confluence:** Questions for Confluence, read-only for now, in the `questions_qa` toolset that the tool search
+  offers when Questions is installed: `questions_listQuestions` and `questions_searchQuestions` find questions,
+  `questions_getQuestion` reads one with every answer and comment, `questions_getAnswers` pages through a question's
+  answers or one person's, `questions_getTopics` and `questions_getTopic` read topics with their counts and watchers,
+  and `questions_getExperts` ranks who answers most. People's email addresses and phone numbers are left out. Built
+  from Questions for Confluence 9.0.0; see [Supported apps](docs/supported-apps.md#questions-for-confluence).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

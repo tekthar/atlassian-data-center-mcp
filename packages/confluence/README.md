@@ -4,9 +4,9 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
-the draw.io and Gliffy diagram apps, Comala Document Management and ScriptRunner for Confluence when they're installed,
-so an agent can read and explain your diagrams, where each page stands in its approval workflow, and the scripts that
-automate your Confluence. Confluence's own permissions decide what you can do: the server can hide tools, never unlock
+the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence and Questions for
+Confluence when they're installed, so an agent can read and explain your diagrams, where each page stands in its
+approval workflow, the scripts that automate your Confluence, and the questions your teams asked and answered. Confluence's own permissions decide what you can do: the server can hide tools, never unlock
 them.
 
 ```bash
@@ -166,6 +166,7 @@ used.
 | Gliffy, diagrams | 13 | Beta, read-only |
 | Comala Document Management, page workflows, approvals and read confirmations | 10 | Beta, read-only |
 | ScriptRunner for Confluence, scripting and automation | 10 | Beta, read-only |
+| Questions for Confluence, questions and answers | 9 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -210,6 +211,22 @@ ScriptRunner decides who may use these: mostly Confluence administrators, or the
 allow; `scriptrunner_listBuiltInScripts` with `forSpaceAdmins` lists the built-in scripts space administrators may run.
 Running scripts and saving files aren't offered yet.
 
+**Questions for Confluence** tools, in the `questions_qa` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `questions_listQuestions` | Lists recent, popular or unanswered questions, yours, those in topics you watch, or those someone answered, in a space or topic, with who asked, the answer count and whether one was accepted. |
+| `questions_searchQuestions` | Finds questions whose text or answers match some words, optionally in one space. |
+| `questions_getQuestion` | Reads a question in full: its text, topics, votes and comments, and every answer with its votes, comments and whether it was accepted. |
+| `questions_getAnswers` | Pages through a question's answers, or lists the answers one person wrote with the question each answers. |
+| `questions_getTopics` | Lists the topics questions are filed under, with how many each has and the latest one, or finds a topic by its name. |
+| `questions_getTopic` | Reads a topic's description, question and answer counts, and who watches it. |
+| `questions_getExperts` | Ranks the people with the most reputation over all time, recent weeks or one topic, with the leader's answer counts and the topics they answer most. |
+
+Questions decides who may use these: users with its "use Questions" permission, who can see the question's space.
+People's email addresses and phone numbers are left out. Asking, answering, voting and accepting answers aren't
+offered yet.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -241,7 +258,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions` offers those without checking; `off` offers none. |
 
 **Files**
 
