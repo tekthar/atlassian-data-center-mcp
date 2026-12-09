@@ -4,9 +4,10 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
-the draw.io and Gliffy diagram apps and of Comala Document Management when they're installed, so an agent can read and
-explain your diagrams and where each page stands in its approval workflow. Confluence's own permissions decide what you
-can do: the server can hide tools, never unlock them.
+the draw.io and Gliffy diagram apps, Comala Document Management and ScriptRunner for Confluence when they're installed,
+so an agent can read and explain your diagrams, where each page stands in its approval workflow, and the scripts that
+automate your Confluence. Confluence's own permissions decide what you can do: the server can hide tools, never unlock
+them.
 
 ```bash
 npx -y mcp-confluence-dc setup                          # saves your Confluence address and token
@@ -164,6 +165,7 @@ used.
 | draw.io, diagrams | 16 | Beta, read-only |
 | Gliffy, diagrams | 13 | Beta, read-only |
 | Comala Document Management, page workflows, approvals and read confirmations | 10 | Beta, read-only |
+| ScriptRunner for Confluence, scripting and automation | 10 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -196,6 +198,18 @@ Creating and editing diagrams isn't offered yet: draw.io saves need a preview im
 
 Approving, rejecting, changing state and confirming a read aren't offered yet.
 
+**ScriptRunner for Confluence** tools:
+
+| Toolset | Tools |
+|---|---|
+| `scriptrunner_script_editor`: the script roots and their files | `scriptrunner_listScriptFiles`, `scriptrunner_getScriptFile` |
+| `scriptrunner_builtin_scripts`: what each built-in script does and the parameters it asks for, including those space administrators may run | `scriptrunner_listBuiltInScripts`, `scriptrunner_getBuiltInScriptParams` |
+| `scriptrunner_features`: event listeners, scheduled jobs, REST endpoints, UI fragments, script macros and CQL functions | `scriptrunner_getListeners`, `scriptrunner_getScheduledJobs`, `scriptrunner_getRestEndpoints`, `scriptrunner_getFragments`, `scriptrunner_getScriptMacros`, `scriptrunner_getCqlFunctions` |
+
+ScriptRunner decides who may use these: mostly Confluence administrators, or the users its own script edit settings
+allow; `scriptrunner_listBuiltInScripts` with `forSpaceAdmins` lists the built-in scripts space administrators may run.
+Running scripts and saving files aren't offered yet.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -227,7 +241,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner` offers those without checking; `off` offers none. |
 
 **Files**
 

@@ -18,6 +18,9 @@ import { registerDrawioReadTools } from './drawio/read-tools.js';
 import { GLIFFY_CATALOG } from './gliffy/catalog.js';
 import { startGliffyRequest } from './gliffy/client.js';
 import { registerGliffyReadTools } from './gliffy/read-tools.js';
+import { SCRIPTRUNNER_CATALOG } from './scriptrunner/catalog.js';
+import { probeScriptRunner } from './scriptrunner/client.js';
+import { registerScriptRunnerReadTools } from './scriptrunner/read-tools.js';
 
 /** Confluence apps (Marketplace plugins) whose REST APIs this server can use; see detectApps in common. */
 
@@ -51,6 +54,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     catalog: COMALA_CATALOG,
     probe: probeComala,
     register: registerComalaReadTools,
+  },
+  {
+    id: 'scriptrunner',
+    name: 'ScriptRunner for Confluence',
+    pluginKeys: ['com.onresolve.confluence.groovy.groovyrunner'],
+    catalog: SCRIPTRUNNER_CATALOG,
+    // GET /rest/scriptrunner-confluence/latest/cql-suggestions/functions, the names of its CQL functions, for any signed-in user.
+    probe: probeScriptRunner,
+    register: registerScriptRunnerReadTools,
   },
 ];
 

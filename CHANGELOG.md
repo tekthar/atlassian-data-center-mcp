@@ -65,6 +65,21 @@ in the administrator session you approve, as for workflows. The rules of an acti
   Reading a page's read confirmations sets them up when its workflow asks for them and they weren't set up yet, as
   opening the page does. See [Supported apps](docs/supported-apps.md#comala-document-management).
 
+* **confluence:** ScriptRunner for Confluence, read-only for now, in three toolsets that the tool search offers when
+  ScriptRunner is installed:
+  * `scriptrunner_script_editor`: `scriptrunner_listScriptFiles` lists the script roots and their files, and
+    `scriptrunner_getScriptFile` reads one;
+  * `scriptrunner_builtin_scripts`: `scriptrunner_listBuiltInScripts` lists the built-in scripts, or with
+    `forSpaceAdmins` those space administrators may run, and `scriptrunner_getBuiltInScriptParams` gives the
+    parameters one asks for;
+  * `scriptrunner_features`: `scriptrunner_getListeners`, `scriptrunner_getScheduledJobs`,
+    `scriptrunner_getRestEndpoints`, `scriptrunner_getFragments`, `scriptrunner_getScriptMacros` and
+    `scriptrunner_getCqlFunctions` read what is configured, with its scripts.
+
+  ScriptRunner decides who may use them, mostly Confluence administrators. Built from ScriptRunner for Confluence
+  10.22.0; the tools share their shaping and input checks with ScriptRunner for Jira's. See
+  [Supported apps](docs/supported-apps.md#scriptrunner-for-confluence).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

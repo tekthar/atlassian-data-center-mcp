@@ -43,6 +43,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Easy Agile TeamRhythm](#easy-agile-teamrhythm), retrospectives and story maps | Jira | 16 | Beta, read-only |
 | [The Scheduler](#the-scheduler), recurring scheduled issues | Jira | 6 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
+| [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -3046,6 +3047,71 @@ Detection is tested with draw.io, Gliffy and Comala installed, with only some of
 e-signatures, and approving, rejecting, assigning, changing state, setting parameters and confirming a read, which
 write.
 
+## ScriptRunner for Confluence
+
+ScriptRunner for Confluence, by Adaptavist, Marketplace key `com.onresolve.confluence.groovy.groovyrunner`.
+Administrators automate Confluence with it: Groovy scripts in its script editor, built-in scripts for bulk work such as
+copying a space or deleting old attachment versions, event listeners, scheduled jobs, custom REST endpoints, UI
+fragments, script macros and CQL functions. Added on 2026-12-09; see the [roadmap](#roadmap) for why. The tools share
+their shaping and their input checks with [ScriptRunner for Jira](#scriptrunner)'s, since the two apps are built on
+the same core.
+
+| | |
+|---|---|
+| Built from | ScriptRunner for Confluence **10.22.0** for Data Center (Marketplace build 400300108910, released 2026-12-03) |
+| Confluence | 10.0.2 to 10.2.23, as this build's Marketplace listing gives |
+| REST API used | `/rest/scriptrunner/latest`, the core shared with ScriptRunner for Jira, and `/rest/scriptrunner-confluence/latest`, Confluence's own features. These are the routes ScriptRunner's own admin pages call; Adaptavist documents only the custom endpoints under `/rest/scriptrunner/latest/custom/` |
+| Tools | 10, all read-only, in the toolsets `scriptrunner_script_editor`, `scriptrunner_builtin_scripts` and `scriptrunner_features` |
+| Detection | `GET /rest/scriptrunner-confluence/latest/cql-suggestions/functions` at startup, the list of ScriptRunner's CQL function names that the search box suggests to any signed-in user, which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`scriptrunner` for this one) |
+| Status | Beta, read-only: not yet run against a live ScriptRunner for Confluence instance |
+
+**How the tools were built.** The plugin declares a "Common" REST module at `scriptrunner`, with the packages
+`runner.rest.common`, `user.properties.rest` and `features.rest`, and a Confluence module at
+`scriptrunner-confluence`, with `runner.rest.confluence` and its subpackages. `javap` on the Jakarta resources in those
+packages gave the routes, their parameters and the resource filters ScriptRunner puts on each. The only servlet filters
+in front of `/rest/scriptrunner*` check ScriptRunner's licence and record timings, so a personal access token works.
+The tools use:
+
+| Tool | Request |
+|---|---|
+| `scriptrunner_listScriptFiles` | `GET /rest/scriptrunner/latest/idea/scriptroots` with `showDirectories` and `groovyFilesOnly` |
+| `scriptrunner_getScriptFile` | `GET /rest/scriptrunner/latest/idea/file` with `rootPath` and `filePath`; the file comes base64-encoded and the tool decodes it |
+| `scriptrunner_listBuiltInScripts` | `GET /rest/scriptrunner/latest/canned/available`, or with `forSpaceAdmins` `GET /rest/scriptrunner-confluence/latest/space_administrator/canned/available` |
+| `scriptrunner_getBuiltInScriptParams` | `POST /rest/scriptrunner/latest/canned/{className}/params` with the values chosen so far; ScriptRunner builds the form and runs nothing |
+| `scriptrunner_getListeners` | `GET /rest/scriptrunner-confluence/latest/listeners`, or `.../listeners/{id}` |
+| `scriptrunner_getScheduledJobs` | `GET /rest/scriptrunner/latest/scheduled-jobs`, or `.../scheduled-jobs/{id}` |
+| `scriptrunner_getRestEndpoints` | `GET /rest/scriptrunner/latest/custom/customadmin`, or `.../customadmin/{id}` |
+| `scriptrunner_getFragments` | `GET /rest/scriptrunner/latest/fragments`, or `.../fragments/{id}` |
+| `scriptrunner_getScriptMacros` | `GET /rest/scriptrunner-confluence/latest/macros`, the configured script macros and ScriptRunner's built-in ones |
+| `scriptrunner_getCqlFunctions` | `GET /rest/scriptrunner-confluence/latest/cql-functions` |
+
+Links, expand hints and icons are left out of the answers. An id ScriptRunner doesn't know comes back empty, and the
+tool says so and how to list the ids. A built-in script's class name and a script root must look like a Java class
+name and a path before anything is sent.
+
+**Who may use them.** ScriptRunner filters these routes itself: to Confluence administrators, or to the users its own
+script edit settings allow. The space administrators' list of built-in scripts needs space administrator permission. A
+user ScriptRunner doesn't allow gets a 403, and the tool says who ScriptRunner lets in. As with ScriptRunner for Jira,
+the read tools aren't hidden from anyone, since ScriptRunner's own settings decide.
+
+**How they were checked.** Unit tests cover:
+- the script roots request and its shaping, with directories marked, and a file decoded;
+- the built-in scripts with a search, the space administrators' list, and the parameters request with its values;
+- a class name that isn't one, refused before anything is sent;
+- listeners, script macros and CQL functions on the Confluence API, and scheduled jobs, REST endpoints and fragments
+  on the core, with links left out;
+- an id ScriptRunner doesn't know;
+- the messages for a 404 and a 403.
+
+Detection is tested with draw.io, Gliffy, Comala and ScriptRunner installed, with only some of them, and with
+`CONFLUENCE_APPS`. ScriptRunner for Jira's tests run on the shared code too.
+
+**Not covered yet:** running a script in the console, running, previewing or validating a built-in script, saving
+script files, adding or deleting script macros and CQL functions, ScriptRunner's resources (database and other
+connections, whose settings can hold passwords), the exception history, and the space administrators' run of a
+built-in script. Running or saving anything will be destructive and off until its own setting turns it on, as in
+ScriptRunner for Jira.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -3452,6 +3518,21 @@ Apps are added in this order, each step in its own release-ready change.
        tasks and parameters, its activity and its read confirmations; and a space's workflows
      - [ ] Read: a space's read confirmation report
      - [ ] Write: approve, reject, assign approvers, change state and confirm a read (opt-in)
+   - **ScriptRunner for Confluence** (`com.onresolve.confluence.groovy.groovyrunner`), by Adaptavist, chosen on
+     2026-12-09. After Comala, the most installed Data Center apps for Confluence were PlantUML Diagrams for Confluence
+     (5,122), Numbered Headings (5,078) and ScriptRunner for Confluence (4,799). The first two render and number a
+     page's own content, which the Confluence server already reads. ScriptRunner keeps its own scripts, listeners,
+     scheduled jobs, REST endpoints, fragments, script macros and CQL functions, which agents are asked to explain and
+     debug, and its core is the one ScriptRunner for Jira's tools already read, so the two share their code. Its REST
+     API takes the signed-in user, so a personal access token works. The next on Confluence is Questions for Confluence
+     (3,531), which keeps its own questions and answers; Scroll Word Exporter, Mosaic, AURA, PlantUML for Confluence
+     and Refined Macro Toolkit export or format pages. For Jira the next are the DevSamurai app (2,849), Easy Reports
+     (2,779) and Backbone Work Sync (2,743).
+     - [x] Read: the script editor's roots and files, built-in scripts with their parameters, including those for space
+       administrators, event listeners, scheduled jobs, REST endpoints, fragments, script macros and CQL functions
+     - [ ] Read: the exception history, and ScriptRunner's resources without their passwords
+     - [ ] Write: run console scripts and built-in scripts, and save script files, under ScriptRunner for Jira's rule
+       (destructive, its own setting, never offered by the tool search or `confluence_runCode`) (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
