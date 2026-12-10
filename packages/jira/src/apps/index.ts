@@ -16,6 +16,9 @@ import { ASSETS_CATALOG } from './assets/catalog.js';
 import { startAssetsRequest } from './assets/client.js';
 import { registerAssetsReadTools } from './assets/read-tools.js';
 import { registerAssetsWriteTools } from './assets/write-tools.js';
+import { BACKBONE_CATALOG } from './backbone/catalog.js';
+import { probeBackbone } from './backbone/client.js';
+import { registerBackboneReadTools } from './backbone/read-tools.js';
 import { BIGGANTT_CATALOG } from './biggantt/catalog.js';
 import { startBigGanttAuth } from './biggantt/client.js';
 import { registerBigGanttReadTools } from './biggantt/read-tools.js';
@@ -487,6 +490,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/tbps/1.0/site/dateformat, Jira's date picker format, which changes nothing.
     probe: probeResourcePlanning,
     register: registerResourcePlanningReadTools,
+  },
+  {
+    id: 'backbone',
+    name: 'Backbone Work Sync',
+    catalog: BACKBONE_CATALOG,
+    pluginKeys: ['com.k15t.backbone.backbone-issue-sync'],
+    // GET /plugins/servlet/backbone-issue-sync/api/1/backboneInfo, Backbone's name and version, which changes nothing.
+    probe: probeBackbone,
+    register: registerBackboneReadTools,
   },
 ];
 

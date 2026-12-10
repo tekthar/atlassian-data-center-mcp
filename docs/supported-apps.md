@@ -43,6 +43,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Easy Agile TeamRhythm](#easy-agile-teamrhythm), retrospectives and story maps | Jira | 16 | Beta, read-only |
 | [The Scheduler](#the-scheduler), recurring scheduled issues | Jira | 6 | Beta, read-only |
 | [DevSamurai Resource Planning](#devsamurai-resource-planning), resource planning and Gantt charts | Jira | 10 | Beta, read-only |
+| [Backbone Work Sync](#backbone-work-sync), issue sync between Jira projects | Jira | 5 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -2949,6 +2950,83 @@ Detection is tested with every Jira app installed, with only some of them, and w
 views, the app's work logs and its project and board settings; and planning, changing or removing tasks, time off,
 teams, calendars and capacity profiles, which write.
 
+## Backbone Work Sync
+
+Backbone Work Sync for Jira (Two Way Issue Sync), formerly Backbone Issue Sync, by K15t, Marketplace key
+`com.k15t.backbone.backbone-issue-sync`. A synchronization pairs two Jira projects, on one Jira or on two, and keeps
+their issues in step: a JQL chooses the issues each side sends, mappings say how issue types, fields and workflows
+carry over, and each synced issue is paired with its twin on the other side. Backbone keeps the synchronizations and
+the pairs in its own tables, with each side's status and error count. Added on 2026-12-10; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **5.23.3** for Data Center (Marketplace build 201816091, released 2026-10-26), for Jira 9.13.0 to 11.3.15. The 5.24.1 build for Jira 8.13 to 9.12 was not checked |
+| REST API used | `/plugins/servlet/backbone-issue-sync/api/1`, a plugin servlet outside `/rest`. K15t documents it in its [REST API pages](https://help.k15t.com/backbone-work-sync/latest/server/rest-api) without promising to keep it stable |
+| Tools | 5, all read-only, in the toolset `backbone_sync` |
+| Detection | `GET /plugins/servlet/backbone-issue-sync/api/1/backboneInfo` at startup, which answers any signed-in user with Backbone's name and version and changes nothing. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `javap` on the Jakarta resources in the plugin's `backbone-commons` library and its
+`com.k15t.backbone.rest` package gave the routes, and on their beans the fields; K15t's REST API pages confirmed the
+base path, the routes the tools use and the sync information's fields. `atlassian-plugin.xml` declares the API as a
+Jersey servlet at `/backbone-issue-sync/api/1/*`; the plugin's servlet filters only redirect the old
+`/rest/k15t-b4j/1.0` path there and mark the requests its own pages make. Each resource takes the signed-in Jira user
+and answers 401 without one, and Jira signs a personal access token in before a request reaches a plugin's servlet, so
+a token works. A synchronization, its conflicts and its issue pairs answer a Jira administrator, or someone who
+administers the project on either side and belongs to a group Backbone's settings allow; anyone else gets 403.
+Listing every synchronization needs a Jira administrator, so project administrators name their project. The routes
+the tools call change nothing; `GET .../syncInfo`, which writes a file to download, isn't used. The tools use, under
+the base path above:
+
+| Tool | Request |
+|---|---|
+| `backbone_getSynchronizations` | `GET .../integrations`, with `projectKey` for one project |
+| `backbone_getSynchronization` | `GET .../integrations/{integrationKey}`, which carries the status |
+| `backbone_getConflicts` | `GET .../integrations/{integrationKey}/conflicts` |
+| `backbone_getIssueSync` | `GET /rest/api/2/issue/{issueKey}`, then `GET .../integrations` with the issue's `projectKey` and, for each side in that project, `GET .../connectors/{connectorKey}/syncInformation` with `localIssueKey` |
+| `backbone_getSyncedIssues` | `GET .../integrations/{integrationKey}`, `GET .../connectors/connectorOfInstance/{integrationKey}` unless a project names the side, `GET .../connectors/{connectorKey}/syncInformation` with `remoteIssueKey`, then `POST /rest/api/2/search` with `key in (...)` for the page's issues |
+
+The answers:
+- **A synchronization** (`JaxbIntegration`) has its key, such as `INT-16`, its name (`summary`), description,
+  whether it runs across two Jiras (`distributed`), who created and last changed it and when, and its two connectors.
+  A connector (`JaxbConnector`) has its key, project key and last sync, the connection (the Jira's base URL, the sync
+  user, a proxy and the message queues) and notification settings. Backbone leaves the connection's password out; the
+  tools keep the base URL and leave out the rest of the connection and the notifications, which name the people to
+  tell. One synchronization also has each side's settings (`JaxbConnectorCoreConfig`): the JQL choosing the issues it
+  sends, how often it sends and receives, its issue type mappings, and its field mappings with their direction (`OUT`,
+  `IN`, `OUTIN` or `IGNORE`). Workflow mappings, field defaults and advanced settings are left out.
+- **The status** (`IntegrationStatus`) has the state (`RUNNING`, `STOPPED`, `RESTART_REQUIRED`, `HANDSHAKE`,
+  `WAITING_FOR_SECONDARY` and others) and, for each side (`ConnectorInstanceStatus`), whether it is online, its
+  incoming and outgoing route status and processing, with their details, its count of issue and message errors, and
+  any license error.
+- **A conflict** (`MessageCollection.PathMessage`) has its level, its path in the configuration and its message. The
+  route checks the configuration against both Jiras each time it is called.
+- **A pair** (`SyncInfo`) names the connector, the local and remote issue keys, when they were first synced, and the
+  last outgoing and incoming change as epoch milliseconds, which the tools turn into ISO times, and whether incoming
+  changes are ignored. The route gives every pair of a connector at once, so the tool pages through them itself. The
+  ids that map comments, attachments and worklogs between the two issues are left out. A project administrator may
+  still not see every issue of the project under its issue security, so the tools ask Jira first:
+  `backbone_getIssueSync` reads the issue, and `backbone_getSyncedIssues` searches for the page's issues and leaves
+  out, counting them as `hidden`, those Jira doesn't find.
+
+**How they were checked.** Unit tests cover:
+- the probe, on the site rather than under `/rest`;
+- a project's synchronizations, without the connection's user, proxy and queues or the notifications;
+- a synchronization with its status and each side's settings;
+- its configuration conflicts;
+- an issue's twin, read once Jira shows the issue, and no request to Backbone for an issue Jira doesn't show;
+- a page of this Jira's side's pairs, leaving out those Jira doesn't find, and a named project's side with a remote
+  issue key;
+- the messages for a project the synchronization doesn't sync, a 404 and a 403.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the errors behind each side's error count, which Backbone lists through its troubleshooting
+scan, a task started with a POST; workflow mappings, field defaults and advanced settings; drafts and their review;
+Backbone's health and global settings; and creating, changing, starting, stopping, resyncing and deleting
+synchronizations, which write.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -3709,6 +3787,21 @@ Apps are added in this order, each step in its own release-ready change.
        notes, time off, holiday calendars and capacity profiles
      - [ ] Read: programs, baselines and generic resources
      - [ ] Write: plan, move and remove work, and record time off (opt-in)
+   - **Backbone Work Sync** (`com.k15t.backbone.backbone-issue-sync`), by K15t, chosen on 2026-12-10. After
+     DevSamurai Resource Planning, the next on Jira's list were Easy Reports (2,780), Integrity Check for Jira (2,764)
+     and Backbone Work Sync (2,745). Easy Reports, now listed as `io.bloompeak.jira-reports-pro`, is the chart app
+     passed over on 2026-11-24: its own tables hold chart and report definitions over Jira data the Jira server
+     already reads. Integrity Check moved above Backbone since the last choice and wasn't checked this time. Backbone
+     keeps its own data: synchronizations between Jira projects with their settings, each side's status and error
+     count, and, for every synced issue, its twin on the other side, which agents are asked about when a change didn't
+     arrive or they need an issue's twin. Its REST API, which K15t documents, takes the signed-in Jira user, so a
+     personal access token works. It sits on a plugin servlet outside `/rest`, which app requests can now reach. The
+     next on Jira are Integrity Check for Jira (2,764) and Qase for Jira Test Management (2,731); on Confluence, Open
+     API (Swagger) Integration (2,814) and Google Drive & Docs for Confluence (2,718), not yet checked.
+     - [x] Read: synchronizations with their status, settings and configuration conflicts, an issue's twin, and a
+       synchronization's issue pairs
+     - [ ] Read: the sync errors behind the error counts, workflow mappings, and drafts
+     - [ ] Write: start, stop and resync a synchronization (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
