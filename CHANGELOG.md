@@ -97,6 +97,16 @@ in the administrator session you approve, as for workflows. The rules of an acti
   hours a day people and teams can work. Planned work is read only in projects you may browse. Built from version
   10.3.3-j11. See [Supported apps](docs/supported-apps.md#devsamurai-resource-planning).
 
+* **jira:** Backbone Work Sync, K15t's two-way issue sync between Jira projects, read-only for now, in the
+  `backbone_sync` toolset that the tool search offers when Backbone is installed: `backbone_getSynchronizations`
+  lists synchronizations with each side's project and Jira; `backbone_getSynchronization` reads one with its state,
+  each side's routes and error count, the JQL choosing the issues it sends, and its issue type and field mappings;
+  `backbone_getConflicts` lists what is wrong with its configuration; `backbone_getIssueSync` finds the issue an issue
+  is synced with; and `backbone_getSyncedIssues` pages through a synchronization's issue pairs. Issues you may not
+  browse are left out, and so are the connection's sync user, proxy and queues and the people notified. Backbone
+  serves its API from a plugin servlet, so app requests can now go outside `/rest`. Built from version 5.23.3. See
+  [Supported apps](docs/supported-apps.md#backbone-work-sync).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

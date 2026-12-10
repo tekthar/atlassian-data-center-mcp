@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 265 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests), automation
+**Works with your Marketplace apps:** 270 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests), automation
 (ScriptRunner, JMWE, Jira Workflow Toolbox), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning), code
-(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates), configuration management (Configuration Manager), issue sync (Exalate), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -450,6 +450,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Easy Agile TeamRhythm, retrospectives and story maps | 16 | Beta, read-only |
 | The Scheduler, recurring scheduled issues | 6 | Beta, read-only |
 | DevSamurai Resource Planning, resource planning and Gantt charts | 10 | Beta, read-only |
+| Backbone Work Sync, issue sync between Jira projects | 5 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -865,6 +866,18 @@ Projects and issues go by key and people by Jira username. Planned work is read 
 issue's plan needs permission to browse the issue, and a task's notes permission to schedule, assign or edit its issue.
 Teams, time off, holiday calendars and capacity profiles are the app's own and any Jira user can read them, as in the
 app. The notes people add to their time off are left out. To see who is planned on what next week, start with `resourceplanning_getPlannedWork` and the people or projects.
+
+**Backbone Work Sync** tools, all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `backbone_sync`: synchronizations between Jira projects, their status, sync errors and configuration conflicts, and which issue each synced issue is paired with | `backbone_getSynchronizations`, `backbone_getSynchronization`, `backbone_getConflicts`, `backbone_getIssueSync`, `backbone_getSyncedIssues` |
+
+Backbone answers Jira administrators, and administrators of a synchronized project when its settings let their group
+use it; project administrators list synchronizations by naming their project. An issue's twin is read only for an
+issue you may browse, and a synchronization's issue pairs leave out those whose issue you may not browse. The
+connection's sync user, proxy and message queues, and the people its notifications go to, are left out. To find the
+issue on the other side, start with `backbone_getIssueSync`.
 
 ## Settings
 
