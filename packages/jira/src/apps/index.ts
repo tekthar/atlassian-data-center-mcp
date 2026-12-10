@@ -68,6 +68,9 @@ import { registerPlanningPokerReadTools } from './planningpoker/read-tools.js';
 import { REFINED_CATALOG } from './refined/catalog.js';
 import { startRefinedRequest } from './refined/client.js';
 import { registerRefinedReadTools } from './refined/read-tools.js';
+import { RESOURCE_PLANNING_CATALOG } from './resourceplanning/catalog.js';
+import { probeResourcePlanning } from './resourceplanning/client.js';
+import { registerResourcePlanningReadTools } from './resourceplanning/read-tools.js';
 import { RICH_FILTERS_CATALOG } from './richfilters/catalog.js';
 import { startRichFiltersRequest } from './richfilters/client.js';
 import { registerRichFiltersReadTools } from './richfilters/read-tools.js';
@@ -475,6 +478,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/thescheduler/1.0/users/user-timezone, the signed-in user's time zone, which changes nothing.
     probe: probeTheScheduler,
     register: registerTheSchedulerReadTools,
+  },
+  {
+    id: 'resourceplanning',
+    name: 'DevSamurai Resource Planning',
+    catalog: RESOURCE_PLANNING_CATALOG,
+    pluginKeys: ['com.devsamurai.plugin.jira.team-board'],
+    // GET /rest/tbps/1.0/site/dateformat, Jira's date picker format, which changes nothing.
+    probe: probeResourcePlanning,
+    register: registerResourcePlanningReadTools,
   },
 ];
 

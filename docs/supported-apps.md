@@ -42,6 +42,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [AIO Tests](#aio-tests), test cases, cycles and runs | Jira | 4 | Beta, read-only |
 | [Easy Agile TeamRhythm](#easy-agile-teamrhythm), retrospectives and story maps | Jira | 16 | Beta, read-only |
 | [The Scheduler](#the-scheduler), recurring scheduled issues | Jira | 6 | Beta, read-only |
+| [DevSamurai Resource Planning](#devsamurai-resource-planning), resource planning and Gantt charts | Jira | 10 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -2865,6 +2866,89 @@ Detection is tested with every Jira app installed, with only some of them, and w
 issue's calendar comes with it), The Scheduler's project and global settings, and creating, changing, running,
 cloning, pausing and deleting scheduled issues, which write.
 
+## DevSamurai Resource Planning
+
+Project Management, Resource Planning & Gantt Chart for Jira, by DevSamurai, Marketplace key
+`com.devsamurai.plugin.jira.team-board`. Teams plan who works on which issue, from which day to which and for how many
+hours, on a resource planner and Gantt chart, and record time off, holiday calendars and how many hours a day each
+person or team can work. The app keeps these plans in its own tables, with a history of every change to an issue's
+plan. Added on 2026-12-10; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **10.3.3-j11** for Data Center (Marketplace build 1005861, released 2026-10-14), for Jira 11.0.0 to 11.3.15. Builds for older Jira versions were not checked |
+| REST API used | `/rest/tbps/1.0`, the API the app's own pages call. DevSamurai doesn't publish it |
+| Tools | 7, all read-only, in the toolset `resourceplanning_planning` |
+| Detection | `GET /rest/tbps/1.0/site/dateformat` at startup, which answers Jira's date picker format and changes nothing. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `javap` on the Jakarta resources under `com.devsamurai.plugin.jira.teamboard` gave the
+routes, and on its `model` classes the beans' fields; DevSamurai doesn't document this API. The plugin declares no
+servlet filter: each resource takes the signed-in Jira user and answers 401 without one, so a personal access token
+works. An issue's tasks and plan history check that the reader may browse the issue's project, and a task's notes that
+they may schedule, assign or edit its issue, answering 403 otherwise; teams, time off, holiday calendars, capacity
+profiles and the task search answer any signed-in user. `javap -c` on the routes the tools call found these writes:
+the leave type, holiday calendar and capacity routes create the app's defaults the first time anyone reads them, and
+the time off route rewrites leave types that older versions saved by name to their keys. The app's own pages do the
+same when they open. The tools use:
+
+| Tool | Request |
+|---|---|
+| `resourceplanning_getTeams` | `GET /rest/tbps/1.0/teams` with `offset`, `limit`, `search` and `filter=my`; one team, `GET .../teams/{id}` |
+| `resourceplanning_getPlannedWork` | `GET /rest/api/2/project/{projectKey}` and `GET /rest/api/2/issue/{issueKey}` for the ids, then `POST /rest/tbps/1.0/tasks/search` with `projectIds`, `memberIds`, `issueIds`, `startDate`, `endDate` and `restrict` in the body; for people alone, `GET /rest/api/2/project` too |
+| `resourceplanning_getIssuePlan` | `GET /rest/api/2/issue/{issueKey}`, then `GET /rest/tbps/1.0/tasks/issues` with `issueKey` and `GET .../plan-history` with `issueId`, `limit` and `offset` |
+| `resourceplanning_getTaskNotes` | `GET /rest/tbps/1.0/tasks/{taskId}/notes` |
+| `resourceplanning_getTimeOff` | `GET /rest/tbps/1.0/timeoffs` with `startDate`, `endDate` and `accountId`, and `GET .../leaveTypes` |
+| `resourceplanning_getHolidayCalendars` | `GET /rest/tbps/1.0/calendars` |
+| `resourceplanning_getCapacityProfiles` | `GET /rest/tbps/1.0/capacities` |
+
+The answers:
+- **A team** (`TeamInfo`) has a UUID, its name, owner, members by username, capacity, and the ids of its holiday
+  calendar and capacity profile. Pages come as `{ values, total, limit, offset, hasMore }`.
+- **A planned task** (`Task`) names its issue and project by key and id, who it is planned for (`assignee`, a
+  username, with `resourceType` telling people from generic resources), its start and end days as YYYY-MM-DD, `hour`,
+  the hours planned, and any recurrence. The search answers `{ tasks }`, every match at once; empty lists don't
+  filter, and with both days it keeps tasks that overlap them, or with `restrict` those that lie within them. The
+  search doesn't check project permissions, so the tool looks projects and issues up in Jira first, which answers 404
+  for one the reader may not browse, and, for people alone, keeps the tasks in projects Jira lists for the reader. It
+  needs a project, a person or an issue, and gives up to 1000 tasks, soonest first. Colours and the planner's row
+  positions are left out.
+- **An issue's plan history** (`PlanHistory`) comes newest first as `{ total, limit, offset, values, hasMore }`, each
+  change with its action, who made it, when, and the task or day it changed.
+- **A task's notes** (`TaskNote`) have their text, author, and when they were written and edited.
+- **Time off** (`Timeoff`) comes as a list for each day and person, with the hours and a leave type key, which the
+  tool names from the leave types (`VacationType`). Without a username the route answers everyone's. The tool asks
+  for at most 366 days at a time and gives up to 1000 entries. It leaves out the notes people add to their time off,
+  which any Jira user could otherwise read and which may say why someone is away.
+- **A holiday calendar** (`HolidayCalendar`) has its holidays, each a day with a name, whether it repeats every year
+  and whether only the morning or afternoon is off, whether it is the default, and the people and teams it applies
+  to. The tool gives up to 200 holidays a calendar.
+- **A capacity profile** (`DailyCapacity`) has the hours for each day of the week, in the app's order, whether it is
+  the default, and the people and teams it applies to.
+
+Dates in the app's own records are strings as it wrote them. Days are YYYY-MM-DD; when a team or a plan change was made
+comes in the app's own format.
+
+**How they were checked.** Unit tests cover:
+- the probe;
+- teams, your own with a search, and one by its id;
+- a project's planned work in a range of days, looked up by its key, with a recurring task, and no colour or row
+  position in the answer;
+- a person's planned work kept to the projects Jira lists for you, and cut at `maxResults`;
+- planned work for an issue, looked up in Jira, and the messages for a query with no project, person or issue, and
+  with one day only;
+- an issue's tasks and its latest plan change;
+- a task's notes as text;
+- a person's time off by day with leave type names, and a range that is too long;
+- holiday calendars with half days, and capacity profiles, with the people and teams they apply to;
+- the messages for a 404 and a 403.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** programs, whose read routes save the program they answer; baselines, generic resources, Gantt
+views, the app's work logs and its project and board settings; and planning, changing or removing tasks, time off,
+teams, calendars and capacity profiles, which write.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -3609,6 +3693,22 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: list and search questions, read one with its answers and comments, a question's or a person's answers,
        topics with their statistics and watchers, and the experts over a period or in a topic
      - [ ] Write: ask, answer, comment, vote, accept an answer and watch (opt-in)
+   - **DevSamurai Resource Planning** (`com.devsamurai.plugin.jira.team-board`), Project Management, Resource Planning
+     & Gantt Chart for Jira, by DevSamurai, chosen on 2026-12-10. After Questions for Confluence, the most installed
+     Data Center apps not yet supported were Refined Macro Toolkit (3,302), Scroll Sites (3,093), LaTeX Math (3,075)
+     and Table Library (2,974) on Confluence, then this app (2,849) on Jira. Refined Macro Toolkit, LaTeX Math and
+     Table Library format or render a page's own content, which the Confluence server already reads. Scroll Sites
+     2.25.10 was checked: its own tables hold only site, theme and redirect settings, and the pages it publishes are
+     Confluence's own, so it was passed over. It isn't Ricksoft's WBS Gantt-Chart, supported already. It keeps its own
+     data: who is planned on which issue, on which days and for how many hours, each issue's planning history, teams,
+     time off, holiday calendars and capacity profiles, which agents are asked about when they look for who is free or
+     why work moved. Its REST API takes the signed-in Jira user, so a personal access token works. The next on Jira
+     are Easy Reports (2,779) and Backbone Work Sync (2,743); on Confluence, Open API (Swagger) Integration (2,814) and
+     Google Drive & Docs for Confluence (2,718), not yet checked.
+     - [x] Read: teams, the work planned for projects, people and issues, an issue's plan with its history, task
+       notes, time off, holiday calendars and capacity profiles
+     - [ ] Read: programs, baselines and generic resources
+     - [ ] Write: plan, move and remove work, and record time off (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
