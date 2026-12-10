@@ -87,6 +87,16 @@ in the administrator session you approve, as for workflows. The rules of an acti
   and `questions_getExperts` ranks who answers most. People's email addresses and phone numbers are left out. Built
   from Questions for Confluence 9.0.0; see [Supported apps](docs/supported-apps.md#questions-for-confluence).
 
+* **jira:** DevSamurai's Project Management, Resource Planning & Gantt Chart for Jira, read-only for now, in the
+  `resourceplanning_planning` toolset that the tool search offers when the app is installed:
+  `resourceplanning_getPlannedWork` reads who is planned on which issue, on which days and for how many hours, for
+  projects, people or issues; `resourceplanning_getIssuePlan` reads an issue's plan with its latest changes and who
+  made them; `resourceplanning_getTaskNotes` reads a planned task's notes; `resourceplanning_getTeams` lists teams with
+  their members; `resourceplanning_getTimeOff` reads time off by day with its leave type; and
+  `resourceplanning_getHolidayCalendars` and `resourceplanning_getCapacityProfiles` read holiday calendars and how many
+  hours a day people and teams can work. Planned work is read only in projects you may browse. Built from version
+  10.3.3-j11. See [Supported apps](docs/supported-apps.md#devsamurai-resource-planning).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

@@ -36,7 +36,7 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  287 of them for 38 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
+  294 of them for 39 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
   service portals, service levels, tables and checklists, dashboards, customer email, issue templates, configuration
   management, issue sync, estimation, retrospectives, recurring issues, document approval, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
@@ -80,7 +80,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 258 tools for 34 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 265 tools for 35 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows and ScriptRunner scripts when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -98,7 +98,7 @@ it, and every write or delete is marked as one.
 | **Test management** | Xray, Zephyr, Zephyr Essential, AIO Tests | Find tests, runs and executions with JQL, ZQL or filters, read steps and results, check which tests cover a story, record results, and create test cases, cycles and plans |
 | **Automation** | ScriptRunner (Jira and Confluence), JMWE, Jira Workflow Toolbox | Read script files, built-in scripts, listeners, jobs, REST endpoints, behaviours, workflow extensions and automation rules, and why they did or didn't run. Running or saving code is off unless you turn it on |
 | **Time tracking** | Tempo Timesheets, Timesheet Tracking | Search worklogs with totals, log and change time, submit and review timesheets, and read planned work and running timers |
-| **Planning** | Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts for Structure, WBS Gantt-Chart for Jira, BigTemplate, BigGantt | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals; read teams and their members' hours, people's absences, and what is in a plan; read a Gantt chart's schedule, critical path, slack and scheduling errors, and how it moved against a baseline; read a WBS Gantt-Chart's work breakdown with dates, baselines, progress, alerts and dependencies, and its working calendar; list the Word, Excel and MS Project templates BigPicture exports with; read BigGantt's boxes and the start and end dates of the issues they plan or that fall in a date range |
+| **Planning** | Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts for Structure, WBS Gantt-Chart for Jira, BigTemplate, BigGantt, DevSamurai Resource Planning | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals; read teams and their members' hours, people's absences, and what is in a plan; read a Gantt chart's schedule, critical path, slack and scheduling errors, and how it moved against a baseline; read a WBS Gantt-Chart's work breakdown with dates, baselines, progress, alerts and dependencies, and its working calendar; list the Word, Excel and MS Project templates BigPicture exports with; read BigGantt's boxes and the start and end dates of the issues they plan or that fall in a date range; read DevSamurai's teams, who is planned on which issue and for how many hours, an issue's planning history, time off, holiday calendars and capacity profiles |
 | **Code** | Git Integration for Jira | Read the commits, branches, pull requests, tags, builds and deployments linked to an issue, a commit's changed files, and the connected repositories and their branches |
 | **Notifications** | Inbox for Jira | Count and read your in-app notifications, mark them read, and set reminders on issues |
 | **IT assets** | Assets (Jira Service Management) | Search configuration items such as servers, laptops and services with AQL, read an object's attributes, what it references and what references it, its linked issues and history, and the schemas, types and attributes behind them |
@@ -156,6 +156,7 @@ Every app's version and status:
 | AIO Tests, test cases, cycles and runs | Jira | 4 | Beta, read-only |
 | Easy Agile TeamRhythm, retrospectives and story maps | Jira | 16 | Beta, read-only |
 | The Scheduler, recurring scheduled issues | Jira | 6 | Beta, read-only |
+| DevSamurai Resource Planning, resource planning and Gantt charts | Jira | 10 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 | Comala Document Management, page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | ScriptRunner for Confluence, scripting and automation | Confluence | 10 | Beta, read-only |
@@ -421,7 +422,7 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 
 ## Status and roadmap
 
-This is **0.50**: files you attach with your OK, workflow administration, and tools for 34 apps in the Jira server,
+This is **0.50**: files you attach with your OK, workflow administration, and tools for 35 apps in the Jira server,
 plus draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence and Questions for Confluence in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
 running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:

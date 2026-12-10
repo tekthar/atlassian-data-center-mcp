@@ -24,6 +24,7 @@ import { PLANNING_POKER_CATALOG } from '../apps/planningpoker/catalog.js';
 import { AIO_TESTS_CATALOG } from '../apps/aiotests/catalog.js';
 import { TEAMRHYTHM_CATALOG } from '../apps/teamrhythm/catalog.js';
 import { THE_SCHEDULER_CATALOG } from '../apps/thescheduler/catalog.js';
+import { RESOURCE_PLANNING_CATALOG } from '../apps/resourceplanning/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -282,6 +283,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['AIO Tests', AIO_TESTS_CATALOG, 'aiotests_testing', 'aiotests_getTestCases'],
     ['Easy Agile TeamRhythm', TEAMRHYTHM_CATALOG, 'teamrhythm_retros', 'teamrhythm_getRetros'],
     ['The Scheduler', THE_SCHEDULER_CATALOG, 'thescheduler_schedules', 'thescheduler_getScheduledIssues'],
+    ['DevSamurai Resource Planning', RESOURCE_PLANNING_CATALOG, 'resourceplanning_planning', 'resourceplanning_getPlannedWork'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

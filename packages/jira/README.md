@@ -4,11 +4,11 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 258 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests), automation
-(ScriptRunner, JMWE, Jira Workflow Toolbox), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt), code
+**Works with your Marketplace apps:** 265 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests), automation
+(ScriptRunner, JMWE, Jira Workflow Toolbox), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning), code
 (Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates), configuration management (Configuration Manager), issue sync (Exalate), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
@@ -449,6 +449,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | AIO Tests, test cases, cycles and runs | 4 | Beta, read-only |
 | Easy Agile TeamRhythm, retrospectives and story maps | 16 | Beta, read-only |
 | The Scheduler, recurring scheduled issues | 6 | Beta, read-only |
+| DevSamurai Resource Planning, resource planning and Gantt charts | 10 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -852,6 +853,18 @@ The tools take the Jira project by key and read only projects that have The Sche
 access to it and may browse the project. Every project's scheduled issues and run history at once need a Jira
 administrator. People come back as usernames with their display names. To find out why a recurring issue wasn't
 created, start with `thescheduler_getRunHistory` and `failedOnly`.
+
+**DevSamurai Resource Planning** tools (Project Management, Resource Planning & Gantt Chart for Jira), all read-only
+for now:
+
+| Toolset | Tools |
+|---|---|
+| `resourceplanning_planning`: teams, the work planned for people and issues day by day, an issue's planning history and task notes, time off, holiday calendars and capacity profiles | `resourceplanning_getTeams`, `resourceplanning_getPlannedWork`, `resourceplanning_getIssuePlan`, `resourceplanning_getTaskNotes`, `resourceplanning_getTimeOff`, `resourceplanning_getHolidayCalendars`, `resourceplanning_getCapacityProfiles` |
+
+Projects and issues go by key and people by Jira username. Planned work is read only in projects you may browse, an
+issue's plan needs permission to browse the issue, and a task's notes permission to schedule, assign or edit its issue.
+Teams, time off, holiday calendars and capacity profiles are the app's own and any Jira user can read them, as in the
+app. The notes people add to their time off are left out. To see who is planned on what next week, start with `resourceplanning_getPlannedWork` and the people or projects.
 
 ## Settings
 
