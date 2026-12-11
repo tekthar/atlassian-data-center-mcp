@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 270 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests), automation
+**Works with your Marketplace apps:** 274 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests), automation
 (ScriptRunner, JMWE, Jira Workflow Toolbox), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning), code
-(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -451,6 +451,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | The Scheduler, recurring scheduled issues | 6 | Beta, read-only |
 | DevSamurai Resource Planning, resource planning and Gantt charts | 10 | Beta, read-only |
 | Backbone Work Sync, issue sync between Jira projects | 5 | Beta, read-only |
+| Calendar for Jira, team calendars of issues and events | 4 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -879,6 +880,18 @@ issue you may browse, and a synchronization's issue pairs leave out those whose 
 connection's sync user, proxy and message queues, and the people its notifications go to, are left out. To find the
 issue on the other side, start with `backbone_getIssueSync`.
 
+**Calendar for Jira** tools (Doitbetter), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `calendarforjira_calendars`: the calendars you may see, and the issues, events, sprints and versions on them in a date range or for one issue | `calendarforjira_getCalendars`, `calendarforjira_getCalendar`, `calendarforjira_getEvents`, `calendarforjira_getIssueEvents` |
+
+Calendar for Jira needs the Calendar Users global permission, and a calendar answers only the people it is shared
+with and Jira administrators. Issues, sprints and versions come from Jira as you, so only those you may see appear; an
+issue linked to an event that you may not browse is counted as hidden. An imported event's attendees, the colours and
+each calendar's export link are left out. Events are read up to 366 days at a time. To see what's on next month, start
+with `calendarforjira_getCalendars`, then `calendarforjira_getEvents`.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -908,7 +921,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

@@ -29,6 +29,9 @@ import { registerBigPictureWriteTools } from './bigpicture/write-tools.js';
 import { BIGTEMPLATE_CATALOG } from './bigtemplate/catalog.js';
 import { startBigTemplateAuth } from './bigtemplate/client.js';
 import { registerBigTemplateReadTools } from './bigtemplate/read-tools.js';
+import { CALENDAR_FOR_JIRA_CATALOG } from './calendarforjira/catalog.js';
+import { probeCalendarForJira } from './calendarforjira/client.js';
+import { registerCalendarForJiraReadTools } from './calendarforjira/read-tools.js';
 import { CMJ_CATALOG } from './cmj/catalog.js';
 import { probeCmj } from './cmj/client.js';
 import { registerCmjReadTools } from './cmj/read-tools.js';
@@ -499,6 +502,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /plugins/servlet/backbone-issue-sync/api/1/backboneInfo, Backbone's name and version, which changes nothing.
     probe: probeBackbone,
     register: registerBackboneReadTools,
+  },
+  {
+    id: 'calendarforjira',
+    name: 'Calendar for Jira',
+    catalog: CALENDAR_FOR_JIRA_CATALOG,
+    pluginKeys: ['doitbetter.calendar'],
+    // GET /rest/doitbetter-calendar/1.0/timeZone/regions, the time zone regions it offers, which changes nothing.
+    probe: probeCalendarForJira,
+    register: registerCalendarForJiraReadTools,
   },
 ];
 
