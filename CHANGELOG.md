@@ -115,6 +115,16 @@ in the administrator session you approve, as for workflows. The rules of an acti
   calendars. Issues you may not browse are left out, and so are imported events' attendees and each calendar's
   export link. Built from version 4.8.5-jira11. See [Supported apps](docs/supported-apps.md#calendar-for-jira).
 
+* **jira:** OKR in Jira, Oboard's objectives and key results (formerly OKR Board for Jira), read-only for now, in the
+  `oboard_okrs` toolset that the tool search offers when the app is installed: `oboard_getWorkspaces` lists your OKR
+  workspaces; `oboard_getIntervals` lists a workspace's quarters and other intervals; `oboard_searchElements` finds
+  objectives and key results by interval, name, owner, group, level or label, with their progress, status, values
+  and owners; `oboard_getElement` reads one; and `oboard_getCheckins` and `oboard_getComments` read its check-ins and
+  comments. They need the app's OBoard access global permission, which each call checks with Jira first. Private
+  objectives you aren't shared on, and those linked to Jira issues you may not browse, are left out, and so are
+  people's email addresses. Built from version 10.0.13. See
+  [Supported apps](docs/supported-apps.md#okr-in-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
