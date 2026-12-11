@@ -27,6 +27,7 @@ import { THE_SCHEDULER_CATALOG } from '../apps/thescheduler/catalog.js';
 import { RESOURCE_PLANNING_CATALOG } from '../apps/resourceplanning/catalog.js';
 import { BACKBONE_CATALOG } from '../apps/backbone/catalog.js';
 import { CALENDAR_FOR_JIRA_CATALOG } from '../apps/calendarforjira/catalog.js';
+import { OBOARD_CATALOG } from '../apps/oboard/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -288,6 +289,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['DevSamurai Resource Planning', RESOURCE_PLANNING_CATALOG, 'resourceplanning_planning', 'resourceplanning_getPlannedWork'],
     ['Backbone Work Sync', BACKBONE_CATALOG, 'backbone_sync', 'backbone_getIssueSync'],
     ['Calendar for Jira', CALENDAR_FOR_JIRA_CATALOG, 'calendarforjira_calendars', 'calendarforjira_getEvents'],
+    ['OKR in Jira', OBOARD_CATALOG, 'oboard_okrs', 'oboard_searchElements'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

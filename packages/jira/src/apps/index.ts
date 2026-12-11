@@ -32,6 +32,9 @@ import { registerBigTemplateReadTools } from './bigtemplate/read-tools.js';
 import { CALENDAR_FOR_JIRA_CATALOG } from './calendarforjira/catalog.js';
 import { probeCalendarForJira } from './calendarforjira/client.js';
 import { registerCalendarForJiraReadTools } from './calendarforjira/read-tools.js';
+import { OBOARD_CATALOG } from './oboard/catalog.js';
+import { probeOboard } from './oboard/client.js';
+import { registerOboardReadTools } from './oboard/read-tools.js';
 import { CMJ_CATALOG } from './cmj/catalog.js';
 import { probeCmj } from './cmj/client.js';
 import { registerCmjReadTools } from './cmj/read-tools.js';
@@ -511,6 +514,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/doitbetter-calendar/1.0/timeZone/regions, the time zone regions it offers, which changes nothing.
     probe: probeCalendarForJira,
     register: registerCalendarForJiraReadTools,
+  },
+  {
+    id: 'oboard',
+    name: 'OKR in Jira',
+    catalog: OBOARD_CATALOG,
+    pluginKeys: ['okrplugin_prod'],
+    // GET /rest/oboard/1.0/getPluginInfo, the app's version, which changes nothing.
+    probe: probeOboard,
+    register: registerOboardReadTools,
   },
 ];
 

@@ -45,6 +45,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [DevSamurai Resource Planning](#devsamurai-resource-planning), resource planning and Gantt charts | Jira | 10 | Beta, read-only |
 | [Backbone Work Sync](#backbone-work-sync), issue sync between Jira projects | Jira | 5 | Beta, read-only |
 | [Calendar for Jira](#calendar-for-jira), team calendars of issues and events | Jira | 4 | Beta, read-only |
+| [OKR in Jira](#okr-in-jira), objectives, key results and check-ins | Jira | 6 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3102,6 +3103,89 @@ Detection is tested with every Jira app installed, with only some of them, and w
 issues waiting to be scheduled; the calendars on the Jira Service Management portal; and creating, changing, moving
 and deleting events and calendars, adding calendars to a list, and subscribing to reminders, which write.
 
+## OKR in Jira
+
+OKR in Jira, by Oboard, Marketplace key `okrplugin_prod`; its pages still call it OKR Board for Jira, its former name.
+A workspace holds objectives and key results, which the app calls elements, planned in intervals such as quarters and
+arranged by levels such as company and team objectives. Each has owners, stakeholders and watchers, groups, labels, a
+start, current and target value, progress and a status, and may be private to the people on it. Check-ins record how
+the value, progress and status changed, with comments, and Jira issues can be linked under a key result. The app keeps
+all of this in its own tables. Added on 2026-12-11; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **10.0.13** for Data Center (Marketplace build 801001630, released 2026-11-30), for Jira 11.0.0 to 11.3.15. Version 9.0.29, for Jira 9.4 to 10.7, was not checked |
+| REST API used | `/rest/oboard/1.0`, the API the app's own pages call. Oboard documents only its [public API](https://documenter.getpostman.com/view/28910536/2sA2xiVrnC), under `.../api/v1` to `.../api/v4`, which takes a token made in the app's settings, in an `API-Token` header, rather than a personal access token |
+| Tools | 6, all read-only, in the toolset `oboard_okrs` |
+| Detection | `GET /rest/oboard/1.0/getPluginInfo` at startup, which gives the app's version and changes nothing. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `javap` on the Jakarta resource `com.oboard.okrplugin.rest.RestApiResource` gave the
+routes, on the dispatcher behind it in the bundled `model` library the query parameters and request beans, and on the
+beans in the bundled `core` library the fields. Oboard's public API documentation lists the same kinds of data under
+other routes. `atlassian-plugin.xml` declares the REST module and no servlet filter. The resource takes the signed-in Jira
+user, refusing anyone else, and passes on their user key, so a personal access token works. The app's menu item and
+issue panel appear only to people with its own Jira global permission, OBoard access
+(`com.oboard.okrplugin.access-to-oboard-plugin`), which their condition checks with Jira's global permission manager.
+Each tool first asks Jira, as the caller, whether they have it, and asks the app nothing without it. The app then signs
+the user in to its own accounts, which for someone it hasn't seen before adds them to its public workspaces, as opening its
+pages does; every route the tools call runs this, and otherwise only reads. The probe skips it. Each element comes back
+with what the caller may do to it (`READ`, `UPDATE`, `REMOVE` and `COPY`), worked out from their workspace role, their
+role on the element and whether it is private, and the tools show only the elements marked `READ`. An element that
+stands for a Jira issue keeps the issue's key, and the tools show it only when Jira's search, run as the caller, finds
+that issue. Check-ins and comments are read by the element's id, so the tools read the element first and ask for them
+only when it may be shown. Each tool starts with `GET /rest/api/2/mypermissions`, then uses, under the base path
+above:
+
+| Tool | Request |
+|---|---|
+| `oboard_getWorkspaces` | `POST .../getAllUserWorkspaces` with `searchString` |
+| `oboard_getIntervals` | `POST .../getAllIntervals` with `workspaceId` |
+| `oboard_searchElements` | `GET /rest/api/2/user` for each owner named, then `GET .../elements` with `workspaceId`, `intervalIds`, `searchString`, `ownerIds`, `groupIds`, `levelIds`, `labelIds`, `expandAll`, `limit` and `offset`, then `POST /rest/api/2/search` for the Jira issues among the elements |
+| `oboard_getElement` | `GET .../elements/{elementId}` with `workspaceId`, then `POST /rest/api/2/search` when it stands for a Jira issue |
+| `oboard_getCheckins` | The element, as `oboard_getElement` reads it, then `POST .../checkin/search` with `elementIds`, `startAt`, `limit`, `includeElementData=false` and `includeCommentsData=true` |
+| `oboard_getComments` | The element, as `oboard_getElement` reads it, then `GET .../comments` with `objectiveId`, `limit` and `offset` |
+
+The answers:
+- **A workspace** (`Workspace`) has its id, key, name, description, colour and time zone, whether it is the default,
+  and whether the caller is in it and its admin. The tools leave out the colour and time zone.
+- **An interval** (`Interval`) has its id, name, start and end dates, whether it is open, and whether it is the
+  backlog.
+- **An element** (`OKRElement`) has its id, display id, name, description, workspace, level, interval, start and due
+  dates, progress (`grade`), status, start, current and target values with their unit, its people with their role
+  (owner, stakeholder or watcher), groups, labels, the Jira issue it stands for with its type and status, when it was
+  last updated, its progress last changed and it was last checked in on, whether it is private, its children when asked
+  for, and what the caller may do to it. The status is the confidence level set on it, or the one the app works out
+  when nobody has: `ON_TRACK`, `BEHIND`, `AT_RISK`, `NOT_STARTED`, `CLOSED` or `ABANDONED`, or the id of one an admin
+  added. The tools keep people's display names and user keys, leave out their email addresses and avatars, colours,
+  custom field values, which come as bare field ids, and the app's sorting and layout fields, and count the children
+  they hide.
+- **A check-in** (`GetCheckinResponse`) has its id, author, date, how the value, progress and status changed, its
+  comments, and what the caller may do to it. The tools keep the author's name and drop a check-in the app marks
+  without `READ`.
+- **A comment** (`GetCommentResponse`) has its id, author, text, dates, the check-in it belongs to, reactions and
+  replies. The tools keep the author's name, the text as plain text, the dates and the replies.
+
+**How they were checked.** Unit tests cover:
+- the probe, under `/rest`;
+- the OBoard access permission, asked of Jira once a call, with every tool refusing before asking the app anything
+  when the caller lacks it or Jira doesn't list it;
+- the workspace list and intervals, read with POSTs that only read;
+- an element search with its filters and owners named by username, showing only the elements the app marks `READ` and
+  whose Jira issue Jira finds, and counting the children it hides;
+- no Jira search when no element stands for an issue;
+- an element shown, and refused when the app doesn't mark it `READ` or Jira doesn't find its issue;
+- an element's check-ins, without those the app doesn't mark `READ`;
+- an element's comments with their replies, and no request for those of an element the caller may not see;
+- the messages for a 404 and a 401.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** an element's progress history and custom fields; dashboards, reports and charts; the homepage's
+view of a person's or group's OKRs; a workspace's people, groups and levels; check-in templates and notifications; the
+public API with its own token; and creating, changing, checking in on and deleting objectives and key results, which
+write.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -3897,6 +3981,16 @@ Apps are added in this order, each step in its own release-ready change.
      - [ ] Read: quick filters, colour conditions, event types, a calendar's change log, and the issues waiting to be
        scheduled
      - [ ] Write: create, change, move and delete events (opt-in)
+   - **OKR in Jira** (`okrplugin_prod`), by Oboard, chosen on 2026-12-11. After Calendar for Jira, the most installed
+     Data Center app not yet supported was this one (2,647) on Jira. It keeps its own data: workspaces, intervals,
+     objectives and key results with their owners, values, progress and status, and the check-ins and comments on
+     them, which agents are asked about when they report on goals or prepare a check-in. The REST API its pages call
+     takes the signed-in Jira user, so a personal access token works; the public API Oboard documents takes a token of
+     the app's own instead. The next on Jira are Agile Velocity Chart Gadget (2,622) and Elements Connect (2,576); on
+     Confluence, Scroll Content Manager (2,491) and HTML for Confluence (2,373), not yet checked.
+     - [x] Read: workspaces, intervals, objectives and key results, and their check-ins and comments
+     - [ ] Read: progress history, custom fields, dashboards and reports
+     - [ ] Write: check in on a key result, and create and change objectives (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
