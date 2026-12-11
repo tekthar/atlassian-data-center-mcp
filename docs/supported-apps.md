@@ -44,6 +44,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [The Scheduler](#the-scheduler), recurring scheduled issues | Jira | 6 | Beta, read-only |
 | [DevSamurai Resource Planning](#devsamurai-resource-planning), resource planning and Gantt charts | Jira | 10 | Beta, read-only |
 | [Backbone Work Sync](#backbone-work-sync), issue sync between Jira projects | Jira | 5 | Beta, read-only |
+| [Calendar for Jira](#calendar-for-jira), team calendars of issues and events | Jira | 4 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3027,6 +3028,80 @@ scan, a task started with a POST; workflow mappings, field defaults and advanced
 Backbone's health and global settings; and creating, changing, starting, stopping, resyncing and deleting
 synchronizations, which write.
 
+## Calendar for Jira
+
+Calendar for Jira, by Doitbetter, Marketplace key `doitbetter.calendar`. A calendar gathers Jira issues by their date
+fields, from a project, board, saved filter or JQL, with the team's own events added on the calendar, events from an
+external calendar it subscribes to by link, and sprints and versions. It is shared with people or groups, as a user
+who sees it or an admin who also manages its events. The app keeps the calendars, who they are shared with and the
+team's own events, with their participants, linked issues and recurrence, in its own tables. Added on 2026-12-11; see
+the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **4.8.5-jira11** for Data Center (Marketplace build 1006121, released 2026-09-03), for Jira 11.0.0 to 11.3.15. Builds for earlier Jira versions were not checked |
+| REST API used | `/rest/doitbetter-calendar/1.0`, the API the app's own pages call. Doitbetter doesn't publish it: its [documentation](https://docs.doitb.com/calendar-for-jira-dc/) covers the screens |
+| Tools | 4, all read-only, in the toolset `calendarforjira_calendars` |
+| Detection | `GET /rest/doitbetter-calendar/1.0/timeZone/regions` at startup, which lists the time zone regions the app offers and changes nothing. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `javap` on the Jakarta resources in `doitbetter.calendar.rest` gave the routes, on the
+beans in `doitbetter.calendar.dto` the fields, and on the services behind them the permission checks.
+`atlassian-plugin.xml` declares the REST module and no servlet filter, and every resource takes the signed-in Jira
+user, so a personal access token works. Each route first checks the app's Calendar Users global permission and
+answers 401 without it. A calendar answers the people it is shared with, as `USER` or `ADMIN`, and Jira
+administrators; anyone else gets 404, as for a calendar that doesn't exist. The issues on a calendar come from Jira's
+search as the caller, its sprints from Jira Software and its versions from Jira, both as the caller, and an issue
+linked to an event is read as the caller too: one they may not browse comes back with its id and a placeholder
+summary. The routes the tools call change nothing. `GET .../calendar/forUser`, the caller's own list, isn't used:
+when that list is empty it adds the calendars set as defaults for the caller's groups. Nor are a calendar's
+configuration, which answers only its admins, or `GET .../export/{calendarId}`, which gives the secret link of its
+calendar feed. The tools use, under the base path above:
+
+| Tool | Request |
+|---|---|
+| `calendarforjira_getCalendars` | `GET .../calendar/picker` with `query`, `page`, `onlyAdded` and `withPopularity` |
+| `calendarforjira_getCalendar` | `GET .../calendar/view/{calendarId}` |
+| `calendarforjira_getEvents` | `GET .../calendar/events/{calendarId}` with `start`, `end` and `filterJoinType=AND` |
+| `calendarforjira_getIssueEvents` | `GET /rest/api/2/issue/{issueKey}`, then `GET .../calendar/events/byIssue` with the issue's `issueId` |
+
+The answers:
+- **A calendar** (`CalendarDto`) has its id, name, colour and type (`BASIC`, `FILTER`, `JQL`, `PROJECT`, `BOARD`,
+  `RELEASE` or `EXTERNAL`), whether it shows versions, whether it has events of its own and who may manage them,
+  whether its source works, with the reason when it doesn't, and flags for exporting and Google sync. The picker
+  (`CalendarUsageDto`) adds how many people have it in their list, 50 calendars to a page with `total` and `hasNext`;
+  the view (`CalendarViewDto`) adds the caller's role, whether it is in their list and that count. The tools leave out
+  the colour and the export and sync flags.
+- **An event** (`BaseCalendarEventDto`) has its id, kind (`ISSUE`, `EVENT`, `IMPORTED`, `SPRINT` or `VERSION`),
+  calendar, title, start and end, in the caller's time zone and in UTC, and whether it lasts all day. An issue adds its
+  key and project; the team's own event its type, location, description, recurrence, participants as Jira users and
+  linked issues; an imported event its description, location, link and attendees with their email addresses; a sprint
+  its name, state, goal and dates; a version its name, description, project and whether it is released or archived.
+  The tools keep participants' display names, leave out attendees, the fields an issue event displays, colours and
+  editing flags, drop the linked issues the caller may not browse and count them as `hiddenIssues`, and sort by start,
+  giving up to 500. The range runs from the start of the first day to the end of the last in the caller's time zone,
+  up to 366 days.
+- **An issue's events** (`IssueGlanceDto`) are the upcoming and past ones, each with its calendar's name: the issue on
+  each calendar the caller may see, and the events linked to it. The issue is read in Jira first, so the app isn't
+  asked about one the caller may not browse.
+
+**How they were checked.** Unit tests cover:
+- the probe, under `/rest`;
+- the calendar list through the picker, never the caller's own list;
+- a calendar with the caller's role;
+- every kind of event, earliest first, without attendees, colours or the linked issues the caller may not browse;
+- the earliest events up to `maxResults`;
+- a range refused before the app is asked: backwards, too long, or with a day that doesn't exist;
+- the app's own reason when it can't load the events;
+- an issue's events, read once Jira shows the issue, and no request to the app for an issue Jira doesn't show;
+- the messages for a 404 and a 401.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** quick filters, colour conditions and event types; a calendar's change log and statistics; the
+issues waiting to be scheduled; the calendars on the Jira Service Management portal; and creating, changing, moving
+and deleting events and calendars, adding calendars to a list, and subscribing to reminders, which write.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -3802,6 +3877,26 @@ Apps are added in this order, each step in its own release-ready change.
        synchronization's issue pairs
      - [ ] Read: the sync errors behind the error counts, workflow mappings, and drafts
      - [ ] Write: start, stop and resync a synchronization (opt-in)
+   - **Calendar for Jira** (`doitbetter.calendar`), by Doitbetter, chosen on 2026-12-11. After Backbone Work Sync, the
+     most installed Data Center apps not yet supported were Open API (Swagger) Integration (2,813) on Confluence,
+     Integrity Check for Jira (2,764) and Qase for Jira Test Management (2,731) on Jira, Google Drive & Docs for
+     Confluence (2,708), then ESU Lite (2,700) and this app (2,652) on Jira. Integrity Check 9.2.0 was checked: its
+     results exist only for a check someone starts, which scans the whole configuration as a system administrator, and
+     it keeps no history to read, so running it belongs in a later opt-in phase, with Configuration Manager's Integrity
+     Check item. Open API (Swagger) Integration 2.0.6 and Google Drive & Docs 180 were checked: both are page macros
+     with no tables of their own, one showing an OpenAPI description with Swagger UI or from SwaggerHub, the other
+     files that stay in Google Drive. Qase for Jira links issues to Qase's cloud test management, which keeps the test
+     cases and runs. ESU Lite 4.9.0 was checked: it adds up an epic's time, statuses and resolved issues in an issue
+     panel page, and its REST API holds only its settings and usage counters. Calendar for Jira keeps its own data:
+     calendars, who they are shared with, and the team's own events with their participants and linked issues, which
+     agents are asked about when they look for what is planned when. Its REST API takes the signed-in Jira user, so a
+     personal access token works. The next on Jira are OKR in Jira (2,647) and Agile Velocity Chart Gadget (2,622); on
+     Confluence, Scroll Content Manager (2,491) and HTML for Confluence (2,373), not yet checked.
+     - [x] Read: the calendars you may see, a calendar with your role on it, its events between two days, and an
+       issue's events
+     - [ ] Read: quick filters, colour conditions, event types, a calendar's change log, and the issues waiting to be
+       scheduled
+     - [ ] Write: create, change, move and delete events (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

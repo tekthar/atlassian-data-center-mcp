@@ -107,6 +107,14 @@ in the administrator session you approve, as for workflows. The rules of an acti
   serves its API from a plugin servlet, so app requests can now go outside `/rest`. Built from version 5.23.3. See
   [Supported apps](docs/supported-apps.md#backbone-work-sync).
 
+* **jira:** Calendar for Jira, Doitbetter's team calendars, read-only for now, in the `calendarforjira_calendars`
+  toolset that the tool search offers when the app is installed: `calendarforjira_getCalendars` lists the calendars
+  shared with you; `calendarforjira_getCalendar` reads one with your role on it; `calendarforjira_getEvents` lists
+  what a calendar shows between two days, from issues by their dates and the team's own events with who takes part
+  to imported events, sprints and versions; and `calendarforjira_getIssueEvents` finds where an issue is on the
+  calendars. Issues you may not browse are left out, and so are imported events' attendees and each calendar's
+  export link. Built from version 4.8.5-jira11. See [Supported apps](docs/supported-apps.md#calendar-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
