@@ -4,10 +4,11 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
-the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence and Questions for
-Confluence when they're installed, so an agent can read and explain your diagrams, where each page stands in its
-approval workflow, the scripts that automate your Confluence, and the questions your teams asked and answered. Confluence's own permissions decide what you can do: the server can hide tools, never unlock
-them.
+the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence, Questions for
+Confluence and Scroll Content Manager when they're installed, so an agent can read and explain your diagrams, where
+each page stands in its approval workflow, the scripts that automate your Confluence, the questions your teams asked
+and answered, and the versions of your documentation and who has read them. Confluence's own permissions decide what
+you can do: the server can hide tools, never unlock them.
 
 ```bash
 npx -y mcp-confluence-dc setup                          # saves your Confluence address and token
@@ -167,6 +168,7 @@ used.
 | Comala Document Management, page workflows, approvals and read confirmations | 10 | Beta, read-only |
 | ScriptRunner for Confluence, scripting and automation | 10 | Beta, read-only |
 | Questions for Confluence, questions and answers | 9 | Beta, read-only |
+| Scroll Content Manager, document versions, variants, translations and read requests | 4 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -227,6 +229,20 @@ Questions decides who may use these: users with its "use Questions" permission, 
 People's email addresses and phone numbers are left out. Asking, answering, voting and accepting answers aren't
 offered yet.
 
+**Scroll Content Manager** tools, in the `scrollcontent_documents` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `scrollcontent_getDocuments` | Lists a space's documents with their summary, owners, workflow and approvers, and the versions, variants, languages and attributes each is kept in, with which version each was based on and which is the working version. |
+| `scrollcontent_getPageStatus` | Reads a page's workflow state, such as Draft, Under review or Approved, who must approve it, and its Scroll page id, which stays the same across a document's versions. |
+| `scrollcontent_getReadRequests` | Lists a space's read requests: who asked whom to read which document, the deadline, who confirmed and when, and which named readers haven't yet. |
+| `scrollcontent_getReadConfirmations` | Pages through one read request's confirmations, with who confirmed, when and their message. |
+
+Scroll Content Manager shows a space's documents and read requests to those who may see the space, and a page's state
+to those who may see the page. People are named by display name and username; email addresses are never read. The
+page trees of each version and language, and creating, publishing and translating versions, setting workflow states
+and sending read requests, aren't offered yet.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -258,7 +274,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent` offers those without checking; `off` offers none. |
 
 **Files**
 

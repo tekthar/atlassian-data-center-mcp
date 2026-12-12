@@ -134,6 +134,14 @@ in the administrator session you approve, as for workflows. The rules of an acti
   data sources. Data source credentials are never read, and a secret written into a URL or query is masked. Built from
   version 8.0.12, and checked against 7.4.9. See [Supported apps](docs/supported-apps.md#elements-connect).
 
+* **confluence:** Scroll Content Manager, K15t's document versions, variants and translations (formerly Scroll
+  Documents), read-only for now, in the `scrollcontent_documents` toolset that the tool search offers when the app is
+  installed: `scrollcontent_getDocuments` lists a space's documents with their versions, variants, languages, owners
+  and workflow; `scrollcontent_getPageStatus` reads a page's workflow state and approvers; and
+  `scrollcontent_getReadRequests` and `scrollcontent_getReadConfirmations` show who was asked to read a document, who
+  confirmed and who hasn't. People are named by display name and username; email addresses are never read. Built from
+  version 4.9.3. See [Supported apps](docs/supported-apps.md#scroll-content-manager).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
