@@ -46,6 +46,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Backbone Work Sync](#backbone-work-sync), issue sync between Jira projects | Jira | 5 | Beta, read-only |
 | [Calendar for Jira](#calendar-for-jira), team calendars of issues and events | Jira | 4 | Beta, read-only |
 | [OKR in Jira](#okr-in-jira), objectives, key results and check-ins | Jira | 6 | Beta, read-only |
+| [Elements Connect](#elements-connect), fields from external data sources | Jira | 6 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3186,6 +3187,90 @@ view of a person's or group's OKRs; a workspace's people, groups and levels; che
 public API with its own token; and creating, changing, checking in on and deleting objectives and key results, which
 write.
 
+## Elements Connect
+
+Elements Connect, by Elements (formerly nFeed, by Valiantys), Marketplace key `com.valiantys.jira.plugins.SQLFeed`. It
+adds custom fields whose values come from an external data source: a database, a REST API, an LDAP directory,
+Salesforce, Zendesk or a file. A live field runs its query each time it is shown; a snapshot field stores what was
+picked. Jira keeps each field's stored keys. The app keeps, in its own tables, the data sources and each field's
+configuration: the query its edit screen runs and its key column, the template each view renders values with, the
+fields it depends on, and its cache and search settings. Added on 2026-12-12; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **8.0.12** for Data Center (Marketplace build 6011003521, released 2026-11-27), for Jira 11.0.0 to 11.3.15. Version 7.4.9 (build 6011003531, released 2026-11-26), for Jira 10.0.0 to 10.7.4, was checked too: it has the same routes and beans, apart from the switch that turns a data source on or off, which 8.0.12 adds |
+| REST API used | `/rest/elements-connect/1.0`, the [REST API](https://app.swaggerhub.com/apis-docs/ElementsConnect/elements-connect/1.0) Elements documents for rendering a field's values on an issue, and `/rest/elements-connect/3.0`, the field runtime the app's edit and search screens call and the API its admin pages call. The app serves the same resources under `/rest/nfeed` too. Version [2.0](https://app.swaggerhub.com/apis-docs/ElementsConnect/elements-connect/2.0) of the documented API renders the same values as one HTML string, so the tools use 1.0, which gives one entry per value |
+| Tools | 6, all read-only, in the toolset `elementsconnect_fields` |
+| Detection | `GET /rest/elements-connect/3.0/nFeed/field/input/configuration` with no field ids at startup, which answers an empty list to any signed-in user and changes nothing. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names six REST modules, versions 1.0 to 3.0 under both bases, and
+the packages behind them; `javap` on their resources gave the routes, and on their beans the fields. Elements'
+OpenAPI descriptions for versions 1.0 and 2.0 list the rendering routes with the same parameters, and its page on
+Jira's REST API says how Jira's issue routes give a connected field's stored keys and, with `expand=renderedFields`,
+its rendered value. The app's five servlet filters detect bulk edits, keep the request in context, redirect Zendesk's
+old OAuth callbacks and add fields to service portal requests; none of them signs anyone in, and each resource takes
+the signed-in Jira user, so a personal access token works. The routes the tools call check:
+- **Rendering a value**: Browse Projects on the issue, answering 404 when it doesn't exist and 403 when the caller may
+  not browse it. Other errors, such as a field that isn't a connected one, come back as a 200 with an `error`, which
+  the tools pass on.
+- **Listing options**: a valid license, then Edit Issues or Transition Issues on the issue being edited, Browse
+  Projects on the project an issue is being created in, or, with neither, Browse Projects in at least one project.
+  Options for searching also need the field's context to match. The request is a POST that runs the field's query,
+  keeps the values of the fields it depends on in the HTTP session, as the edit screen does, and writes nothing.
+- **The admin routes**: Jira's Administer global permission and a valid license.
+
+A data source's password, headers, certificate and OAuth tokens are only in the route its edit page reads
+(`/rest/nfeed/2.0/nfeed/admin/models/datasources/{id}`), which the tools never call. The summaries they read give a
+data source's URL, and a field's query; the tools mask a password written into a URL and the value of any
+query parameter named like a secret, such as `password`, `token` or `api_key`. The connected fields are found in Jira's
+own field list, by the Elements Connect type in each field's schema. The tools use:
+
+| Tool | Request |
+|---|---|
+| `elementsconnect_getConnectedFields` | `GET /rest/api/2/field`, keeping the fields whose `schema.custom` starts with `com.valiantys.jira.plugins.SQLFeed:` |
+| `elementsconnect_getFieldValue` | `GET /rest/elements-connect/1.0/customfield/{issueKey}/{fieldId}/{view}`, with `VIEW`, `NAVIGATOR`, `EXPORT` or `REST` |
+| `elementsconnect_searchFieldOptions` | `POST /rest/elements-connect/3.0/nFeed/field/input/options` with `customFieldId`, `userInput`, `view` (`EDIT` or `SEARCH`), `startIndex`, `length`, `formData` (the values of the fields it depends on, and the issue type when creating) and `fieldContext` (`issueKeyOrId` or `projectKey`) |
+| `elementsconnect_getFieldConfigurations` | `GET /rest/elements-connect/3.0/nfeed/admin/fields` |
+| `elementsconnect_getFieldConfiguration` | `GET /rest/elements-connect/3.0/nfeed/admin/fields/{customFieldId}` |
+| `elementsconnect_getDataSources` | `GET /rest/elements-connect/3.0/nfeed/admin/datasources` |
+
+The answers:
+- **A field's values** (`CustomFieldValuesResponse`) are `displays`, one string per value the query found, rendered
+  with the view's template, or an `error`. The tools give each as plain text.
+- **A field's options** (`InputOptionsRestModel`) have the query's column names, each option's key (the value Jira
+  stores and its issue routes set), index, column values and whether it is selected, the selected options, where the
+  page starts, whether there are more, the messages the query raised, and a read-only display. The tools keep the
+  key, the values as plain text, the selection, the paging and the messages.
+- **A field's summary** (`FieldSummaryRestModel`) has its id, name, description, data type, state (`CONFIGURED`,
+  `NOT_CONFIGURED`, `MISSING_FIELD` or `MISSING_DATASOURCE`), whether its Jira field is missing, its data source, the
+  fields it depends on with any error, and its cache duration.
+- **A field's configuration** (`FieldRestModel`) adds its edit view (the widget, its query, key column, JSON or XML
+  columns and date format, its template and settings such as multiple values and the minimum characters to type), its
+  display views (issue, navigator column, search summary, export, REST, comment and statistics), each with its own
+  query and template, its search view, and whether caching, debugging, bypassing JQL security and `createmeta`
+  compatibility are on. The tools leave out column sizes, line counts and the labels of empty selects.
+- **A data source's summary** (`DatasourceSummaryRestModel`) has its id, name, category, response type, root URL and
+  path, Zendesk subdomain and, from 8.0, whether it is on.
+
+**How they were checked.** Unit tests cover:
+- the probe, under `/rest`;
+- the connected fields found in Jira's field list by type, and by name;
+- a field's values rendered as plain text, the view sent, the `error` passed on, and a 403 explained;
+- the options for an issue being edited, with the values of the fields it depends on, the columns, the selection, the
+  paging and a warning; for an issue being created in a project, with its type; and for searching;
+- the field summaries with their state, data source and dependencies, and a field whose data source is missing;
+- one field's configuration with its queries, templates and settings;
+- the data sources, whether each is on, and a 403 from the admin routes explained;
+- a password in a URL and secret query parameters masked in data source URLs and queries.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** setting a field's value, which Jira's issue tools do with the key the options give; testing a
+query, exploring a database data source's tables, and checking a field's query or template; the audits, migrations and
+corrupted value repairs on the system page; the inline edit routes and service portal options; and creating, changing,
+switching off and deleting fields and data sources.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -3991,6 +4076,22 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: workspaces, intervals, objectives and key results, and their check-ins and comments
      - [ ] Read: progress history, custom fields, dashboards and reports
      - [ ] Write: check in on a key result, and create and change objectives (opt-in)
+   - **Elements Connect** (`com.valiantys.jira.plugins.SQLFeed`), by Elements, chosen on 2026-12-12. After OKR in
+     Jira, the next on Jira's list were Agile Velocity Chart Gadget (2,622) and Elements Connect (2,590). Agile
+     Velocity Chart Gadget 7.4.0 was checked: it draws velocity and sprint charts in the browser from Jira's own boards,
+     sprints and issues, which the Jira server already reads, and its one table holds gadget and global settings.
+     Elements Connect adds custom fields whose values come from an external database, REST API, LDAP directory,
+     Salesforce or Zendesk. Jira stores only each field's keys; the app keeps the data sources and each field's query,
+     templates and dependencies in its own tables, which administrators are asked about when a connected field is
+     empty, and its REST API renders a field's values as people see them and lists the options it offers. Unlike the
+     Zendesk and Salesforce connectors passed over earlier, it reads the organization's own systems, which often only
+     the app reaches. Its REST API takes the signed-in Jira user, so a personal access token works. The next on Jira
+     are sumUp for Jira (2,563), Power Admin for Jira (2,557) and Slack Integration+ for Jira (2,508); on Confluence,
+     Scroll Content Manager (2,491) and HTML for Confluence (2,373), not yet checked.
+     - [x] Read: the connected fields, a field's values on an issue and the options it offers, and, for administrators,
+       each field's state, data source, query, templates and dependencies, and the data sources
+     - [ ] Read: the data source explorer, and the system page's audits
+     - [ ] Opt-in: test a field's query, and change fields and data sources
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
