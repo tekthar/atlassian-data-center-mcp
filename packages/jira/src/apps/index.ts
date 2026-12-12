@@ -35,6 +35,9 @@ import { registerCalendarForJiraReadTools } from './calendarforjira/read-tools.j
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
+import { ELEMENTS_CONNECT_CATALOG } from './elementsconnect/catalog.js';
+import { probeElementsConnect } from './elementsconnect/client.js';
+import { registerElementsConnectReadTools } from './elementsconnect/read-tools.js';
 import { CMJ_CATALOG } from './cmj/catalog.js';
 import { probeCmj } from './cmj/client.js';
 import { registerCmjReadTools } from './cmj/read-tools.js';
@@ -523,6 +526,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/oboard/1.0/getPluginInfo, the app's version, which changes nothing.
     probe: probeOboard,
     register: registerOboardReadTools,
+  },
+  {
+    id: 'elementsconnect',
+    name: 'Elements Connect',
+    catalog: ELEMENTS_CONNECT_CATALOG,
+    pluginKeys: ['com.valiantys.jira.plugins.SQLFeed'],
+    // GET /rest/elements-connect/3.0/nFeed/field/input/configuration with no field ids, an empty list, which changes nothing.
+    probe: probeElementsConnect,
+    register: registerElementsConnectReadTools,
   },
 ];
 

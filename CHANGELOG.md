@@ -125,6 +125,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   people's email addresses. Built from version 10.0.13. See
   [Supported apps](docs/supported-apps.md#okr-in-jira).
 
+* **jira:** Elements Connect, Elements' fields from external data sources (formerly nFeed), read-only for now, in the
+  `elementsconnect_fields` toolset that the tool search offers when the app is installed:
+  `elementsconnect_getConnectedFields` lists the connected fields; `elementsconnect_getFieldValue` gives a field's
+  values on an issue as people see them; `elementsconnect_searchFieldOptions` lists the options it offers, with the key
+  to set; and, for Jira administrators, `elementsconnect_getFieldConfigurations`, `elementsconnect_getFieldConfiguration`
+  and `elementsconnect_getDataSources` read each field's state, data source, query, templates and dependencies, and the
+  data sources. Data source credentials are never read, and a secret written into a URL or query is masked. Built from
+  version 8.0.12, and checked against 7.4.9. See [Supported apps](docs/supported-apps.md#elements-connect).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
