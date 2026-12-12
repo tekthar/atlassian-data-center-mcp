@@ -22,6 +22,9 @@ import { QUESTIONS_CATALOG } from './questions/catalog.js';
 import { probeQuestions } from './questions/client.js';
 import { registerQuestionsReadTools } from './questions/read-tools.js';
 import { SCRIPTRUNNER_CATALOG } from './scriptrunner/catalog.js';
+import { SCROLL_CONTENT_CATALOG } from './scrollcontent/catalog.js';
+import { probeScrollContent } from './scrollcontent/client.js';
+import { registerScrollContentReadTools } from './scrollcontent/read-tools.js';
 import { probeScriptRunner } from './scriptrunner/client.js';
 import { registerScriptRunnerReadTools } from './scriptrunner/read-tools.js';
 
@@ -75,6 +78,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // GET /rest/questions/1.0/info/version, the app's version, which needs only its licence and the "use Questions" permission.
     probe: probeQuestions,
     register: registerQuestionsReadTools,
+  },
+  {
+    id: 'scrollcontent',
+    name: 'Scroll Content Manager',
+    pluginKeys: ['k15t-scroll-document-versions-for-confluence'],
+    catalog: SCROLL_CONTENT_CATALOG,
+    // GET /plugins/servlet/scroll-documents/api/settings/app-version, the app's version, for anyone.
+    probe: probeScrollContent,
+    register: registerScrollContentReadTools,
   },
 ];
 

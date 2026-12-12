@@ -50,6 +50,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
+| [Scroll Content Manager](#scroll-content-manager), document versions, variants, translations and read requests | Confluence | 4 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -3580,6 +3581,79 @@ with `CONFLUENCE_APPS`.
 **Not covered yet:** asking, answering and commenting, voting, accepting an answer, watching questions and topics,
 managing topics and experts, bounties, and Questions' administration, which write or need an administrator.
 
+## Scroll Content Manager
+
+Scroll Content Manager for Confluence, by K15t, formerly Scroll Documents, Marketplace key
+`k15t-scroll-document-versions-for-confluence`. It turns a page tree into a document that is kept in versions, variants
+and languages, each a page tree of its own; it can put a document's pages through a workflow, Draft, Under review and
+Approved, with approvers; and it asks people to confirm they read a version of a document. It keeps documents, read
+requests and read confirmations as Confluence content of its own types, with their versions, variants, languages,
+owners and workflow in content properties, and each page's workflow state in a content property on the page. Added on
+2026-12-12; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Scroll Content Manager **4.9.3** for Data Center (Marketplace build 20090002771, released 2026-11-26) |
+| Confluence | 9.2.0 to 11.0.1, as this build's Marketplace listing gives |
+| REST API used | `/plugins/servlet/scroll-documents/api`, the API the app's own pages call, which a plugin servlet serves outside `/rest`, and Confluence's own content API for a page's workflow state. K15t doesn't publish a REST API for Scroll Content Manager |
+| Tools | 4, all read-only, in the toolset `scrollcontent_documents` |
+| Detection | `GET /plugins/servlet/scroll-documents/api/settings/app-version` at startup, the app's version, which anyone may read and which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`scrollcontent` for this one) |
+| Status | Beta, read-only: not yet run against a live Scroll Content Manager instance |
+
+**How the tools were built.** `javap` on the Jakarta REST resources in the plugin and its bundled
+`scroll-documents-common` library gave the routes, their parameters and the beans they answer, and the plugin's
+descriptor gave the servlet, its path and its filters. The servlet is a Jersey container with no filter that signs
+anyone in; the plugin's one servlet filter only picks a variant on `viewpage.action`. Each resource acts as the
+signed-in Confluence user, so a personal access token works. Listing a space's documents or read requests checks that
+the user may see the space, and a read request's confirmations that they may see the request. Only the app's `GET`
+routes are called: the others take a `type` in a `POST` body to create, move, copy, translate, publish or delete
+documents and versions, and to send read requests. The tools use:
+
+| Tool | Request |
+|---|---|
+| `scrollcontent_getDocuments` | `GET /plugins/servlet/scroll-documents/api/v2/documents` with `spaceKey`, `start` and `limit` |
+| `scrollcontent_getPageStatus` | `GET /rest/api/content/{pageId}` with `expand=space,version,metadata.properties.K15tWorkflowInfo,metadata.properties.K15tDocsPage` |
+| `scrollcontent_getReadRequests` | `GET /plugins/servlet/scroll-documents/api/readrequests` with `spaceKey`, `start` and `limit` |
+| `scrollcontent_getReadConfirmations` | `GET /plugins/servlet/scroll-documents/api/readrequests/{readRequestId}/confirmations` with `start` and `limit` |
+
+The answers:
+- **Documents** (`JsonDocument`) come with their title, summary, labels, who created them and when, owners, workflow
+  and approvers, and their versions, variants, languages and attributes. Each version names the versions it was based
+  on and saved from, and its roles, such as the working version; each language its code and whether it is the
+  original. The app ships two workflows, `simpleId` (Draft, Approved) and `approvalId` (Draft, Under review,
+  Approved), which the tools name.
+- **A page's status** comes from two content properties on the page: `K15tWorkflowInfo`, with the state's id and
+  name and the approvers' user keys, and `K15tDocsPage`, with the Scroll page id that stays the same across a
+  document's versions. A state stored without a name is named from the shipped workflows' states.
+- **Read requests** (`JsonReadRequest`) come with their title, the document instance they ask about, who sent them and
+  when, the message, the deadline, when they closed, the people and groups asked, and a first page of confirmations.
+  When that page holds every confirmation, the tools also list the people asked who haven't confirmed yet; members of
+  the groups asked aren't listed. The app marks what the reader may do with each request, and one they may not read
+  is left out and counted.
+- **Confirmations** (`JsonReadConfirmation`) come with who confirmed, when, and their message.
+
+The app names people by their Confluence user key. The tools look each key up once with `GET /rest/api/user?key=`, at
+most 50 a call, and give the display name and username; a key Confluence doesn't know stays as it is, and email
+addresses are never read. Avatars, image and space URLs, the bean versions the app saves with, and what the reader may
+do are left out. Each list says where the next page starts when the app says more follow.
+
+**How they were checked.** Unit tests cover:
+- each tool's request, with its paging and defaults;
+- the shaping of documents with their versions, variants, languages, attributes, owners and workflow, with avatars and
+  URLs left out;
+- a page's workflow state from its properties, from a stored name or a shipped state id, and a page with none;
+- read requests with who hasn't confirmed, worked out only when every confirmation came back, a request the reader
+  may not read left out, and confirmations by a user Confluence doesn't know;
+- the messages for a 404 and a 403.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions and Scroll Content Manager installed, with
+only some of them, and with `CONFLUENCE_APPS`.
+
+**Not covered yet:** the page trees of each version, variant and language, which the app keeps as Confluence content
+of its own type and its pages read through Confluence's content API; a page's workflow history; translation status;
+health checks; and the app's writes: creating, copying, moving, translating, publishing and deleting documents and
+versions, setting workflow states, and sending read requests and reminders.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -4092,6 +4166,27 @@ Apps are added in this order, each step in its own release-ready change.
        each field's state, data source, query, templates and dependencies, and the data sources
      - [ ] Read: the data source explorer, and the system page's audits
      - [ ] Opt-in: test a field's query, and change fields and data sources
+   - **Scroll Content Manager** (`k15t-scroll-document-versions-for-confluence`), by K15t, formerly Scroll Documents,
+     chosen on 2026-12-12. After Elements Connect, the next on Jira's list were sumUp for Jira (2,570), Power Admin for
+     Jira (2,567) and Slack Integration+ for Jira (2,502), then Scroll Content Manager (2,491) on Confluence. sumUp 3.8.9
+     was checked: it adds up Jira's own field values in gadgets, boards and the issue navigator, and its tables hold
+     only the sum rows and settings each view shows. Power Admin 4.1.2 was checked: it keeps no data of its own; each
+     answer, such as where a custom field or scheme is used, is an analysis of Jira's configuration that an
+     administrator starts and then polls, like Integrity Check's, so running them belongs with Integrity Check's
+     opt-in phase. Slack Integration+ 6.0.3 was checked: it has no tables, and its servlets and REST resources only
+     connect Jira to its vendor's service, which keeps the Slack side. Scroll Content Manager keeps documentation as
+     documents in versions, variants and languages, with page workflows and read requests, as Confluence content of its
+     own types; agents are asked which versions of a manual exist, where a page stands in review, and who hasn't read
+     the latest version. The API its pages call takes the signed-in Confluence user, so a personal access token works.
+     The next on Confluence are HTML for Confluence (2,373), Viewtracker (2,222) and Markdown for Confluence (2,169); on
+     Jira, Power BI Connector by Kaanha (2,376), Default Values for 'Create Issue' screen (2,373) and Dynamic Forms for
+     Jira (2,356), not yet checked.
+     - [x] Read: a space's documents with their versions, variants, languages, owners and workflow, a page's workflow
+       state, and read requests with who confirmed and who hasn't
+     - [ ] Read: the page trees of each version, variant and language, a page's workflow history, and translation
+       status
+     - [ ] Write: set workflow states, send read requests, and create, copy and publish versions and translations
+       (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

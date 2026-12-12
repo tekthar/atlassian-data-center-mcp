@@ -5,6 +5,7 @@ import { COMALA_CATALOG } from '../apps/comala/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { GLIFFY_CATALOG } from '../apps/gliffy/catalog.js';
 import { QUESTIONS_CATALOG } from '../apps/questions/catalog.js';
+import { SCROLL_CONTENT_CATALOG } from '../apps/scrollcontent/catalog.js';
 import { SCRIPTRUNNER_CATALOG } from '../apps/scriptrunner/catalog.js';
 import { CONFLUENCE_CORE_CATALOG, CONFLUENCE_TOOL_CATALOG } from '../tool-catalog.js';
 
@@ -44,6 +45,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     ['Comala Document Management', COMALA_CATALOG, 'comala_workflows'],
     ['ScriptRunner for Confluence', SCRIPTRUNNER_CATALOG, 'scriptrunner_script_editor,scriptrunner_builtin_scripts,scriptrunner_features'],
     ['Questions for Confluence', QUESTIONS_CATALOG, 'questions_qa'],
+    ['Scroll Content Manager', SCROLL_CONTENT_CATALOG, 'scrollcontent_documents'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 
