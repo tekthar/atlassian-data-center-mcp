@@ -26,11 +26,11 @@
     "debug:ts": "nodemon --exec tsx"
   },
   "devDependencies": {
-    "@modelcontextprotocol/inspector": "2.16.0",
+    "@modelcontextprotocol/inspector": "2.17.0",
     "@swc/core": "1.16.22",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
-    "@types/node": "22.20.5",
+    "@types/node": "22.20.7",
     "esbuild": "0.28.2",
     "jest": "30.5.2",
     "nodemon": "3.1.14",
