@@ -142,10 +142,20 @@ in the administrator session you approve, as for workflows. The rules of an acti
   confirmed and who hasn't. People are named by display name and username; email addresses are never read. Built from
   version 4.9.3. See [Supported apps](docs/supported-apps.md#scroll-content-manager).
 
+* **jira:** Default Values for 'Create Issue' screen, Big Fig Tree's create screen defaults, read-only for now, in the
+  `defaultvalues_templates` toolset that the tool search offers when the app is installed:
+  `defaultvalues_getCreateDefaults` gives what the create screen fills in for a project and issue type, to those who
+  may create issues in the project, which the tool checks because the app doesn't; and, for Jira system
+  administrators, `defaultvalues_getSchemes` and `defaultvalues_getTemplates` read which template each project's scheme
+  gives each issue type, and each template's values. Email addresses are left out. Built from version 7.4.0. See
+  [Supported apps](docs/supported-apps.md#default-values-for-create-issue-screen).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
   Jira Service Management's workflows): Jira's rule pages answered 404 without a step, and the tools now send one.
+* **docs:** the app tables gave OKR in Jira's and Elements Connect's tool counts as their versions; they now say 10, and
+  7 and 8.
 
 ### Security
 

@@ -36,7 +36,7 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  319 of them for 44 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
+  322 of them for 45 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
   service portals, service levels, tables and checklists, dashboards, customer email, issue templates, configuration
   management, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, document approval, document versions and read requests, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
@@ -80,7 +80,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 286 tools for 39 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 289 tools for 40 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts and Scroll Content Manager documents when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -105,7 +105,7 @@ it, and every write or delete is marked as one.
 | **Service portals** | Refined for Jira Service Management, Extension for Jira Service Management | Read the portal's sites and categories, and find where customers raise a request type, a service desk or a project; see who sees each portal, request type and field, and what dynamic forms show |
 | **Service levels** | Time to SLA | Check whether an issue is about to breach its SLA, report breached and at-risk SLAs across a JQL search, explain an SLA's timeline, and read SLA goals and business calendars |
 | **Tables and checklists** | STAGIL Tables and Checklists, Smart Checklists for Jira | Read the tables and checklists on an issue with their sums and history, add, change and copy rows, and tick checklist items; read whether an issue's checklists are done, who owns the open items, and their templates |
-| **Issue templates** | Issue Templates for Jira | See which templates are offered when creating an issue of a type in a project, each project's default templates and the transitions they run, and the templates by category |
+| **Issue templates** | Issue Templates for Jira, Default Values for 'Create Issue' screen | See which templates are offered when creating an issue of a type in a project, each project's default templates and the transitions they run, and the templates by category; see what the create screen fills in for a project and issue type, and the schemes and templates behind it |
 | **Dashboards** | Rich Filters for Jira Dashboards | Explain a dashboard number: read the rich filter behind a gadget, with the JQL of its saved, static and smart filters, the dashboards that use it, and check JQL |
 | **Customer email** | Email This Issue | Read the emails sent from and received on an issue, to see whether a customer was emailed and what they replied, and the templates and sender addresses that apply to the issue |
 | **Configuration management** | Configuration Manager for Jira | See which configuration snapshots exist, read the audit log of what was deployed, when and by whom, and what a deployment changed or warned about |
@@ -163,8 +163,9 @@ Every app's version and status:
 | DevSamurai Resource Planning, resource planning and Gantt charts | Jira | 10 | Beta, read-only |
 | Backbone Work Sync, issue sync between Jira projects | Jira | 5 | Beta, read-only |
 | Calendar for Jira, team calendars of issues and events | Jira | 4 | Beta, read-only |
-| OKR in Jira, objectives, key results and check-ins | Jira | 6 | Beta, read-only |
-| Elements Connect, fields from external data sources | Jira | 6 | Beta, read-only |
+| OKR in Jira, objectives, key results and check-ins | Jira | 10 | Beta, read-only |
+| Elements Connect, fields from external data sources | Jira | 7 and 8 | Beta, read-only |
+| Default Values for 'Create Issue' screen, create screen defaults | Jira | 7 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 | Comala Document Management, page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | ScriptRunner for Confluence, scripting and automation | Confluence | 10 | Beta, read-only |
@@ -431,7 +432,7 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 
 ## Status and roadmap
 
-This is **0.50**: files you attach with your OK, workflow administration, and tools for 39 apps in the Jira server,
+This is **0.50**: files you attach with your OK, workflow administration, and tools for 40 apps in the Jira server,
 plus draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence and Scroll Content Manager in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
 running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:

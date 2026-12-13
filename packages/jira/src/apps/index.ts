@@ -38,6 +38,9 @@ import { registerOboardReadTools } from './oboard/read-tools.js';
 import { ELEMENTS_CONNECT_CATALOG } from './elementsconnect/catalog.js';
 import { probeElementsConnect } from './elementsconnect/client.js';
 import { registerElementsConnectReadTools } from './elementsconnect/read-tools.js';
+import { DEFAULT_VALUES_CATALOG } from './defaultvalues/catalog.js';
+import { probeDefaultValues } from './defaultvalues/client.js';
+import { registerDefaultValuesReadTools } from './defaultvalues/read-tools.js';
 import { CMJ_CATALOG } from './cmj/catalog.js';
 import { probeCmj } from './cmj/client.js';
 import { registerCmjReadTools } from './cmj/read-tools.js';
@@ -535,6 +538,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/elements-connect/3.0/nFeed/field/input/configuration with no field ids, an empty list, which changes nothing.
     probe: probeElementsConnect,
     register: registerElementsConnectReadTools,
+  },
+  {
+    id: 'defaultvalues',
+    name: 'Default Values for \'Create Issue\' screen',
+    catalog: DEFAULT_VALUES_CATALOG,
+    pluginKeys: ['com.gebsun.plugins.jira.defaultvalues'],
+    // GET on the app's one POST route, which Jira answers 405 without running it while the app is installed.
+    probe: probeDefaultValues,
+    register: registerDefaultValuesReadTools,
   },
 ];
 
