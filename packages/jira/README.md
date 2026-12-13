@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 280 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests), automation
+**Works with your Marketplace apps:** 289 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests), automation
 (ScriptRunner, JMWE, Jira Workflow Toolbox), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning), code
-(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira), OKRs (OKR in Jira), external data fields (Elements Connect) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates, Default Values), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira), OKRs (OKR in Jira), external data fields (Elements Connect) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -452,8 +452,9 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | DevSamurai Resource Planning, resource planning and Gantt charts | 10 | Beta, read-only |
 | Backbone Work Sync, issue sync between Jira projects | 5 | Beta, read-only |
 | Calendar for Jira, team calendars of issues and events | 4 | Beta, read-only |
-| OKR in Jira, objectives, key results and check-ins | 6 | Beta, read-only |
-| Elements Connect, fields from external data sources | 6 | Beta, read-only |
+| OKR in Jira, objectives, key results and check-ins | 10 | Beta, read-only |
+| Elements Connect, fields from external data sources | 7 and 8 | Beta, read-only |
+| Default Values for 'Create Issue' screen, create screen defaults | 7 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -922,6 +923,19 @@ administrators only. A data source's password, headers, certificate and OAuth to
 a URL or a secret query parameter, such as `token` or `api_key`, is masked. To find why a connected field is empty,
 start with `elementsconnect_getConnectedFields`, then `elementsconnect_getFieldConfigurations`.
 
+**Default Values for 'Create Issue' screen** tools (Big Fig Tree), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `defaultvalues_templates`: what the create screen fills in for a project and issue type, and, for system administrators, the schemes and templates behind it | `defaultvalues_getCreateDefaults`, `defaultvalues_getSchemes`, `defaultvalues_getTemplates` |
+
+`defaultvalues_getCreateDefaults` gives what the create screen fills in for a project and issue type, with dates worked
+out, to those who may create issues in the project: Default Values doesn't check the project itself, so the tool asks
+Jira first. The assignee comes without an email address. `defaultvalues_getSchemes` and `defaultvalues_getTemplates`
+read the app's configuration export, which answers Jira system administrators only: which template each project's
+scheme gives each issue type, and each template's values as stored. To find why a new issue's field was pre-filled,
+start with `defaultvalues_getCreateDefaults`.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -951,7 +965,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

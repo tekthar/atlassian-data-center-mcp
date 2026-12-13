@@ -45,8 +45,9 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [DevSamurai Resource Planning](#devsamurai-resource-planning), resource planning and Gantt charts | Jira | 10 | Beta, read-only |
 | [Backbone Work Sync](#backbone-work-sync), issue sync between Jira projects | Jira | 5 | Beta, read-only |
 | [Calendar for Jira](#calendar-for-jira), team calendars of issues and events | Jira | 4 | Beta, read-only |
-| [OKR in Jira](#okr-in-jira), objectives, key results and check-ins | Jira | 6 | Beta, read-only |
-| [Elements Connect](#elements-connect), fields from external data sources | Jira | 6 | Beta, read-only |
+| [OKR in Jira](#okr-in-jira), objectives, key results and check-ins | Jira | 10 | Beta, read-only |
+| [Elements Connect](#elements-connect), fields from external data sources | Jira | 7 and 8 | Beta, read-only |
+| [Default Values for 'Create Issue' screen](#default-values-for-create-issue-screen), create screen defaults | Jira | 7 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3272,6 +3273,70 @@ query, exploring a database data source's tables, and checking a field's query o
 corrupted value repairs on the system page; the inline edit routes and service portal options; and creating, changing,
 switching off and deleting fields and data sources.
 
+## Default Values for 'Create Issue' screen
+
+Default Values for 'Create Issue' screen, by Big Fig Tree, Marketplace key `com.gebsun.plugins.jira.defaultvalues`.
+It fills in the create screen when someone picks a project and issue type: the summary, description, environment, due
+date, labels, versions, components, assignee, security level, estimates and custom fields. It keeps, in its own tables,
+the templates that hold those values and the schemes that give a template to each issue type and a scheme to each
+project, so why a new issue's field was pre-filled can't be read from Jira's own data. Added on 2026-12-13; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **7.4.0** for Data Center (Marketplace build 2210, released 2026-11-10), for Jira 11.0.0 to 11.3.15 |
+| REST API used | `/rest/default/1.0/values/list`, the one REST resource, which the create screen calls for the values to fill in, and `/plugins/servlet/dv-export`, the configuration export on the app's admin page. Big Fig Tree publishes no REST documentation; the routes were checked against the create screen's own script |
+| Tools | 3, all read-only, in the toolset `defaultvalues_templates` |
+| Detection | `GET /rest/default/1.0/values/list` at startup. The route takes only `POST`, so Jira answers 405 without running it while the app is installed, and 404 when it isn't. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names one REST module, `/rest/default/1.0`, two servlets, the
+configuration export and a field preview for the admin page, and five Active Objects tables: templates, schemes, the
+pairs of issue type and template in each scheme, the scheme given to each project, and an older per-project table.
+`javap` on the resource, its beans and the servlets gave the routes, the parameters and the fields, and the create
+screen's script showed how it reads the answer. No servlet filter stands in front of either, so a personal access
+token works. What they check:
+- **The create screen's values** (`POST /rest/default/1.0/values/list?project=&issuetype=&admin=`): only that the app
+  is licensed, which a Jira administrator skips with `admin=true`. It doesn't check the project, so any signed-in user
+  could read any project's defaults. The tool first asks Jira for the project and the caller's Create Issues permission
+  there, and reads nothing from the app without it. It sends `admin=false`, so dates come worked out as the create
+  screen shows them; `admin` missing makes the app fail. When the project's scheme has no template for the issue type
+  and none for all other issue types, the app fails with a 500, which the tool explains.
+- **The configuration export** (`GET /plugins/servlet/dv-export`): Jira system administrators only, and a valid
+  license; it answers JSON with every template, scheme, pairing and project scheme, and the names of the projects,
+  issue types, custom fields, components and versions they use. It only reads.
+
+The create screen's values come as text, much of it JSON: the versions, components and labels as arrays of ids or
+names, the assignee as an object naming the option to pick, with the person's display name, email address and avatar,
+and the custom fields as an array of ids and an array of `{t, v}` objects, each a field's type and value. A template
+too long for one column continues in a second (`fieldid2`, `fieldvalue2`), which the app reads first, as the tools do.
+The tools give the values with the names of versions, components and custom fields where Jira or the export has them,
+and the assignee as "Display Name (username)", Automatic or Unassigned; the email address and avatar are left out.
+"All Unmapped Projects" is the scheme for projects given none, and a template paired with "all other issue types",
+`__ALL_UNMAPPED__`, fills in for the types not paired. The tools use:
+
+| Tool | Request |
+|---|---|
+| `defaultvalues_getCreateDefaults` | `GET /rest/api/2/project/{projectKey}`, `GET /rest/api/2/mypermissions?projectId=`, then `POST /rest/default/1.0/values/list?project={id}&issuetype={id}&admin=false`; the project's versions and components, and Jira's fields, only to name them |
+| `defaultvalues_getSchemes` | `GET /plugins/servlet/dv-export` |
+| `defaultvalues_getTemplates` | `GET /plugins/servlet/dv-export` |
+
+**How they were checked.** Unit tests cover:
+- the probe, answered 405 when the app is installed and 404 when it isn't;
+- the create screen's values, sent with the project's id and `admin=false` after the Create Issues check, with
+  versions, components and custom fields named and the assignee without an email address;
+- nothing read from the app without Create Issues, an empty answer, and the 500 when no template applies;
+- the schemes with their projects and the template for each issue type, from the export at the site root;
+- the scheme a project is given, and the one for a project given none;
+- the templates as stored, from the overflow columns, without email addresses, a missing template, and a 403 from the
+  export explained.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the older per-project defaults table, which the create screen's route doesn't read; and creating,
+changing and deleting templates and schemes, which the app does only in its admin pages, and importing a
+configuration.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -4187,6 +4252,22 @@ Apps are added in this order, each step in its own release-ready change.
        status
      - [ ] Write: set workflow states, send read requests, and create, copy and publish versions and translations
        (opt-in)
+   - **Default Values for 'Create Issue' screen** (`com.gebsun.plugins.jira.defaultvalues`), by Big Fig Tree, chosen on
+     2026-12-13. After Scroll Content Manager, the most installed Data Center apps not yet supported were Power BI
+     Connector by Kaanha (2,376), then Default Values (2,373) on Jira and HTML for Confluence (2,373). Power BI
+     Connector 5.5.9 was checked: it keeps its own data, the data sources people define with their JQL and fields and
+     the history of each refresh, but its REST routes read the signed-in user from an HTTP session that only the app's
+     own page sets up, so a personal access token alone is refused. HTML for Confluence 5.8.24 was checked: it renders
+     HTML and XSLT in a page's macros, which the Confluence server already reads, and its one table holds the
+     connection profiles administrators set up for fetching remote content, settings with credentials. Default Values
+     keeps the templates and schemes that fill in the create screen in its own tables; agents are asked why a new
+     issue's field was pre-filled and what a project's create screen will fill in. Its REST resource and configuration
+     export take the signed-in Jira user, so a personal access token works. The next on Jira are Dynamic Forms for
+     Jira (2,356), Elements Copy & Sync (2,290) and BigPicture Enterprise (2,212); on Confluence, Viewtracker (2,222)
+     and Markdown for Confluence (2,169), not yet checked.
+     - [x] Read: what the create screen fills in for a project and issue type, and, for system administrators, the
+       schemes and templates behind it
+     - [ ] Write: create and change templates and schemes (opt-in), which the app does only in its admin pages
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
