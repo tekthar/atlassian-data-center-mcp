@@ -48,6 +48,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [OKR in Jira](#okr-in-jira), objectives, key results and check-ins | Jira | 10 | Beta, read-only |
 | [Elements Connect](#elements-connect), fields from external data sources | Jira | 7 and 8 | Beta, read-only |
 | [Default Values for 'Create Issue' screen](#default-values-for-create-issue-screen), create screen defaults | Jira | 7 | Beta, read-only |
+| [Dynamic Forms for Jira](#dynamic-forms-for-jira), field and tab visibility rules | Jira | 8 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3337,6 +3338,82 @@ Detection is tested with every Jira app installed, with only some of them, and w
 changing and deleting templates and schemes, which the app does only in its admin pages, and importing a
 configuration.
 
+## Dynamic Forms for Jira
+
+Dynamic Forms for Jira, by Deviniti (formerly Intenso), Marketplace key `com.intenso.jira.plugin.dynamic-forms`. It
+adds select lists, checkboxes and radio buttons whose options show, hide and require other fields on the create, edit
+and transition screens, a field that shows and hides the screen's tabs, an options mapper, secured select lists, and
+bundled fields. It keeps those rules in its own tables: for each context of a field, which fields each option shows,
+which of them it makes required, with a tooltip and the message shown when one is left empty, and which tabs each
+option of a linked field shows. Jira's own data can't say why a field appeared, disappeared or became required. Added
+on 2026-12-13; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **8.2.9** for Data Center (Marketplace build 6132, released 2026-11-09), for Jira 11.0.0 to 11.3.15. Version 8.2.9-j10 (build 6122), for Jira 10.0.0 to 10.7.4, was checked too: it has the same routes and beans |
+| REST API used | `/rest/dfcfg/1.0`, the API the app's administration pages call, served with Atlassian's REST v2. Deviniti publishes no REST documentation for it; the routes were checked against the administration pages' own scripts |
+| Tools | 5, all read-only, in the toolset `dynamicforms_rules` |
+| Detection | `GET /rest/dfcfg/1.0/global-configuration` at startup, the three switches every issue form reads, which answers any signed-in user and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names two REST modules, `/rest/dfcfg/1.0` over fourteen packages
+and a support module, and nineteen Active Objects tables, among them the visibility rules (`DynamicSelect`), the
+fields chosen for each kind of rule, the global switches, and the bundled fields with their data sources. `javap` on
+the Jakarta REST resources gave the routes and their parameters, and on the beans, the fields of each answer. The app's
+own name binding, which lets in Jira administrators only (`GlobalPermissionKey.ADMINISTER`), guards the field lists of
+the administration pages (`/fieldsvisibility`, `/tabsvisibility`, `/mapper`), the field type conversion and the
+migration audit. The routes that read a field's contexts and rules (`/configuration`), the rule graph (`/graph`) and
+the consistency check (`/relatedfields/integrity`) have no access annotation and check no permission, so any licensed
+Jira user may read them, though only the administration pages show them. The tools that read rules therefore first ask
+Jira, as the caller, for their global permissions, and read nothing from the app unless they are a Jira administrator
+or system administrator. The services behind these `GET` routes only read. No servlet filter stands in front of the
+API, so a personal access token works.
+
+The fields are found in Jira's own field list, which anyone may read, by the Dynamic Forms type in each field's schema
+(`com.intenso.jira.plugin.dynamic-forms:`). The tools use:
+
+| Tool | Request |
+|---|---|
+| `dynamicforms_getFields` | `GET /rest/api/2/field`, keeping the fields whose `schema.custom` starts with the app's key |
+| `dynamicforms_getVisibilityRules` | `GET /rest/api/2/mypermissions`, then `GET /rest/dfcfg/1.0/configuration/contexts?customFieldId=` when no context is given, and `GET /rest/dfcfg/1.0/configuration/select?id=&contextId=` for each context, up to 10 |
+| `dynamicforms_getTabRules` | `GET /rest/api/2/mypermissions`, then the contexts as above, and `GET /rest/dfcfg/1.0/configuration/tab?id=&contextId=` for each |
+| `dynamicforms_getRuleGraph` | `GET /rest/api/2/mypermissions`, then `GET /rest/dfcfg/1.0/graph?contextId=` |
+| `dynamicforms_getRuleProblems` | `GET /rest/api/2/mypermissions`, then `GET /rest/dfcfg/1.0/relatedfields/integrity` |
+
+The answers:
+- **Visibility rules** (`SelectRest`) give the field and context, the field's settings (`emptyValue`,
+  `preserveValue`, `preserveOnEditAndTransition`, `autocomplete`), and its options, each with the fields it shows
+  (`fields`: the field's id and name, `required`, `tooltipMessage`, `validationMessage` and whether the field still
+  exists), whether it is picked by default or disabled, and, for a cascading list, its child options. The tools keep
+  the options that have a rule, are picked by default or are disabled, and count the others.
+- **Tab rules** (`TabsRest`) give the linked field whose options pick the tabs, and for each option the tab names it
+  shows, stored as one string, which the tools split at commas, or read as a JSON list.
+- **The rule graph** (`GraphDTO`) has a node for each field the rules link and an edge for each rule, from the field
+  whose option is picked to the field it shows, with the option's name, whether the shown field is required, and the
+  context. The app builds it for the field the context belongs to and every field linked to it.
+- **The consistency check** (`RelatedFieldIntegrityIssue`) lists the visibility rules whose option is gone or no longer
+  belongs to the field configuration the rule is kept under, with the ids of the rule, option, shown field and the
+  option's field configuration and context.
+
+**How they were checked.** Unit tests cover:
+- the probe;
+- the fields from Jira's field list, with the tool that reads each one's rules, and a name filter, without a
+  permission check;
+- one context's visibility rules, with the options without rules counted and not listed;
+- every context read when none is given, and at most ten, with the others named;
+- tab rules with their linked field, from comma-separated and JSON tab names;
+- the rule graph with field names on each rule, and a field gone from Jira;
+- the consistency check;
+- nothing read from the app by someone who is neither a Jira administrator nor a system administrator, for each rules
+  tool, and a 404 explained.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the options mapper's rules, which take a linked field, its context and a mapping value; the secured
+select lists, the "Hide Field And Set Default Value" field and the bundled fields, whose settings are kept on Jira's
+field configuration pages rather than served by this API; the preview rules an administrator has not yet published;
+and changing any rule.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -4268,6 +4345,19 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: what the create screen fills in for a project and issue type, and, for system administrators, the
        schemes and templates behind it
      - [ ] Write: create and change templates and schemes (opt-in), which the app does only in its admin pages
+   - **Dynamic Forms for Jira** (`com.intenso.jira.plugin.dynamic-forms`), by Deviniti, chosen on 2026-12-13. After
+     Default Values, the most installed Data Center app not yet supported was Dynamic Forms (2,343) on Jira, ahead of
+     Elements Copy & Sync (2,290) and, on Confluence, Viewtracker (2,229). Dynamic Forms keeps its own data: for each
+     context of its select lists, checkboxes and radio buttons, which fields each option shows and makes required, and
+     which tabs of the issue screen each option of a linked field shows. Agents are asked why a field appeared,
+     disappeared or became required on a screen. Its REST API takes the signed-in Jira user, so a personal access token
+     works; the rules are for Jira administrators, as on the app's administration pages. The next on Jira are Elements
+     Copy & Sync (2,290) and BigPicture Enterprise (2,212); on Confluence, Viewtracker (2,229) and Markdown for
+     Confluence (2,169), not yet checked.
+     - [x] Read: the app's fields, and, for administrators, which fields and tabs each option shows and requires, how
+       the rules chain, and the rules the app's own check finds broken
+     - [ ] Read: the options mapper's rules, and the secured select lists' and hidden fields' settings
+     - [ ] Write: change rules (opt-in), which the app does only in its administration pages
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

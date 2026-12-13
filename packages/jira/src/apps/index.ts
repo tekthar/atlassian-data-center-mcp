@@ -41,6 +41,9 @@ import { registerElementsConnectReadTools } from './elementsconnect/read-tools.j
 import { DEFAULT_VALUES_CATALOG } from './defaultvalues/catalog.js';
 import { probeDefaultValues } from './defaultvalues/client.js';
 import { registerDefaultValuesReadTools } from './defaultvalues/read-tools.js';
+import { DYNAMIC_FORMS_CATALOG } from './dynamicforms/catalog.js';
+import { probeDynamicForms } from './dynamicforms/client.js';
+import { registerDynamicFormsReadTools } from './dynamicforms/read-tools.js';
 import { CMJ_CATALOG } from './cmj/catalog.js';
 import { probeCmj } from './cmj/client.js';
 import { registerCmjReadTools } from './cmj/read-tools.js';
@@ -547,6 +550,14 @@ export const JIRA_APPS: JiraApp[] = [
     // GET on the app's one POST route, which Jira answers 405 without running it while the app is installed.
     probe: probeDefaultValues,
     register: registerDefaultValuesReadTools,
+  },
+  {
+    id: 'dynamicforms',
+    name: 'Dynamic Forms for Jira',
+    catalog: DYNAMIC_FORMS_CATALOG,
+    pluginKeys: ['com.intenso.jira.plugin.dynamic-forms'],
+    probe: probeDynamicForms,
+    register: registerDynamicFormsReadTools,
   },
 ];
 

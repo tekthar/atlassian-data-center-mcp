@@ -150,6 +150,14 @@ in the administrator session you approve, as for workflows. The rules of an acti
   gives each issue type, and each template's values. Email addresses are left out. Built from version 7.4.0. See
   [Supported apps](docs/supported-apps.md#default-values-for-create-issue-screen).
 
+* **jira:** Dynamic Forms for Jira, Deviniti's fields that show, hide and require other fields and tabs, read-only for
+  now, in the `dynamicforms_rules` toolset that the tool search offers when the app is installed:
+  `dynamicforms_getFields` lists the app's fields; and, for Jira administrators, `dynamicforms_getVisibilityRules`
+  reads which fields each option of a select field shows and makes required, `dynamicforms_getTabRules` which tabs each
+  option shows, `dynamicforms_getRuleGraph` how the rules chain, and `dynamicforms_getRuleProblems` the rules the app's
+  own check finds broken. The app's rules routes don't check who asks, so the tools ask Jira first. Built from version
+  8.2.9, and checked against 8.2.9-j10 for Jira 10. See [Supported apps](docs/supported-apps.md#dynamic-forms-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
