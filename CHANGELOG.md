@@ -169,6 +169,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   panels. Built from version 5.2.0, and checked against
   4.2.1 for Jira 10. See [Supported apps](docs/supported-apps.md#elements-copy--sync).
 
+* **confluence:** Viewtracker, bitvoodoo's page and space analytics, read-only for now, in the `viewtracker_analytics`
+  toolset that the tool search offers when the app is installed: `viewtracker_getPageAnalytics` counts a page's views
+  and unique viewers, edits and contributors, comments, likes and watches in a period, with when it was first viewed and
+  the average time spent on it; and `viewtracker_getSpaceStatus`, `viewtracker_getSpaceTopPages` and
+  `viewtracker_getSpaceTimeline` read a space's status and activity, its ten busiest pages and how it changed, for those
+  with Viewtracker's space report permission. Counts only: no tool names viewers. The tools check with Confluence that
+  you may see a page before asking Viewtracker about it, and leave out busiest pages you may not see. Built from version
+  11.2.0. See [Supported apps](docs/supported-apps.md#viewtracker).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

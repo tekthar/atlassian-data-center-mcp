@@ -34,6 +34,7 @@ describe('detectConfluenceApps', () => {
   const SCRIPTRUNNER_PROBE = '/rest/scriptrunner-confluence/latest/cql-suggestions/functions';
   const QUESTIONS_PROBE = '/rest/questions/1.0/info/version';
   const SCROLL_PROBE = '/plugins/servlet/scroll-documents/api/settings/app-version';
+  const VIEWTRACKER_PROBE = '/rest/viewtracker/1.0/swagger/json';
   const notFound = () => { throw Object.assign(new Error('Not Found'), { status: 404 }); };
 
   /** Answer each app's check by its URL. */
@@ -41,10 +42,10 @@ describe('detectConfluenceApps', () => {
     mockedRequest.mockImplementation((_config: unknown, options: { url: string }) => answer(outcomes[options.url]));
   }
 
-  it('asks draw.io for its editor config, Gliffy for its converters, Comala for a CQL helper, ScriptRunner for its CQL function names, and Questions and Scroll Content Manager for their versions when CONFLUENCE_APPS is unset, and offers those that answer', async () => {
-    answerProbes({ [DRAWIO_PROBE]: () => ({}), [GLIFFY_PROBE]: () => ({ transformers: [] }), [COMALA_PROBE]: () => ({ suggestedResults: [] }), [SCRIPTRUNNER_PROBE]: () => ({ values: ['linkedPagesOf'] }), [QUESTIONS_PROBE]: () => '9.0.0', [SCROLL_PROBE]: () => ({ appVersion: '4.9.3' }) });
+  it('asks draw.io for its editor config, Gliffy for its converters, Comala for a CQL helper, ScriptRunner for its CQL function names, Questions and Scroll Content Manager for their versions, and Viewtracker for its REST documentation when CONFLUENCE_APPS is unset, and offers those that answer', async () => {
+    answerProbes({ [DRAWIO_PROBE]: () => ({}), [GLIFFY_PROBE]: () => ({ transformers: [] }), [COMALA_PROBE]: () => ({ suggestedResults: [] }), [SCRIPTRUNNER_PROBE]: () => ({ values: ['linkedPagesOf'] }), [QUESTIONS_PROBE]: () => '9.0.0', [SCROLL_PROBE]: () => ({ appVersion: '4.9.3' }), [VIEWTRACKER_PROBE]: () => ({ swagger: '2.0' }) });
 
-    expect(await detect({})).toEqual({ ids: ['drawio', 'gliffy', 'comala', 'scriptrunner', 'questions', 'scrollcontent'], warnings: [] });
+    expect(await detect({})).toEqual({ ids: ['drawio', 'gliffy', 'comala', 'scriptrunner', 'questions', 'scrollcontent', 'viewtracker'], warnings: [] });
     expect(mockedRequest.mock.calls.map((call) => call[1])).toEqual(expect.arrayContaining([
       expect.objectContaining({ method: 'GET', url: DRAWIO_PROBE }),
       expect.objectContaining({ method: 'GET', url: GLIFFY_PROBE }),
@@ -52,20 +53,21 @@ describe('detectConfluenceApps', () => {
       expect.objectContaining({ method: 'GET', url: SCRIPTRUNNER_PROBE }),
       expect.objectContaining({ method: 'GET', url: QUESTIONS_PROBE }),
       expect.objectContaining({ method: 'GET', url: SCROLL_PROBE }),
+      expect.objectContaining({ method: 'GET', url: VIEWTRACKER_PROBE }),
     ]));
   });
 
   it('offers only the apps that are there', async () => {
-    answerProbes({ [DRAWIO_PROBE]: notFound, [GLIFFY_PROBE]: () => ({}), [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound });
+    answerProbes({ [DRAWIO_PROBE]: notFound, [GLIFFY_PROBE]: () => ({}), [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound, [VIEWTRACKER_PROBE]: notFound });
 
     expect(await detect({})).toEqual({ ids: ['gliffy'], warnings: [] });
   });
 
   it('leaves an app out quietly when the instance answers 404, and with a warning on another error', async () => {
-    answerProbes({ [DRAWIO_PROBE]: notFound, [GLIFFY_PROBE]: notFound, [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound });
+    answerProbes({ [DRAWIO_PROBE]: notFound, [GLIFFY_PROBE]: notFound, [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound, [VIEWTRACKER_PROBE]: notFound });
     expect(await detect({})).toEqual({ ids: [], warnings: [] });
 
-    answerProbes({ [DRAWIO_PROBE]: () => { throw Object.assign(new Error('Bad Gateway'), { status: 502, statusText: 'Bad Gateway' }); }, [GLIFFY_PROBE]: notFound, [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound });
+    answerProbes({ [DRAWIO_PROBE]: () => { throw Object.assign(new Error('Bad Gateway'), { status: 502, statusText: 'Bad Gateway' }); }, [GLIFFY_PROBE]: notFound, [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound, [VIEWTRACKER_PROBE]: notFound });
     const { warnings } = await detect({});
     expect(warnings).toEqual([expect.stringContaining('Could not check whether draw.io is installed (502 Bad Gateway)')]);
     expect(warnings[0]).toContain('Set CONFLUENCE_APPS=drawio');
@@ -78,6 +80,7 @@ describe('detectConfluenceApps', () => {
     expect((await detect({ CONFLUENCE_APPS: 'scriptrunner' })).ids).toEqual(['scriptrunner']);
     expect((await detect({ CONFLUENCE_APPS: 'questions' })).ids).toEqual(['questions']);
     expect((await detect({ CONFLUENCE_APPS: 'scrollcontent' })).ids).toEqual(['scrollcontent']);
+    expect((await detect({ CONFLUENCE_APPS: 'viewtracker' })).ids).toEqual(['viewtracker']);
     expect((await detect({ CONFLUENCE_APPS: 'off' })).ids).toEqual([]);
     expect(mockedRequest).not.toHaveBeenCalled();
   });

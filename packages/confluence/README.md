@@ -5,10 +5,10 @@
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
 the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence, Questions for
-Confluence and Scroll Content Manager when they're installed, so an agent can read and explain your diagrams, where
-each page stands in its approval workflow, the scripts that automate your Confluence, the questions your teams asked
-and answered, and the versions of your documentation and who has read them. Confluence's own permissions decide what
-you can do: the server can hide tools, never unlock them.
+Confluence, Scroll Content Manager and Viewtracker when they're installed, so an agent can read and explain your
+diagrams, where each page stands in its approval workflow, the scripts that automate your Confluence, the questions
+your teams asked and answered, the versions of your documentation and who has read them, and how much your pages are
+read. Confluence's own permissions decide what you can do: the server can hide tools, never unlock them.
 
 ```bash
 npx -y mcp-confluence-dc setup                          # saves your Confluence address and token
@@ -169,6 +169,7 @@ used.
 | ScriptRunner for Confluence, scripting and automation | 10 | Beta, read-only |
 | Questions for Confluence, questions and answers | 9 | Beta, read-only |
 | Scroll Content Manager, document versions, variants, translations and read requests | 4 | Beta, read-only |
+| Viewtracker, page and space analytics | 11 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -243,6 +244,21 @@ to those who may see the page. People are named by display name and username; em
 page trees of each version and language, and creating, publishing and translating versions, setting workflow states
 and sending read requests, aren't offered yet.
 
+**Viewtracker** tools, in the `viewtracker_analytics` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `viewtracker_getPageAnalytics` | Counts a page's views and unique viewers, edits and contributors, comments, likes and watches in a period, with when it was first viewed and the average time spent on it when time tracking is on. |
+| `viewtracker_getSpaceStatus` | Reads a space's pages, attachments and attachment storage now, and its user accounts, pages and attachments, and how many were active, in a period. |
+| `viewtracker_getSpaceTopPages` | Lists a space's ten busiest pages in a period, by the people active on them or the attachments or storage added. |
+| `viewtracker_getSpaceTimeline` | Reads how a space's pages, active users, attachments or storage changed, one point per day, week, month or year. |
+
+Viewtracker shows a page's analytics to those who may see the page, and a space's report to the groups its
+administrators chose for space reports and to the space's analytics administrators. Before asking Viewtracker about a
+page, the tools check with Confluence that you may see it, and busiest pages you may not see are left out and counted.
+Periods default to the last 90 days. The tools give counts only: who viewed a page, the people lists, instance-wide
+reports, exports and Viewtracker's settings aren't offered.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -274,7 +290,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker` offers those without checking; `off` offers none. |
 
 **Files**
 
