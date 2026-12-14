@@ -7,6 +7,7 @@ import { GLIFFY_CATALOG } from '../apps/gliffy/catalog.js';
 import { QUESTIONS_CATALOG } from '../apps/questions/catalog.js';
 import { SCROLL_CONTENT_CATALOG } from '../apps/scrollcontent/catalog.js';
 import { SCRIPTRUNNER_CATALOG } from '../apps/scriptrunner/catalog.js';
+import { VIEWTRACKER_CATALOG } from '../apps/viewtracker/catalog.js';
 import { CONFLUENCE_CORE_CATALOG, CONFLUENCE_TOOL_CATALOG } from '../tool-catalog.js';
 
 const SOURCE_DIR = path.join(__dirname, '..');
@@ -46,6 +47,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     ['ScriptRunner for Confluence', SCRIPTRUNNER_CATALOG, 'scriptrunner_script_editor,scriptrunner_builtin_scripts,scriptrunner_features'],
     ['Questions for Confluence', QUESTIONS_CATALOG, 'questions_qa'],
     ['Scroll Content Manager', SCROLL_CONTENT_CATALOG, 'scrollcontent_documents'],
+    ['Viewtracker', VIEWTRACKER_CATALOG, 'viewtracker_analytics'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 

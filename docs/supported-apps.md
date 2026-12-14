@@ -54,6 +54,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
 | [Scroll Content Manager](#scroll-content-manager), document versions, variants, translations and read requests | Confluence | 4 | Beta, read-only |
+| [Viewtracker](#viewtracker), page and space analytics | Confluence | 11 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -3881,6 +3882,73 @@ of its own type and its pages read through Confluence's content API; a page's wo
 health checks; and the app's writes: creating, copying, moving, translating, publishing and deleting documents and
 versions, setting workflow states, and sending read requests and reminders.
 
+## Viewtracker
+
+Viewtracker - Analytics for Confluence, by bitvoodoo, Marketplace key `ch.bitvoodoo.confluence.plugins.viewtracker`. It
+records each view of a page, blog post and attachment, with when it happened and the time spent reading, and reports on
+pages, spaces and the whole instance: views, unique viewers, edits, contributors, comments, likes and watches, and how a
+space grows. It keeps the views, view times, searches and its reports' figures in tables of its own. Added on
+2026-12-14; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Viewtracker **11.2.0** for Data Center (Marketplace build 500402470, released 2026-10-02) |
+| Confluence | 10.0.1 to 10.2.23, as this build's Marketplace listing gives |
+| REST API used | `/rest/viewtracker/1.0`, the API the app's own reports call, which bitvoodoo documents in the Swagger file the app ships and serves at `/rest/viewtracker/1.0/swagger/ui`, and Confluence's own content API to check that the reader may see a page and to read page titles |
+| Tools | 4, all read-only, in the toolset `viewtracker_analytics` |
+| Detection | `GET /rest/viewtracker/1.0/swagger/json` at startup, the app's REST documentation, which any signed-in user may read and which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`viewtracker` for this one) |
+| Status | Beta, read-only: not yet run against a live Viewtracker instance |
+
+**How the tools were built.** `javap` on the Jakarta REST resources in the plugin gave the routes, their parameters, the
+permission each checks and the beans they answer, and the plugin's descriptor gave the REST module and its filters. The
+routes and beans match the Swagger 2.0 file bitvoodoo ships in the app, for version 11.2.0. No filter signs anyone in:
+each resource acts as the signed-in Confluence user, so a personal access token works. A page's reports check that the
+user may see the page, and its average view time also needs a valid licence. A space's status report checks
+Viewtracker's space report permission, which the groups its administrators chose for space reports and the space's
+analytics administrators have; an unknown space is 404. Before asking Viewtracker about a page, the tools read it
+through Confluence's content API as the reader, so a page they may not see is refused first; the busiest pages' titles
+are read the same way. Only `GET` routes that change nothing are called. The tools use:
+
+| Tool | Request |
+|---|---|
+| `viewtracker_getPageAnalytics` | `GET /rest/api/content/{pageId}` with `expand=space`, then `GET /rest/viewtracker/1.0/report/contents/{pageId}/` `visits/total`, `unique-users/total`, `edits/total`, `contributors/total`, `comments/total`, `content-likes` and `watches/total`, and `GET /rest/viewtracker/1.0/report/view-time/contents/{pageId}/average`, each with `startDate` and `endDate` |
+| `viewtracker_getSpaceStatus` | `GET /rest/viewtracker/1.0/report/space-status/{spaceKey}/totals/current-status`, and `.../totals/activity` with `startDate` and `endDate` |
+| `viewtracker_getSpaceTopPages` | `GET /rest/viewtracker/1.0/report/space-status/{spaceKey}/top-contents-based-on` with `metric`, `startDate` and `endDate`, then `GET /rest/api/content/{pageId}` for each page |
+| `viewtracker_getSpaceTimeline` | `GET /rest/viewtracker/1.0/report/space-status/{spaceKey}/timeline` with `metrics`, `timespan`, `startDate` and `endDate` |
+
+The answers:
+- **A page's counts** come as `TotalVisitResponseViewDto`, a `total` with the first view's date in epoch milliseconds,
+  or `CountViewDto`, a `count`. Each is read on its own: one Viewtracker refuses or can't give, such as the average view
+  time when time tracking is off, is listed as unavailable with the reason, and the tool fails only when none answers.
+  The average view time is in seconds, which Viewtracker works out from the milliseconds it records.
+- **A space's status** (`ResponseModel`, with a `result` map) gives its pages and blog posts, attachments and attachment
+  storage in bytes now, and for the period its user accounts and active user accounts, its pages and blog posts and the
+  active ones, and its attachments.
+- **Busiest pages** (`TopContentBasedOnDto`) are a page id and a figure, at most ten. A page the reader may not see, or
+  that is gone, is left out and counted.
+- **Timeline points** (`TimelinePointDto`) have a date, as Viewtracker formats it or else in epoch milliseconds, and an
+  amount.
+
+Viewtracker answers `success: false` with an error on some failures, which the tools pass on. Dates are `yyyy-MM-dd`;
+left out, Viewtracker reports on the last 90 days up to today. Who viewed what is personal data: Viewtracker can list a
+page's visitors and a space's most active people where its privacy settings allow, but the tools give counts only and
+call none of its people lists.
+
+**How they were checked.** Unit tests cover:
+- each tool's requests, with the period and its defaults;
+- the check through Confluence before Viewtracker is asked about a page, and a page the reader may not see;
+- counts Viewtracker refuses or fails to give, listed as unavailable, and a page for which it gives none;
+- busiest pages with their titles, and those the reader may not see left out and counted;
+- the messages for a 404 and a 403, and dates that aren't `yyyy-MM-dd`.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager and Viewtracker
+installed, with only some of them, and with `CONFLUENCE_APPS`.
+
+**Not covered yet:** who viewed a page, and a space's visitors, contributors and most engaged people, where
+Viewtracker's privacy settings show them; instance reports, which need Viewtracker's global report permission;
+attachment, search and URL analytics; view time sessions; exports; and Viewtracker's tracking, privacy and exclusion
+settings, which its administrators change.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -4457,6 +4525,21 @@ Apps are added in this order, each step in its own release-ready change.
        the field and page mappings, and the data panels
      - [ ] Read: the global operations settings, and the issues and pages a data panel lists on an issue
      - [ ] Write: run an operation, link issues from a data panel, and change the configuration (opt-in)
+   - **Viewtracker** (`ch.bitvoodoo.confluence.plugins.viewtracker`), by bitvoodoo, chosen on 2026-12-14. After Elements
+     Copy & Sync, the most installed Data Center app not yet supported was Viewtracker (2,224) on Confluence, ahead of
+     BigPicture Enterprise (2,196) on Jira. It keeps its own data: each view of a page, blog post and attachment with
+     the time spent reading, searches, and the figures its reports are built from, which agents are asked about when
+     they check whether a page is read, which pages of a space are busiest, or how a space has grown. Its REST API,
+     which bitvoodoo documents in a Swagger file shipped with the app, takes the signed-in Confluence user, so a
+     personal access token works. Who viewed what is personal data, so the first phase gives counts only. The next on
+     Jira are BigPicture Enterprise (2,196) and Risk Register (2,148); on Confluence, Markdown for Confluence (2,173),
+     not yet checked.
+     - [x] Read: a page's views, unique viewers, edits, contributors, comments, likes, watches and average view time,
+       and a space's status, activity, busiest pages and timeline
+     - [ ] Read: who viewed a page, where the app's privacy settings allow it
+     - [ ] Read: instance reports, for those with Viewtracker's global report permission, and attachment and search
+       analytics
+     - [ ] Write: none planned: Viewtracker's tracking, privacy and exclusion settings stay with its administrators
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

@@ -27,6 +27,9 @@ import { probeScrollContent } from './scrollcontent/client.js';
 import { registerScrollContentReadTools } from './scrollcontent/read-tools.js';
 import { probeScriptRunner } from './scriptrunner/client.js';
 import { registerScriptRunnerReadTools } from './scriptrunner/read-tools.js';
+import { VIEWTRACKER_CATALOG } from './viewtracker/catalog.js';
+import { probeViewtracker } from './viewtracker/client.js';
+import { registerViewtrackerReadTools } from './viewtracker/read-tools.js';
 
 /** Confluence apps (Marketplace plugins) whose REST APIs this server can use; see detectApps in common. */
 
@@ -87,6 +90,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // GET /plugins/servlet/scroll-documents/api/settings/app-version, the app's version, for anyone.
     probe: probeScrollContent,
     register: registerScrollContentReadTools,
+  },
+  {
+    id: 'viewtracker',
+    name: 'Viewtracker',
+    pluginKeys: ['ch.bitvoodoo.confluence.plugins.viewtracker'],
+    catalog: VIEWTRACKER_CATALOG,
+    // GET /rest/viewtracker/1.0/swagger/json, the app's REST documentation, for any signed-in user.
+    probe: probeViewtracker,
+    register: registerViewtrackerReadTools,
   },
 ];
 
