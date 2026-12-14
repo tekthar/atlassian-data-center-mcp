@@ -31,6 +31,7 @@ import { OBOARD_CATALOG } from '../apps/oboard/catalog.js';
 import { ELEMENTS_CONNECT_CATALOG } from '../apps/elementsconnect/catalog.js';
 import { DEFAULT_VALUES_CATALOG } from '../apps/defaultvalues/catalog.js';
 import { DYNAMIC_FORMS_CATALOG } from '../apps/dynamicforms/catalog.js';
+import { COPY_SYNC_CATALOG } from '../apps/elementscopysync/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -296,6 +297,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Elements Connect', ELEMENTS_CONNECT_CATALOG, 'elementsconnect_fields', 'elementsconnect_getFieldValue'],
     ['Default Values', DEFAULT_VALUES_CATALOG, 'defaultvalues_templates', 'defaultvalues_getCreateDefaults'],
     ['Dynamic Forms', DYNAMIC_FORMS_CATALOG, 'dynamicforms_rules', 'dynamicforms_getVisibilityRules'],
+    ['Elements Copy & Sync', COPY_SYNC_CATALOG, 'elementscopysync_configuration', 'elementscopysync_getOperations'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 
