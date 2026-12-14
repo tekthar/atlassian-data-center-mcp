@@ -1,8 +1,6 @@
 import { withTimeout } from '@mcp-dc/common';
 import type { CancelablePromise } from '../../jira-client/core/CancelablePromise.js';
-import { MypermissionsService } from '../../jira-client/index.js';
-import { JIRA_ADMIN_PERMISSIONS } from '../../permissions.js';
-import { asRecord } from '../../tools/context.js';
+import { requireJiraAdministrator as requireAdministrator } from '../admin-access.js';
 import { callApp, startAppRequest, type AppRequest } from '../request.js';
 
 /*
@@ -30,11 +28,7 @@ export const callDynamicForms = <T = unknown>(options: AppRequest, subject: stri
 const NOT_ADMIN = 'Dynamic Forms\' rules are shown on its administration pages, to Jira administrators only, and you aren\'t one, so they aren\'t read. dynamicforms_getFields lists its fields for anyone.';
 
 /** Refuses unless Jira gives the caller the Jira administrators or system administrators permission. */
-export async function requireJiraAdministrator(): Promise<void> {
-  const permissions = asRecord(asRecord(await MypermissionsService.getPermissions()).permissions);
-  if (JIRA_ADMIN_PERMISSIONS.some((key) => asRecord(permissions[key]).havePermission === true)) return;
-  throw new Error(NOT_ADMIN);
-}
+export const requireJiraAdministrator = (): Promise<void> => requireAdministrator(NOT_ADMIN);
 
 /** GET /global-configuration: the switches every issue form reads, open to any signed-in user; it changes nothing. */
 export const probeDynamicForms = (timeoutMs: number): Promise<unknown> =>

@@ -44,6 +44,9 @@ import { registerDefaultValuesReadTools } from './defaultvalues/read-tools.js';
 import { DYNAMIC_FORMS_CATALOG } from './dynamicforms/catalog.js';
 import { probeDynamicForms } from './dynamicforms/client.js';
 import { registerDynamicFormsReadTools } from './dynamicforms/read-tools.js';
+import { COPY_SYNC_CATALOG } from './elementscopysync/catalog.js';
+import { probeCopySync } from './elementscopysync/client.js';
+import { registerCopySyncReadTools } from './elementscopysync/read-tools.js';
 import { CMJ_CATALOG } from './cmj/catalog.js';
 import { probeCmj } from './cmj/client.js';
 import { registerCmjReadTools } from './cmj/read-tools.js';
@@ -558,6 +561,15 @@ export const JIRA_APPS: JiraApp[] = [
     pluginKeys: ['com.intenso.jira.plugin.dynamic-forms'],
     probe: probeDynamicForms,
     register: registerDynamicFormsReadTools,
+  },
+  {
+    id: 'elementscopysync',
+    name: 'Elements Copy & Sync',
+    catalog: COPY_SYNC_CATALOG,
+    pluginKeys: ['com.valiantys.jira.plugins.exocet.jira-plugin-exocet-pro'],
+    // GET /rest/exocet/1.0/exocet/admin/models/labels, the labels its configuration is filtered by; changes nothing.
+    probe: probeCopySync,
+    register: registerCopySyncReadTools,
   },
 ];
 

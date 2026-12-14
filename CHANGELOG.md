@@ -158,6 +158,17 @@ in the administrator session you approve, as for workflows. The rules of an acti
   own check finds broken. The app's rules routes don't check who asks, so the tools ask Jira first. Built from version
   8.2.9, and checked against 8.2.9-j10 for Jira 10. See [Supported apps](docs/supported-apps.md#dynamic-forms-for-jira).
 
+* **jira:** Elements Copy & Sync, Elements' operations that copy an issue into another issue, in this Jira or another,
+  or into a Confluence page, and synchronisations that keep linked issues alike, read-only for now, in the
+  `elementscopysync_configuration` toolset that the tool search offers when the app is installed. For Jira
+  administrators, as on the app's administration pages: `elementscopysync_getOperations` lists the operations with
+  what each creates, where, how it is linked, and where and to whom it is offered; `elementscopysync_getOperation` reads
+  one in full with what it copies and its field or page mapping; `elementscopysync_getSynchronisations` lists the
+  synchronisations with the link types they follow, their JQL and what they copy; `elementscopysync_getFieldMappings`
+  reads the field and page mappings with their Velocity templates; and `elementscopysync_getDataPanels` the data
+  panels. Built from version 5.2.0, and checked against
+  4.2.1 for Jira 10. See [Supported apps](docs/supported-apps.md#elements-copy--sync).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

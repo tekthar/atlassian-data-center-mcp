@@ -49,6 +49,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Elements Connect](#elements-connect), fields from external data sources | Jira | 7 and 8 | Beta, read-only |
 | [Default Values for 'Create Issue' screen](#default-values-for-create-issue-screen), create screen defaults | Jira | 7 | Beta, read-only |
 | [Dynamic Forms for Jira](#dynamic-forms-for-jira), field and tab visibility rules | Jira | 8 | Beta, read-only |
+| [Elements Copy & Sync](#elements-copy--sync), issue copy and sync between projects, Jira instances and Confluence | Jira | 4 and 5 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3414,6 +3415,90 @@ select lists, the "Hide Field And Set Default Value" field and the bundled field
 field configuration pages rather than served by this API; the preview rules an administrator has not yet published;
 and changing any rule.
 
+## Elements Copy & Sync
+
+Elements Copy & Sync, by Elements (formerly Exocet, by Valiantys), Marketplace key
+`com.valiantys.jira.plugins.exocet.jira-plugin-exocet-pro`. It adds operations to issues that copy the issue into a new
+issue, in the same project, another project or another Jira reached through an application link, or into a Confluence
+page, with a field mapping that says which fields are copied and Velocity templates that fill others; synchronisations
+that keep linked issues alike, copying field changes, comments and attachments; and data panels that list related
+issues or pages on an issue, a board or the customer portal. It keeps all of this in its own tables. Jira's own data
+shows only the copied issue and its link, not which operation or synchronisation made it or why a field changed.
+Added on 2026-12-14; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **5.2.0** for Data Center (Marketplace build 2001802101, released 2026-10-05), for Jira 11.0.0 to 11.3.15. Version 4.2.1 (build 2001801881, released 2026-04-15), for Jira 10.0.0 to 10.7.4, was checked too: it has the same routes and beans |
+| REST API used | `/rest/exocet/1.0/exocet/admin/models`, the API the app's administration pages call, which the app also serves under `/rest/elements-copy-sync/1.0` and forwards to from `/elements-copy-and-sync/admin/models`. Elements publishes no REST documentation for it; the routes were checked against the administration pages' own scripts |
+| Tools | 5, all read-only, in the toolset `elementscopysync_configuration` |
+| Detection | `GET /rest/exocet/1.0/exocet/admin/models/labels` at startup, the labels the app's configuration is filtered by, which changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names two REST modules over the same package, at `/rest/exocet`
+and `/rest/elements-copy-sync`, routing modules that forward the pretty URLs of its administration and runtime pages,
+and Active Objects tables for operations with their labels, permissions and targets, synchronisations, field mappings
+and data panels. `javap` on the Jakarta REST resources gave the routes, and on the beans the fields of each answer,
+named by their `@XmlElement` annotations. The `GET` routes the tools call go to the configuration services'
+`getAll…` and `get…ById` methods and only read. No servlet filter stands in front of the API, and each resource takes
+the signed-in Jira user, so a personal access token works. The configuration is shown only on the app's administration
+pages, which are for Jira administrators, so each tool first asks Jira, as the caller, for their global permissions,
+and reads nothing from the app unless they are a Jira administrator or system administrator. The routes that change
+the configuration, back it up and restore it, and run an operation are not used.
+
+| Tool | Request |
+|---|---|
+| `elementscopysync_getOperations` | `GET /rest/api/2/mypermissions`, then `GET /rest/exocet/1.0/exocet/admin/models/operations`, with Jira's projects, issue types, link types and fields to name ids |
+| `elementscopysync_getOperation` | `GET /rest/api/2/mypermissions`, then `GET /rest/exocet/1.0/exocet/admin/models/operations/{id}`, `GET …/mappings/jira` and `GET …/mappings/confluence` for its mapping, and Jira's lists as above |
+| `elementscopysync_getSynchronisations` | `GET /rest/api/2/mypermissions`, then `GET …/synchronisations` and `GET …/mappings/jira` for the mappings' names, and Jira's link types |
+| `elementscopysync_getFieldMappings` | `GET /rest/api/2/mypermissions`, then `GET …/mappings/jira`, `GET …/mappings/confluence`, or both, and Jira's fields |
+| `elementscopysync_getDataPanels` | `GET /rest/api/2/mypermissions`, then `GET …/datapanels`, `GET …/confluencedatapanels` and `GET …/operations` for the operations' names, and Jira's projects, link types and fields |
+
+The answers:
+- **Operations** (`OperationRestModel`) give the name, the labels shown on the issue in each language, whether it shows
+  as a menu item or a button, whether the new issue is the parent or a child of the issue, the target, and the
+  activation: whether it is on, the projects (ids; none means every project), a JQL filter, and who may run it
+  (reporter, assignee, project lead, a role, a group, a user, or a group or user picked in a field), all or at least
+  one of them. A Jira target gives the application link of another Jira, or none for this one, the project (`-1` means
+  the issue's own project; or one from a field, or one picked when run), the issue type, the link to the source issue
+  with its direction, the field mapping, what is copied (attachments, comments, issue links of which types, Confluence
+  links), whether one issue is made per value of a field, the fields watchers come from, and the fields of the source
+  issue it sets. A Confluence target gives the space, the parent page, or a field that picks it, the page mapping, and
+  whether an existing page is updated. The tools name this Jira's ids from Jira's lists, read as the caller, and the
+  app's own link kinds: `999` for sub-tasks, `-5` for epics and `-6` for Advanced Roadmaps' parent.
+- **Synchronisations** (`SynchronisationRestModel`) give the link types they follow with their direction, the source
+  and target JQL, the field mapping, whether they copy edits, deletions, the issue type, attachments and comments, for
+  comments which ones, with what visibility and author and whether their origin is shown, whether changes follow links
+  in cascade, the user they act as, and the users and groups they exclude.
+- **Field mappings** (`MappingRestModel`) give the pairs of fields copied field to field and the Velocity templates
+  that fill a field; **page mappings** (`PageMappingRestModel`) how a page's title, body and labels are written from an
+  issue, and whether attachments are copied.
+- **Data panels** (`DataPanelRestModel`, `ConfluenceDataPanelRestModel`) give where a panel shows, in which projects
+  and when, the JQL or CQL it lists with, its link types, columns and totals, the operations it offers, what it hides,
+  and whether it lists issues the viewer may not link.
+
+An operation the app doesn't have is answered with a 400, which the tools explain. Ids that belong to another Jira or
+Confluence, reached through an application link, are given as they are; the application link's credentials are Jira's
+and are never in the app's answers.
+
+**How they were checked.** Unit tests cover:
+- the probe;
+- operations with Jira's names, their activation and who may run them, a target in another Jira and a Confluence
+  target, and a name filter;
+- one operation in full with its field mapping, the app's own link kinds and the copied link types with their
+  direction, and a Confluence operation with its page mapping;
+- an operation the app doesn't have;
+- synchronisations with their link types, field mapping and comment settings;
+- only the page mappings when asked;
+- data panels with the operations they offer, and Confluence data panels;
+- Jira's ids kept when Jira's lists can't be read;
+- nothing read from the app by someone who isn't a Jira administrator, for each tool, and a 404 explained.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the global operations settings and the labels themselves; the dialog an operation opens, with
+the projects, issue types and link types it offers; the issues and pages a data panel lists on an issue; the remote
+Jira and Confluence lookups; running an operation, linking issues from a data panel, and changing the configuration.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -4358,6 +4443,20 @@ Apps are added in this order, each step in its own release-ready change.
        the rules chain, and the rules the app's own check finds broken
      - [ ] Read: the options mapper's rules, and the secured select lists' and hidden fields' settings
      - [ ] Write: change rules (opt-in), which the app does only in its administration pages
+   - **Elements Copy & Sync** (`com.valiantys.jira.plugins.exocet.jira-plugin-exocet-pro`), by Elements, chosen on
+     2026-12-14. After Dynamic Forms, the most installed Data Center app not yet supported was Elements Copy & Sync
+     (2,290) on Jira, ahead of Viewtracker (2,229) on Confluence. It keeps its own data: the operations that copy an
+     issue into another issue, in this Jira or another, or into a Confluence page, with who may run them and where, the
+     synchronisations that keep linked issues alike, their field and page mappings, and the data panels. Agents are
+     asked why an issue was copied where it was, or why a field or comment changed on a linked issue, which Jira's own
+     data can't say. Its REST API takes the signed-in Jira user, so a personal access token works; the configuration
+     is for Jira administrators, as on the app's administration pages. The next on Confluence are Viewtracker (2,229)
+     and Markdown for Confluence (2,169); on Jira, BigPicture Enterprise (2,212) and Risk Register (2,147), not yet
+     checked.
+     - [x] Read: for administrators, the operations with their targets, activation and mappings, the synchronisations,
+       the field and page mappings, and the data panels
+     - [ ] Read: the global operations settings, and the issues and pages a data panel lists on an issue
+     - [ ] Write: run an operation, link issues from a data panel, and change the configuration (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
