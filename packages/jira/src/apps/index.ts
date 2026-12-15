@@ -95,6 +95,9 @@ import { registerResourcePlanningReadTools } from './resourceplanning/read-tools
 import { RICH_FILTERS_CATALOG } from './richfilters/catalog.js';
 import { startRichFiltersRequest } from './richfilters/client.js';
 import { registerRichFiltersReadTools } from './richfilters/read-tools.js';
+import { RISK_REGISTER_CATALOG } from './riskregister/catalog.js';
+import { probeRiskRegister } from './riskregister/client.js';
+import { registerRiskRegisterReadTools } from './riskregister/read-tools.js';
 import { ROADMAPS_CATALOG } from './roadmaps/catalog.js';
 import { startRoadmapsRequest } from './roadmaps/client.js';
 import { registerRoadmapsReadTools } from './roadmaps/read-tools.js';
@@ -570,6 +573,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/exocet/1.0/exocet/admin/models/labels, the labels its configuration is filtered by; changes nothing.
     probe: probeCopySync,
     register: registerCopySyncReadTools,
+  },
+  {
+    id: 'riskregister',
+    name: 'Risk Register',
+    catalog: RISK_REGISTER_CATALOG,
+    pluginKeys: ['com.projectbalm.riskregister.riskregister-jira'],
+    // GET /rest/projectbalm/riskregister/1.0/models, the risk models, open to any signed-in user; changes nothing.
+    probe: probeRiskRegister,
+    register: registerRiskRegisterReadTools,
   },
 ];
 
