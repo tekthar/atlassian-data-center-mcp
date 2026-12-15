@@ -187,6 +187,13 @@ in the administrator session you approve, as for workflows. The rules of an acti
   you may browse, or you are a Jira administrator. Built from version 9.0.1. See
   [Supported apps](docs/supported-apps.md#risk-register).
 
+* **jira:** Timetracker, STAGIL by catworkx's worklog reports, read-only for now, in the `timetracker_worklogs` toolset
+  that the tool search offers when the app is installed: `timetracker_findWorklogs` finds the work logged between two
+  days by person, group, project or issue, with the attributes people picked for each worklog;
+  `timetracker_getWorklog` reads one worklog by id; and `timetracker_getWorklogAttributes` lists the attributes. A
+  worklog is returned only once Jira shows it to you, with Jira's author, start, time spent and comment; costs are left
+  out. Built from version 7.0.2. See [Supported apps](docs/supported-apps.md#timetracker).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

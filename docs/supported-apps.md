@@ -51,6 +51,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Dynamic Forms for Jira](#dynamic-forms-for-jira), field and tab visibility rules | Jira | 8 | Beta, read-only |
 | [Elements Copy & Sync](#elements-copy--sync), issue copy and sync between projects, Jira instances and Confluence | Jira | 4 and 5 | Beta, read-only |
 | [Risk Register](#risk-register), risks scored by probability and impact | Jira | 9 | Beta, read-only |
+| [Timetracker](#timetracker), worklog reports and attributes | Jira | 7 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3574,6 +3575,66 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** risk registers (the app's per-project settings), the matrix gadget, a model's health report, and
 setting or changing an assessment or a model.
 
+## Timetracker
+
+Timetracker for Jira, by STAGIL by catworkx (formerly Everit), Marketplace key `org.everit.jira.timetracker.plugin`. It
+gives people a calendar to log work in, and reports of the work logged by person, group, project or issue. Worklogs are
+Jira's own, but the app keeps its own data beside them: the worklog attributes (categories such as Billable) people
+pick for each worklog, saved report filters, cost rates and its permission settings. Added on 2026-12-15; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **7.0.2** for Data Center (Marketplace build 201903193961, released 2026-10-27), for Jira 11.0.0 to 11.3.15 |
+| REST API used | `/rest/jttp-rest/latest`, the API the app's pages call, part of which STAGIL documents as its public REST API, read from the app's bytecode |
+| Tools | 3, all read-only, in the toolset `timetracker_worklogs` |
+| Detection | `GET /rest/jttp-rest/latest/worklog-category/getEnabledCategories` at startup, the worklog attributes read from the app's tables, which answers the Timetracker groups the app's settings name (everyone when none is named) and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names one REST module, at `/rest/jttp-rest` (version 4, also
+served as `latest`), no servlet filter, and Active Objects tables for worklog attributes and the attributes picked for
+each worklog, report filters, cost rates, permissions and settings. `javap` on the Jakarta REST resources gave the
+routes, and on the beans the fields of each answer, which the app writes with Gson. Each resource takes the signed-in
+Jira user, so a personal access token works. STAGIL's REST API pages (worklog query, worklog query with usernames,
+worklog CRUD) agree with the bytecode. The routes that save, copy, move and delete worklogs, reset a report's
+criteria, and send reminders about missing days are not used.
+
+| Tool | Request |
+|---|---|
+| `timetracker_findWorklogs` | `GET /rest/jttp-rest/latest/worklog-query/withUserName?filterConditionJson=…&customFieldsFilter=[]`, then `GET /rest/api/2/issue/{key}/worklog` for each issue on the page |
+| `timetracker_getWorklog` | `GET …/public/worklog/{id}`, then `GET /rest/api/2/issue/{key}/worklog/{id}` |
+| `timetracker_getWorklogAttributes` | `GET …/worklog-category/getEnabledCategories`, with `queryString` when given |
+
+The answers:
+- The **worklog search** answers in a `text/html` body, so the tool asks for that type: JSON
+  (`WorklogQueryResponseContainer`) when it ran, a list of rows with each worklog's details, or a sentence saying what
+  was wrong, still with status 200. It is open to the reporting groups the app's settings name, and returns only the
+  caller's own work unless the app's settings let the caller see other people's. An empty custom field filter keeps it
+  from reading every custom field of every issue; a missing group list makes it fail, so both name lists are always
+  sent. The tools keep each row's issue key and summary, project name and attributes, and leave out the costs, cost
+  rate type and currency, the project's description and the issue's assignee, reporter and other fields.
+- A **worklog by id** (`Worklog`) gives the issue key, start, time spent, author's user key, comment and attribute
+  names.
+- The **attributes** (`WorklogCategoryNameDTO`) give each enabled attribute's id and name.
+
+So that a worklog is read only by someone who could see it in Jira, the tools return a worklog only once Jira returns
+it to the caller, and take its author, start, time spent and comment from Jira. A search result counts the worklogs
+left out. A worklog Jira doesn't show reads as not found, as one that isn't there does.
+
+**How they were checked.** Unit tests cover:
+- the probe;
+- the search's request: the `text/html` type, the empty custom field filter, and both name lists;
+- worklogs Jira hides, on an issue the caller can't browse or limited to others, left out and counted, and no costs,
+  email or issue people returned;
+- the sentence the search answers with instead of worklogs;
+- a worklog by id read only once Jira shows it, and the same not-found answer whether Jira hides it or it isn't there;
+- the attributes, and a refusal explained.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** saved report filters, the summary reports by project, issue and person, the worklog totals, the
+cost reports, and logging or changing work.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -4631,6 +4692,19 @@ Apps are added in this order, each step in its own release-ready change.
        inherent and residual level of risk, treatment and plans
      - [ ] Read: the risk registers' per-project settings, and a model's health report
      - [ ] Write: assess a risk and change models (opt-in)
+   - **Timetracker** (`org.everit.jira.timetracker.plugin`), by STAGIL by catworkx, chosen on 2026-12-15. After Risk
+     Register, the most installed Data Center app not yet supported was Timetracker (2,134) on Jira, ahead of Mermaid
+     Charts & Diagrams (2,122) on Confluence. It keeps its own data beside Jira's worklogs: the worklog attributes people
+     pick for each worklog, saved report filters, cost rates and its permission settings. Agents are asked how much time
+     went where, by person, project or attribute such as Billable, and Jira's own API has no attributes to give.
+     Its REST API takes the signed-in Jira user, so a personal access token works. Another person's time is personal,
+     so the tools return only the worklogs both the app's reports and Jira show the caller. The next are Mermaid Charts
+     & Diagrams (2,122) and Optics (2,098) on Confluence, and Reports and Timesheets (2,104) and Capture for Jira (2,083)
+     on Jira, not yet checked.
+     - [x] Read: the work logged in a date range with its attributes, one worklog by id, and the attributes people may
+       pick
+     - [ ] Read: saved report filters, and the summary and cost reports, where the app's own permissions allow them
+     - [ ] Write: log and change work with attributes (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

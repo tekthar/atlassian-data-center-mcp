@@ -98,6 +98,9 @@ import { registerRichFiltersReadTools } from './richfilters/read-tools.js';
 import { RISK_REGISTER_CATALOG } from './riskregister/catalog.js';
 import { probeRiskRegister } from './riskregister/client.js';
 import { registerRiskRegisterReadTools } from './riskregister/read-tools.js';
+import { TIMETRACKER_CATALOG } from './timetracker/catalog.js';
+import { probeTimetracker } from './timetracker/client.js';
+import { registerTimetrackerReadTools } from './timetracker/read-tools.js';
 import { ROADMAPS_CATALOG } from './roadmaps/catalog.js';
 import { startRoadmapsRequest } from './roadmaps/client.js';
 import { registerRoadmapsReadTools } from './roadmaps/read-tools.js';
@@ -582,6 +585,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/projectbalm/riskregister/1.0/models, the risk models, open to any signed-in user; changes nothing.
     probe: probeRiskRegister,
     register: registerRiskRegisterReadTools,
+  },
+  {
+    id: 'timetracker',
+    name: 'Timetracker',
+    catalog: TIMETRACKER_CATALOG,
+    pluginKeys: ['org.everit.jira.timetracker.plugin'],
+    // GET /rest/jttp-rest/latest/worklog-category/getEnabledCategories, the worklog attributes; changes nothing.
+    probe: probeTimetracker,
+    register: registerTimetrackerReadTools,
   },
 ];
 
