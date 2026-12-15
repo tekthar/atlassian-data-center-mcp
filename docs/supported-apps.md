@@ -50,6 +50,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Default Values for 'Create Issue' screen](#default-values-for-create-issue-screen), create screen defaults | Jira | 7 | Beta, read-only |
 | [Dynamic Forms for Jira](#dynamic-forms-for-jira), field and tab visibility rules | Jira | 8 | Beta, read-only |
 | [Elements Copy & Sync](#elements-copy--sync), issue copy and sync between projects, Jira instances and Confluence | Jira | 4 and 5 | Beta, read-only |
+| [Risk Register](#risk-register), risks scored by probability and impact | Jira | 9 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3500,6 +3501,79 @@ Detection is tested with every Jira app installed, with only some of them, and w
 the projects, issue types and link types it offers; the issues and pages a data panel lists on an issue; the remote
 Jira and Confluence lookups; running an operation, linking issues from a data panel, and changing the configuration.
 
+## Risk Register
+
+Risk Register for Jira, by ProjectBalm, Marketplace key `com.projectbalm.riskregister.riskregister-jira`. It turns
+issues into risks: it adds Impact and Probability select fields, their residual counterparts, treatment, treatment plan,
+contingency plan and realization fields, and two calculated fields that show the inherent and residual level of risk. It
+keeps risk models in its own tables: a probability scale, an impact scale and levels of risk, a matrix that maps each
+pair of a probability and an impact to a level, and the projects each model scores, with one default model for the
+rest. Jira's own data holds only the options picked on each issue, not the level of risk they make. Added on
+2026-12-15; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **9.0.1** for Data Center (Marketplace build 900000100, released 2026-11-25), for Jira 11.0.0 to 11.3.15 |
+| REST API used | `/rest/projectbalm/riskregister/1.0`, the API the app's pages call, read from the app's bytecode |
+| Tools | 4, all read-only, in the toolset `riskregister_risks` |
+| Detection | `GET /rest/projectbalm/riskregister/1.0/models` at startup, the risk models read from the app's tables, which answers any signed-in user and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names one REST module, at `/rest/projectbalm/riskregister/1.0`,
+no servlet filter, the two custom field types, and Active Objects tables for risk models with their scales, levels,
+mappings, project contexts and field configurations. `javap` on the Jakarta REST resources gave the routes, and on the
+beans the fields of each answer, which the app writes with Jackson. Each resource takes the signed-in Jira user, so a
+personal access token works. The model routes (`/models`, `/models/{id}`, `/models/relevant`) and the field route
+(`/fields`) only read the app's tables and Jira's field configuration. The calculated risk
+fields' level is worked out from the picked options' positions: `javap` on the app's risk and assessment services
+showed that it takes each option's sequence in its select field as the index of a step of the model's scale, highest
+rank first, and looks the pair up in the model's mappings. The tools do the same. The routes that change models and
+fields, set or remove an issue's assessment, refresh a model's health, preview a deletion, and set up projects' schemes
+are not used.
+
+| Tool | Request |
+|---|---|
+| `riskregister_getRiskModels` | `GET /rest/projectbalm/riskregister/1.0/models`, and `GET /rest/api/2/project` for the projects the caller may browse; `GET /rest/api/2/mypermissions` when a model would be hidden |
+| `riskregister_getRiskModel` | With a model id, `GET …/models/{id}?expand=context` and the projects as above; with a project key, `GET /rest/api/2/project/{key}`, then `GET …/models/relevant?project={id}` |
+| `riskregister_getRisk` | `GET …/fields`, then `GET /rest/api/2/issue/{key}` with the risk fields, then `GET …/models/relevant?project={id}` for the issue's project |
+| `riskregister_findRisks` | `GET …/fields` and `GET /rest/api/2/project/{key}`, then `POST /rest/api/2/search` for the issues whose Impact or Probability is set, and `GET …/models/relevant?project={id}` |
+
+The answers:
+- **Models** (`RiskModel`) give the name, the context (`singleton` for the default model, or the projects it scores,
+  as ids or, with `expand=context`, ids, keys and names), the matrix's orientation, the impacts and probabilities
+  (`name`, `description`, `rank`, `magnitude`), the levels of risk with their colours, and the mappings (`i`, `p`, `l`:
+  an impact, a probability and the level they map to). The list (`RiskModelPrecis`) gives each model's name, context
+  with project names, and stored health. The tools leave out the colours and ids, and lay the matrix out as the app
+  draws it.
+- **Fields** (`CustomFields`) give each of the app's fields by role, with its id, name, type and searcher, and its
+  options with their id, value and sequence. The tools use the ids and sequences only.
+- A risk's estimates come from Jira's issue, read as the caller: the picked option of each Impact and Probability
+  field, whose sequence picks the step of the project's model. The treatment, plans and realization are given as a
+  select option's value or a text field's text; any other kind of value is left out.
+
+A model's context names the projects it applies to. So that a model is read only by someone who could meet it in Jira,
+the tools show a model only when it is the default, which scores every project without a model of its own, when it
+applies to a project Jira lists for the caller, or when the caller is a Jira administrator, and they name only the
+projects the caller may browse. A project's model is read only after Jira has found the project or issue for the
+caller.
+
+**How they were checked.** Unit tests cover:
+- the probe;
+- the models listed with only the projects the caller may browse named, the others counted, and a model that applies
+  only to hidden projects left out, or listed for a Jira administrator, and no permission check when none would be;
+- one model's scales, levels and matrix in both orientations, without colours, and a hidden model refused unless the
+  caller is a Jira administrator;
+- a project's model read only after Jira finds the project, and the default model for a project without its own;
+- a risk's inherent and residual level worked out from its options' positions, its plans, a user value left out, an
+  issue without an assessment, and no model read for an issue Jira doesn't show;
+- a project's risks found with JQL on the app's fields, a page at a time;
+- every request to the app a `GET`.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** risk registers (the app's per-project settings), the matrix gadget, a model's health report, and
+setting or changing an assessment or a model.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -4540,6 +4614,23 @@ Apps are added in this order, each step in its own release-ready change.
      - [ ] Read: instance reports, for those with Viewtracker's global report permission, and attachment and search
        analytics
      - [ ] Write: none planned: Viewtracker's tracking, privacy and exclusion settings stay with its administrators
+   - **Risk Register** (`com.projectbalm.riskregister.riskregister-jira`), by ProjectBalm, chosen on 2026-12-15. After
+     Viewtracker, the most installed Data Center apps not yet supported were BigPicture Enterprise (2,196) on Jira and
+     Markdown for Confluence (2,173) on Confluence, then Risk Register (2,148) on Jira. BigPicture Enterprise 8.70.11.7
+     was checked: it is a separate plugin, `softwareplant.bigpictureenterprise`, that adds licensing, diagnostics,
+     snapshots and other platform services to BigPicture, and its own tables hold only those settings; the portfolio
+     data it shows is BigPicture's, which BigPicture's tools already read. Markdown for Confluence 3.8.14 was checked:
+     its macros render Markdown from the page, an attachment or a URL, and its only REST resource sets up the profiles
+     that let a macro reach a URL, so it keeps no data an agent would read. Risk Register keeps its own data: the risk
+     models that score risks, with their probability and impact scales, levels of risk, matrix and the projects they
+     apply to. Agents are asked which risks in a project are high and why, which Jira's own data can't say, as it holds
+     only the options picked on each issue. Its REST API takes the signed-in Jira user, so a personal access token
+     works. The next on Jira are Timetracker (2,137) and Reports and Timesheets (2,102); on Confluence, Mermaid Charts
+     & Diagrams (2,122) and Optics (2,099), not yet checked.
+     - [x] Read: the risk models with their scales, levels and matrix, and a project's or issue's risks with their
+       inherent and residual level of risk, treatment and plans
+     - [ ] Read: the risk registers' per-project settings, and a model's health report
+     - [ ] Write: assess a risk and change models (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

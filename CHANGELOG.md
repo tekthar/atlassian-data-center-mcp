@@ -178,6 +178,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   you may see a page before asking Viewtracker about it, and leave out busiest pages you may not see. Built from version
   11.2.0. See [Supported apps](docs/supported-apps.md#viewtracker).
 
+* **jira:** Risk Register, ProjectBalm's risks scored by probability and impact, read-only for now, in the
+  `riskregister_risks` toolset that the tool search offers when the app is installed: `riskregister_findRisks` lists a
+  project's risks, and `riskregister_getRisk` reads one, with its inherent and residual probability, impact and level of
+  risk, worked out from the project's risk model as the app does, and its treatment and plans; risks are read through
+  Jira, so only issues you may browse. `riskregister_getRiskModels` and `riskregister_getRiskModel` read the risk
+  models with their scales, levels of risk and matrix; a model is shown when it is the default, applies to a project
+  you may browse, or you are a Jira administrator. Built from version 9.0.1. See
+  [Supported apps](docs/supported-apps.md#risk-register).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
