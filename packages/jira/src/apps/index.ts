@@ -32,6 +32,9 @@ import { registerBigTemplateReadTools } from './bigtemplate/read-tools.js';
 import { CALENDAR_FOR_JIRA_CATALOG } from './calendarforjira/catalog.js';
 import { probeCalendarForJira } from './calendarforjira/client.js';
 import { registerCalendarForJiraReadTools } from './calendarforjira/read-tools.js';
+import { CAPTURE_CATALOG } from './capture/catalog.js';
+import { probeCapture } from './capture/client.js';
+import { registerCaptureReadTools } from './capture/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -606,6 +609,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/aio-jr/1.0/public/ping, which answers UP without making the app's profile of anyone; changes nothing.
     probe: probeReportsTimesheets,
     register: registerReportsTimesheetsReadTools,
+  },
+  {
+    id: 'capture',
+    name: 'Capture for Jira',
+    catalog: CAPTURE_CATALOG,
+    pluginKeys: ['com.atlassian.bonfire.plugin'],
+    // GET /rest/bonfire/1.0/plugin/details, the app's version and build; changes nothing.
+    probe: probeCapture,
+    register: registerCaptureReadTools,
   },
 ];
 
