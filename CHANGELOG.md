@@ -194,6 +194,14 @@ in the administrator session you approve, as for workflows. The rules of an acti
   worklog is returned only once Jira shows it to you, with Jira's author, start, time spent and comment; costs are left
   out. Built from version 7.0.2. See [Supported apps](docs/supported-apps.md#timetracker).
 
+* **jira:** Reports and Timesheets for Jira, Appfire's reports and timesheet approvals, read-only for now, in the
+  `reportstimesheets_reports` toolset that the tool search offers when the app is installed:
+  `reportstimesheets_listReports` lists the reports you saved and those shared with you;
+  `reportstimesheets_listTeams` your teams; and `reportstimesheets_listTimesheetApprovals` the timesheets waiting for
+  your approval or already decided. The app's REST API doesn't check the groups its settings open it to, so the tools
+  do. People are named without email; published links, access codes and timesheet time data are left out. Built from
+  version 8.1.4. See [Supported apps](docs/supported-apps.md#reports-and-timesheets-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

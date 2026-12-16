@@ -52,6 +52,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Elements Copy & Sync](#elements-copy--sync), issue copy and sync between projects, Jira instances and Confluence | Jira | 4 and 5 | Beta, read-only |
 | [Risk Register](#risk-register), risks scored by probability and impact | Jira | 9 | Beta, read-only |
 | [Timetracker](#timetracker), worklog reports and attributes | Jira | 7 | Beta, read-only |
+| [Reports and Timesheets for Jira](#reports-and-timesheets-for-jira), saved reports, teams and timesheet approvals | Jira | 8 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3635,6 +3636,78 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** saved report filters, the summary reports by project, issue and person, the worklog totals, the
 cost reports, and logging or changing work.
 
+## Reports and Timesheets for Jira
+
+Reports and Timesheets for Jira, by Appfire (formerly Kaanha), Marketplace key `com.kaanha.reports`. It builds reports
+over Jira's issues and worklogs, which people save, share with others and with teams, publish and email on a schedule,
+and adds timesheets people submit for their manager's approval. It keeps its own data: saved reports and their pages,
+teams, timesheets with their approval status, timers, non-project time, custom attributes and calculated fields. Added
+on 2026-12-16; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **8.1.4** for Data Center (Marketplace build 1007530, released 2026-11-30), for Jira 11.0.0 to 11.3.15 |
+| REST API used | `/rest/aio-jr/1.0`, the API the app's pages call, read from the app's bytecode; Appfire's support articles name its `/user/reports` route |
+| Tools | 3, all read-only, in the toolset `reportstimesheets_reports` |
+| Detection | `GET /rest/aio-jr/1.0/public/ping` at startup, which answers `UP` to anyone; the app's filter lets its public routes through without making its profile of the caller, so it changes nothing in the app's tables. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names one REST module, at `/rest/aio-jr/1.0`, behind the app's
+authentication filter; a servlet for its pages; a public REST API servlet that takes the app's own per-person API token
+rather than Jira's; and Active Objects tables for reports, report pages, shares, schedules, teams, timesheets, timers,
+non-project hours and tasks, custom attributes and calculated fields. `javap` on the Jakarta REST resources gave the
+routes, and on the beans the fields of each answer. The filter takes the signed-in Jira user, so a personal access
+token works. It keeps the app's context in the HTTP session, and as the tools keep no session, each call opens a new
+one and looks up the app's profile of the caller, which the app makes the first time someone uses it. So the tools call
+the app one route at a time, never two at once. Appfire's support article on missing reports names
+`/rest/aio-jr/1.0/user/reports` as the route My Reports loads. The public REST API, the routes that save, share, run,
+publish and export reports, submit, approve and reject timesheets, and start and stop timers, and the one that hands
+out the caller's own app token, are not used.
+
+| Tool | Request |
+|---|---|
+| `reportstimesheets_listReports` | `GET /rest/aio-jr/1.0/user/reports` and `GET …/user/reports/shared` |
+| `reportstimesheets_listTeams` | `GET …/user/teams` and `GET …/user/teams/shared` |
+| `reportstimesheets_listTimesheetApprovals` | `GET …/timesheet/approvalQueue` and `GET …/timesheet/backUpApprovalQueue`, or `GET …/timesheet/pastApprovals` |
+
+Each tool first reads `GET …/admin-read/addOnPermissions`; see below.
+
+The answers:
+- A **report** (`ReportTo`) gives its id, name, description, category, owner, pages, whether the caller owns it or may
+  only read it, when it changed, its published link and access code, the people and teams it is shared with, whether
+  the caller gets its scheduled email, and how its last run went. The tools keep whether it is published, not the link
+  or the code, which open it to anyone, and the number of shares, not who they are; a page gives only its name, not its
+  query or results.
+- A **team** (`TeamTo`) gives its id, name, owner, members, member teams and who it is shared with; the tools leave out
+  the last.
+- A **timesheet** (`TimesheetTo`) gives its id, submitter, period, status, total, approver, raw time data and approval
+  history. The tools leave out the time data and the history.
+- People (`UserTo`) carry their email address, time zone and account id; the tools give only the username and display
+  name.
+
+The app shows itself, its menu item and issue panel, only to Jira administrators and the groups its settings name, or
+to everyone when none is named, but its REST API doesn't check this. So each tool first asks the app which groups those
+are, and Jira whether the caller is an administrator (`GET /rest/api/2/mypermissions`) or in one of them
+(`GET /rest/api/2/myself?expand=groups`), and reads nothing otherwise. The other routes answer only with the caller's
+own reports and teams, those shared with them, and the timesheets of the people whose timesheets they approve.
+
+**How they were checked.** Unit tests cover:
+- the probe;
+- reports saved and shared, without the published link, access code, emails, people shared with or page queries;
+- only the reports asked for;
+- teams with their members by name only;
+- timesheets waiting for approval, as approver and as a backup, without their time data or history, and past
+  approvals;
+- the app's group access: refused outside the groups before anything is read, and let in for members and Jira
+  administrators;
+- a page answered instead of data, in words, and a missing app and a refusal explained.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** running a report and reading its results, the caller's own timesheets, timers and non-project
+time, calculated fields, custom attributes, scheduled emails, and saving, sharing or publishing a report or submitting,
+approving or rejecting a timesheet.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -4705,6 +4778,20 @@ Apps are added in this order, each step in its own release-ready change.
        pick
      - [ ] Read: saved report filters, and the summary and cost reports, where the app's own permissions allow them
      - [ ] Write: log and change work with attributes (opt-in)
+   - **Reports and Timesheets for Jira** (`com.kaanha.reports`), by Appfire (formerly Kaanha), chosen on 2026-12-16.
+     After Timetracker, the most installed Data Center app not yet supported was Mermaid Charts & Diagrams (2,122) on
+     Confluence, then Reports and Timesheets (2,104) on Jira. Mermaid Charts & Diagrams 1.2.15 was checked: its macro
+     keeps each diagram's Mermaid text in its body, in the page's storage format that the Confluence server already
+     reads, and its only REST route renders the editor's preview, so it keeps no data of its own. Reports and Timesheets
+     keeps its own data: saved and shared reports, teams, and timesheets with their approval status. Agents are asked
+     which reports someone has and which timesheets wait for their approval, which Jira's own API can't say. Its REST
+     API takes the signed-in Jira user, so a personal access token works; it doesn't check the groups the app's settings
+     open it to, so the tools do. The next are Optics (2,098) on Confluence and Capture for Jira (2,083), not yet
+     checked.
+     - [x] Read: the caller's saved and shared reports, their teams, and the timesheets waiting for their approval or
+       already decided
+     - [ ] Read: a report's results, the caller's own timesheets, timers and non-project time
+     - [ ] Write: submit, approve and reject timesheets, and save and share reports (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
