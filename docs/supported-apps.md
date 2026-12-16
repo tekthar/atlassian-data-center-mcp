@@ -53,6 +53,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Risk Register](#risk-register), risks scored by probability and impact | Jira | 9 | Beta, read-only |
 | [Timetracker](#timetracker), worklog reports and attributes | Jira | 7 | Beta, read-only |
 | [Reports and Timesheets for Jira](#reports-and-timesheets-for-jira), saved reports, teams and timesheet approvals | Jira | 8 | Beta, read-only |
+| [Capture for Jira](#capture-for-jira), exploratory test sessions, their notes and raised issues | Jira | 11 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3708,6 +3709,69 @@ Detection is tested with every Jira app installed, with only some of them, and w
 time, calculated fields, custom attributes, scheduled emails, and saving, sharing or publishing a report or submitting,
 approving or rejecting a timesheet.
 
+## Capture for Jira
+
+Capture for Jira, by Atlassian, Marketplace key `com.atlassian.bonfire.plugin`. Testers run exploratory test sessions
+in it: each session has a project, an assignee, a status, the issues it tests, the people who join it, the notes they
+take as they go, and the issues they raise from it with the app's browser extension. It keeps its own data: sessions,
+notes, templates and variables, in Jira's property sets. Added on 2026-12-16; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **11.0.0** for Data Center (Marketplace version 11.0.0.1100245, build 3000584, released 2026-10-01), for Jira 11.0.0 to 11.3.15 |
+| REST API used | `/rest/bonfire/1.0`, the API the app's pages and browser extension call, read from the app's bytecode; Atlassian doesn't publish it |
+| Tools | 2, all read-only, in the toolset `capture_sessions` |
+| Detection | `GET /rest/bonfire/1.0/plugin/details` at startup, the app's version and build, which changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names one REST module, at `/rest/bonfire/1.0`; custom fields for
+the sessions an issue was raised in and its testing status; a JQL function; project and profile tab panels; and two
+servlet filters, one adding a P3P header and one serving old resource paths, neither of which signs anyone in. The app
+keeps its sessions, notes, templates and variables in Jira's property sets rather than Active Objects. `javap` on the
+Jakarta REST resources gave the routes and their query parameters, and on the beans the fields of each answer. Each
+resource takes the signed-in Jira user, so a personal access token works, and refuses with 403 when the app's licence
+isn't valid. The routes that create, start, pause, complete, share, join and delete sessions, add, change and resolve
+notes, raise and unraise issues, upload attachments, send invitations and run upgrade tasks are not used.
+
+| Tool | Request |
+|---|---|
+| `capture_findSessions` | `GET /rest/bonfire/1.0/sessions/filtered`, after `GET /rest/api/2/project/{key}` for each project named |
+| `capture_getSession` | `GET …/sessions/{id}`, then `GET /rest/api/2/mypermissions?projectKey=` for the session's project |
+
+The answers:
+- A **session** (`SessionBean`) gives its id, name, status, assignee, link, whether it is shared, its project's id, key
+  and name, the assignee's avatar links and the caller's permissions on it. The tools leave out the avatars and the
+  permissions.
+- One session (`FullSessionBean`) adds its additional information, as rendered HTML and as typed, the time spent, the
+  issues it tests and those raised in it, its participants with when they joined and left, and its notes. The tools
+  turn the HTML into text and leave out each issue's icon and REST link.
+- A **note** (`NoteBean`) gives its author, when it was taken, its text as rendered HTML and as typed, its resolution,
+  its tags, the author's avatar link and whether the caller may edit it. The tools keep the text, as text, and leave
+  out the avatar and the edit flag.
+- People are given by username and display name only.
+
+The app's search of sessions keeps to the projects the caller may browse. A session read by id is shown only once Jira
+says the caller has Browse projects in its project, the same rule, and otherwise the tool answers as for a session that
+doesn't exist. Finding the project isn't enough, since Jira also shows a project to its administrators without Browse
+projects.
+The issues a session tests and those raised in it come from Jira's search, run as the caller, so they are only those
+the caller may browse. Projects named in a search are looked up in Jira first, which also gives the ids the app takes.
+
+**How they were checked.** Unit tests cover:
+- the probe;
+- sessions found with each filter and sort, and the next page, without avatars or permissions;
+- a project Jira doesn't find for the caller, which isn't searched;
+- one session with its notes as text, a page at a time, and its participants and issues by name and key only;
+- a session in a project the caller may not browse, including one they administer without Browse projects, or without a
+  project, answered as not found;
+- a session the app doesn't have, a missing app and a refusal explained;
+- GET requests only.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** session templates and variables, a session's activity, the test sessions gadget, and creating,
+starting, pausing, completing or sharing a session, or adding a note.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -4792,6 +4856,20 @@ Apps are added in this order, each step in its own release-ready change.
        already decided
      - [ ] Read: a report's results, the caller's own timesheets, timers and non-project time
      - [ ] Write: submit, approve and reject timesheets, and save and share reports (opt-in)
+   - **Capture for Jira** (`com.atlassian.bonfire.plugin`), by Atlassian, chosen on 2026-12-16. After Reports and
+     Timesheets, the most installed Data Center app not yet supported was Optics (2,097) on Confluence, then Capture for
+     Jira (2,083) on Jira. Optics 1.0.18.1, by Caelor, was checked: its three macros, cards, buttons and panels, keep
+     their content in the page's storage format that the Confluence server already reads, and its only REST resource
+     looks up icons, so it keeps no data of its own. Capture for Jira keeps its own data: exploratory test sessions with
+     their notes, participants and the issues raised in them. Agents are asked what a test session found and which
+     sessions are still open, which Jira's own API can't say, as it holds only the raised issues. Its REST API takes the
+     signed-in Jira user, so a personal access token works. The next are Gantt Chart Planner for Confluence (2,068) and
+     Navitabs (2,055) on Confluence, and Event Calendar for Jira (2,007) and QMetry Test Management (2,006) on Jira, not
+     yet checked.
+     - [x] Read: test sessions by project, assignee, status or name, and one session with its notes, participants, the
+       issues it tests and the issues raised in it
+     - [ ] Read: session templates and the caller's variables
+     - [ ] Write: create, start, pause and complete sessions, and add notes (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

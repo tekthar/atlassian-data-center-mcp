@@ -202,6 +202,13 @@ in the administrator session you approve, as for workflows. The rules of an acti
   do. People are named without email; published links, access codes and timesheet time data are left out. Built from
   version 8.1.4. See [Supported apps](docs/supported-apps.md#reports-and-timesheets-for-jira).
 
+* **jira:** Capture for Jira, Atlassian's exploratory test sessions, read-only for now, in the `capture_sessions`
+  toolset that the tool search offers when the app is installed: `capture_findSessions` finds sessions by project,
+  assignee, status or name; and `capture_getSession` reads one session with its notes as text, participants, the
+  issues it tests and the issues raised in it. Sessions are shown only in projects Jira lets you browse, and people
+  are named without avatars. Built from version 11.0.0. See
+  [Supported apps](docs/supported-apps.md#capture-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
