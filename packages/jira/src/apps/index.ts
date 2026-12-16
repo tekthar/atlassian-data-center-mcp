@@ -101,6 +101,9 @@ import { registerRiskRegisterReadTools } from './riskregister/read-tools.js';
 import { TIMETRACKER_CATALOG } from './timetracker/catalog.js';
 import { probeTimetracker } from './timetracker/client.js';
 import { registerTimetrackerReadTools } from './timetracker/read-tools.js';
+import { REPORTS_TIMESHEETS_CATALOG } from './reportstimesheets/catalog.js';
+import { probeReportsTimesheets } from './reportstimesheets/client.js';
+import { registerReportsTimesheetsReadTools } from './reportstimesheets/read-tools.js';
 import { ROADMAPS_CATALOG } from './roadmaps/catalog.js';
 import { startRoadmapsRequest } from './roadmaps/client.js';
 import { registerRoadmapsReadTools } from './roadmaps/read-tools.js';
@@ -594,6 +597,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/jttp-rest/latest/worklog-category/getEnabledCategories, the worklog attributes; changes nothing.
     probe: probeTimetracker,
     register: registerTimetrackerReadTools,
+  },
+  {
+    id: 'reportstimesheets',
+    name: 'Reports and Timesheets for Jira',
+    catalog: REPORTS_TIMESHEETS_CATALOG,
+    pluginKeys: ['com.kaanha.reports'],
+    // GET /rest/aio-jr/1.0/public/ping, which answers UP without making the app's profile of anyone; changes nothing.
+    probe: probeReportsTimesheets,
+    register: registerReportsTimesheetsReadTools,
   },
 ];
 
