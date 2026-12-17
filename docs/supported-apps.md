@@ -54,6 +54,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Timetracker](#timetracker), worklog reports and attributes | Jira | 7 | Beta, read-only |
 | [Reports and Timesheets for Jira](#reports-and-timesheets-for-jira), saved reports, teams and timesheet approvals | Jira | 8 | Beta, read-only |
 | [Capture for Jira](#capture-for-jira), exploratory test sessions, their notes and raised issues | Jira | 11 | Beta, read-only |
+| [Event Calendar for Jira](#event-calendar-for-jira), team and personal calendars of events | Jira | 1 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3772,6 +3773,76 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** session templates and variables, a session's activity, the test sessions gadget, and creating,
 starting, pausing, completing or sharing a session, or adding a note.
 
+## Event Calendar for Jira
+
+Event Calendar for Jira, by Aldeva Digital, Marketplace key `aldeva.app.jira.team.calendar`. Each person has a
+personal calendar, and teams keep calendars of their own, open to everyone or restricted to their owner. Their events
+have a type (a regular event, out of office, holidays, vacations and others), a day or days and times, an owner, a
+description, a link, and participants who answer whether they will attend. It keeps its own data: calendars, events,
+participants and reminders, in its own Active Objects tables. Added on 2026-12-17; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **1.0.6** for Data Center (Marketplace version 1.0.6-SNAPSHOT, build 6003131, released 2026-09-03), for Jira 9.6.0 to 11.3.15 |
+| API used | The Jira web actions the app's page calls under `/secure`, which answer JSON, read from the app's bytecode; Aldeva doesn't publish an API, and the app has no REST module |
+| Tools | 3, all read-only, in the toolset `eventcalendar_events` |
+| Detection | `GET /secure/EventTypesGetAction.jspa?decorator=none` at startup, the app's fixed list of event types, which reads no table and changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names no REST module and no servlet filter: one Active Objects
+module with five entities, a top navigation link, and twenty `webwork1` actions, each answering JSON through one
+template. `javap` on the actions gave their parameters, the HTTP methods each allows (`@SupportedMethods`) and the
+queries they run, and on the formatters the fields of each answer; the app's own scripts gave the paths. Each action
+takes the signed-in Jira user, so a personal access token should work, though that's not yet checked on a live
+instance. `decorator=none` keeps Jira from wrapping the answer in its page, and the app answers `{status: true, …}`,
+or `{status: false, error}` with HTTP 200 when it can't. Only actions the app limits to GET are used, and none of
+them writes. The actions that create, change, subscribe to and delete calendars, create, move and delete events,
+answer invitations, and create a personal calendar take POST only, and are not used.
+
+| Tool | Request |
+|---|---|
+| `eventcalendar_listCalendars` | `GET /secure/CalendarGetAllAction.jspa` |
+| `eventcalendar_findEvents` | `GET …/CalendarGetAllAction.jspa`, then `GET …/CalendarGetEventsAction.jspa` with `calendarUuids` as a JSON list |
+| `eventcalendar_getEvent` | `GET …/EventGetAction.jspa` with `uuid` and `GET …/CalendarGetAllAction.jspa`, then `GET /rest/api/2/myself` when the event's calendar isn't one of those |
+
+The answers:
+- A **calendar** gives its uuid, name, time zone, kind (personal or team), who may see it (open, open with anyone
+  adding events, or restricted to its owner), colour and owner by user key and display name, and empty lists of
+  projects, users and groups. The tools keep the owner's display name and leave out the colour and the empty lists.
+- An **event** gives its uuid, iCalendar uid, title, type, description, link, colour, whether it lasts all day, its
+  first and last day and times, its owner, its calendar, its participants by user key and display name with their
+  answer, whether they organise it and their avatar link, the email addresses of participants from outside Jira with
+  their answers, and the organiser's reminders. Version 1.0.6 gives its recurrence, meeting room and external link as
+  null. The tools name people by display name only, count the participants from outside Jira without their addresses,
+  and leave out avatars, reminders, user keys and colours. A description is the plain text people typed.
+
+The app's list of calendars keeps to the ones it shows the caller: their personal calendar, team calendars they own
+and restricted to themselves, and the open ones. Its actions that read a calendar's events, or one event or calendar by
+uuid, check nothing. So events are only asked for in calendars from that list, and a calendar named that isn't in it
+is refused without asking the app. An event read by uuid is shown only when its calendar is in that list or the caller
+is among its participants, as the app's calendar view does for invitations, and otherwise the tool answers as for an
+event that doesn't exist. An event the caller was invited to from someone else's personal calendar shows that
+calendar's name but not its uuid. The app doesn't filter events by date, so the tools do: an event is found when any
+of its days falls between `from` and `to`.
+
+**How they were checked.** Unit tests cover:
+- the probe, on the site rather than `/rest`, and a page in place of the app's answer;
+- the calendars listed, and searched by name, without user keys;
+- events found in every calendar the caller sees, in order of start, with invitations, without email addresses,
+  avatars, reminders or user keys, and with the default days;
+- events filtered by calendar, type and title, a page at a time;
+- a calendar the caller can't see refused without asking for its events, and no calendars at all;
+- an event read in a calendar the caller sees, one they were invited to, and one they may not see answered as not
+  found;
+- an event the app doesn't have, a missing app, a page instead of data and the app's other refusals;
+- the app's answer typed as JSON or as a page;
+- GET requests only.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** calendars the caller subscribed to, the event types, and creating, changing or deleting calendars
+and events, or answering an invitation.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -4870,6 +4941,23 @@ Apps are added in this order, each step in its own release-ready change.
        issues it tests and the issues raised in it
      - [ ] Read: session templates and the caller's variables
      - [ ] Write: create, start, pause and complete sessions, and add notes (opt-in)
+   - **Event Calendar for Jira** (`aldeva.app.jira.team.calendar`), by Aldeva Digital, chosen on 2026-12-17. After
+     Capture for Jira, the most installed Data Center apps not yet supported were Gantt Chart Planner for Confluence
+     (2,068) and Navitabs (2,055) on Confluence, then Event Calendar for Jira (2,007) on Jira. Gantt Chart Planner 1.3.2,
+     by Ricksoft, was checked: it saves each chart as an attachment on its page, which the Confluence server already
+     reads, and its REST resources only save that attachment, list application links, pass requests on to Jira and
+     convert Microsoft Project files, so it keeps no tables and has no route that reads a chart. Navitabs 6.2.0, by
+     bitvoodoo, was checked: its tab macros keep their content in the page's storage format, and it has no REST module
+     and no tables, so it keeps no data of its own. Event Calendar for Jira keeps its own data: personal and team
+     calendars, their events and who takes part. Agents are asked who is out of office and what is planned for a team,
+     which Jira's own API can't say. It has no REST API, but the Jira web actions its page calls answer JSON and take
+     the signed-in Jira user, so a personal access token should work (not yet checked live); the ones that read events
+     check nothing, so the tools keep to the calendars the app lists for the caller. The next is QMetry Test Management (2,006) on Jira, not yet
+     checked.
+     - [x] Read: the calendars the caller can see, their events between two days by type or title, and one event with
+       its participants
+     - [ ] Read: the calendars the caller subscribed to
+     - [ ] Write: create, move and delete events, and answer invitations (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

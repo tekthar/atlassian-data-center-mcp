@@ -35,6 +35,9 @@ import { registerCalendarForJiraReadTools } from './calendarforjira/read-tools.j
 import { CAPTURE_CATALOG } from './capture/catalog.js';
 import { probeCapture } from './capture/client.js';
 import { registerCaptureReadTools } from './capture/read-tools.js';
+import { EVENT_CALENDAR_CATALOG } from './eventcalendar/catalog.js';
+import { probeEventCalendar } from './eventcalendar/client.js';
+import { registerEventCalendarReadTools } from './eventcalendar/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -618,6 +621,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/bonfire/1.0/plugin/details, the app's version and build; changes nothing.
     probe: probeCapture,
     register: registerCaptureReadTools,
+  },
+  {
+    id: 'eventcalendar',
+    name: 'Event Calendar for Jira',
+    catalog: EVENT_CALENDAR_CATALOG,
+    pluginKeys: ['aldeva.app.jira.team.calendar'],
+    // GET /secure/EventTypesGetAction.jspa, the app's fixed list of event types, which reads no table; changes nothing.
+    probe: probeEventCalendar,
+    register: registerEventCalendarReadTools,
   },
 ];
 

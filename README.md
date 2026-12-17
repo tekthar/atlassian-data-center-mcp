@@ -36,7 +36,7 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  348 of them for 52 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
+  351 of them for 53 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
   service portals, service levels, tables and checklists, dashboards, customer email, issue templates, configuration
   management, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
@@ -80,7 +80,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 311 tools for 46 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 314 tools for 47 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents and Viewtracker page analytics when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -113,7 +113,7 @@ it, and every write or delete is marked as one.
 | **Estimation** | Planning Poker | Find how an issue was estimated, with every player's vote and the estimate the team accepted, and see which issues a game still has to estimate and who has voted in the current round |
 | **Retrospectives** | Easy Agile TeamRhythm | Read a board's retrospectives with their cards, votes, comments and mood, follow up on the action items they raised, and see how its story map is set up |
 | **Recurring issues** | The Scheduler | See which issues a project creates on a schedule and with what fields, when each will next be created, and which runs created what or failed and why |
-| **Calendars** | Calendar for Jira | List the calendars shared with you and read what one shows between two days: issues by their dates, the team's own events with who takes part, events from subscribed calendars, sprints and versions; and find where an issue is on the calendars |
+| **Calendars** | Calendar for Jira, Event Calendar for Jira | List the calendars shared with you and read what one shows between two days: issues by their dates, the team's own events with who takes part, events from subscribed calendars, sprints and versions; find where an issue is on the calendars; and read who is out of office and what's planned on team and personal calendars of events |
 | **OKRs** | OKR in Jira | Find the objectives and key results in your OKR workspaces by interval, name, owner, group or label, with their progress, status, values and owners, and read their check-ins and comments |
 | **External data fields** | Elements Connect | Read a connected field's values on an issue as people see them, and the options it offers from its database, REST API or directory; for administrators, find why a field is empty from its state, data source, query, templates and dependencies |
 | **Form rules** | Dynamic Forms for Jira | Find out why a field or tab appeared, disappeared or became required on an issue screen: list the app's fields, and, for administrators, read which fields each option shows and requires, with their tooltips and messages, which tabs each option shows, how the rules chain, and the rules the app finds broken |
@@ -175,6 +175,7 @@ Every app's version and status:
 | Timetracker, worklog reports and attributes | Jira | 7 | Beta, read-only |
 | Reports and Timesheets for Jira, saved reports, teams and timesheet approvals | Jira | 8 | Beta, read-only |
 | Capture for Jira, exploratory test sessions, their notes and raised issues | Jira | 11 | Beta, read-only |
+| Event Calendar for Jira, team and personal calendars of events | Jira | 1 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 | Comala Document Management, page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | ScriptRunner for Confluence, scripting and automation | Confluence | 10 | Beta, read-only |
@@ -442,7 +443,7 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 
 ## Status and roadmap
 
-This is **0.50**: files you attach with your OK, workflow administration, and tools for 46 apps in the Jira server,
+This is **0.50**: files you attach with your OK, workflow administration, and tools for 47 apps in the Jira server,
 plus draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager and Viewtracker in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
 running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
