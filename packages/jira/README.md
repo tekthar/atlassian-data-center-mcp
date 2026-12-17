@@ -4,10 +4,10 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 314 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira), automation
+**Works with your Marketplace apps:** 319 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry), automation
 (ScriptRunner, JMWE, Jira Workflow Toolbox), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning), code
 (Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates, Default Values), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
@@ -462,6 +462,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Reports and Timesheets for Jira, saved reports, teams and timesheet approvals | 8 | Beta, read-only |
 | Capture for Jira, exploratory test sessions, their notes and raised issues | 11 | Beta, read-only |
 | Event Calendar for Jira, team and personal calendars of events | 1 | Beta, read-only |
+| QMetry Test Management for Jira, test cases, cycles and their results | 4 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -1038,6 +1039,23 @@ actions that read events check nothing, so the tools keep to the calendars it li
 another calendar only when you're among its participants. People are named by display name only: participants from
 outside Jira are counted without their email addresses, and avatars and reminders are left out.
 
+**QMetry Test Management for Jira** tools (QMetry), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `qmetry_tests`: QMetry Test Management: the projects it is on for, test cases with their steps, and test cycles with their test cases' results | `qmetry_listProjects`, `qmetry_findTestCases`, `qmetry_getTestCase`, `qmetry_findTestCycles`, `qmetry_getTestCycle` |
+
+`qmetry_listProjects` lists the projects QMetry is switched on for. `qmetry_findTestCases` and `qmetry_findTestCycles`
+search one project's test cases or test cycles, optionally by text, a page at a time. `qmetry_getTestCase` reads a test
+case by key or id, at its latest version or the one you name, with its steps, test data and expected results as text,
+including those of shared test cases it links. `qmetry_getTestCycle` reads a test cycle with its test cases and their
+latest result, who ran them, environment, build and comment. QMetry checks its own permissions only in projects where
+they're switched on, so the tools show a project, and anything in it, only when Jira gives you Browse projects there. A
+cycle's test cases and a shared test case's steps can come from other projects; those from projects you may not browse
+are left out and only counted. People are named by display name only; custom fields and attachment file names are left
+out. The tools call the API QMetry's own pages use, which takes your Jira sign-in; QMetry's documented Open API also
+needs an API key QMetry issues, which the tools don't use.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -1067,7 +1085,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

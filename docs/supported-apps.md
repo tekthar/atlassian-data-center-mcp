@@ -55,6 +55,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Reports and Timesheets for Jira](#reports-and-timesheets-for-jira), saved reports, teams and timesheet approvals | Jira | 8 | Beta, read-only |
 | [Capture for Jira](#capture-for-jira), exploratory test sessions, their notes and raised issues | Jira | 11 | Beta, read-only |
 | [Event Calendar for Jira](#event-calendar-for-jira), team and personal calendars of events | Jira | 1 | Beta, read-only |
+| [QMetry Test Management for Jira](#qmetry-test-management-for-jira), test cases, cycles and their results | Jira | 4 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3843,6 +3844,105 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** calendars the caller subscribed to, the event types, and creating, changing or deleting calendars
 and events, or answering an invitation.
 
+## QMetry Test Management for Jira
+
+QMetry - Test Management for Jira (QTM4J), by QMetry, Marketplace key `com.infostretch.QmetryTestManager`. It keeps
+test cases, versioned, with their steps, test cycles with an execution of each linked test case, test plans and
+folders in its own tables, inside Jira projects an administrator switches it on for. Added on 2026-12-17; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **4.14.7.4** for Data Center (build 200000353, released 2026-11-24), for Jira 11.0.0 to 11.3.15 |
+| API used | The REST resources under `/rest/qtm4j/ui/latest`, the path the app's own pages call, read from the app's bytecode. They are the same resources QMetry documents as its Open API under `/rest/qtm4j/qapi/latest`, whose paths, parameters and fields the bytecode's own API annotations describe |
+| Tools | 5, all read-only, in the toolset `qmetry_tests` |
+| Detection | `GET /rest/qtm4j/ui/latest/projects?startAt=0&maxResults=1` at startup, one of the projects QMetry is on for, which changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names a REST module for each of QMetry's APIs. The same Java
+packages serve both `/rest/qtm4j/qapi`, the Open API QMetry documents, and `/rest/qtm4j/ui`, the one its pages call;
+the resources the Open API leaves out carry the app's `@NotForOpenAPI` annotation, and none of the tools uses one. A
+servlet filter in front of both refuses with 401 when no one is signed in to Jira, and with 403 when the app's licence
+isn't valid. For the Open API it also asks for an `apiKey` header with a key QMetry issues from its own settings, which
+a Jira personal access token can't stand in for; for the UI path it asks nothing more. So the tools call the UI path
+with the Jira sign-in, and a personal access token works there. It's undocumented, so a QMetry release could change
+it. When the app runs in its older 3.x mode, it answers 404 on both paths, and detection leaves it out.
+
+| Tool | Request |
+|---|---|
+| `qmetry_listProjects` | `GET /rest/qtm4j/ui/latest/projects` with `startAt`, `maxResults` and `searchText`, then `GET /rest/api/2/mypermissions?projectId=…` for each project |
+| `qmetry_findTestCases` | `GET /rest/api/2/mypermissions?projectKey=…` and `GET /rest/api/2/project/{key}`, then `POST …/testcases/search` with `fields`, `startAt` and `maxResults`, and `{filter: {projectId, searchText, archived}}` |
+| `qmetry_getTestCase` | `GET …/testcases/{idOrKey}` for its versions (unless one is named), `GET …/testcases/{idOrKey}/versions/{no}` with `fields`, `GET /rest/api/2/mypermissions?projectId=…`, then `POST …/testcases/{id}/versions/{no}/teststeps/search`, and `mypermissions` again for each other project a shared test case's steps come from |
+| `qmetry_findTestCycles` | As `qmetry_findTestCases`, with `POST …/testcycles/search` |
+| `qmetry_getTestCycle` | `GET …/testcycles/{idOrKey}` with `fields`, `GET /rest/api/2/mypermissions?projectId=…`, then `POST …/testcycles/{id}/testcases/search` with `fields` and `{filter: {}}`, and `mypermissions` again for each other project its test cases come from |
+
+People are named through `GET /rest/api/2/user?key=…`, once for each user key the app's answer names, unless the app
+gave the display name itself.
+
+The searches are POSTs that read. One side effect: the first search of test cases in a project whose order numbers
+the app hasn't yet brought up to date starts its one-time background renumbering of them, as opening the app's test
+case list does. The tools name the fields they want with `fields`, from the app's own lists of fields.
+
+The answers:
+- A **project** gives its Jira id, key and name, whether QMetry and its own permissions are switched on there, and
+  its settings. The tools keep the id, key, name and whether QMetry's permissions are on.
+- A **test case** gives its id, key, version, summary, description, precondition, status, priority, assignee,
+  reporter, whether it is automated, parameterised or archived, its estimated time, labels, components, fix versions,
+  sprint, folders, who created and last changed it and when, and its custom fields. People are user keys. The tools
+  keep the rest and name people by display name, and leave out custom fields, colours, icons and internal ids.
+- A **step** gives its order, step, test data and expected result, the number of attachments, an attachment's file name
+  and path, and internal ids. The tools keep the first four and the attachment count. A step can instead link a shared
+  test case: the app then gives that test case's key, version, summary and Jira project with its steps, and the tools
+  keep the key, version, summary and steps.
+- A **test cycle** gives the same as a test case, without versions, steps and precondition, and with its planned dates,
+  test case count, defect count, estimated and actual time and how many test cases have each result.
+- A **test case in a cycle** gives the test case's id, key, version, summary and Jira project with its latest execution:
+  its result, assignee, who ran it, planned date, environment, build, actual time, defect count and comment, and the
+  execution's internal ids. The tools keep those but the project and the internal ids.
+
+Descriptions, preconditions, steps and comments can be HTML from the app's editor, and are turned into text.
+
+QMetry checks its own project permissions (`PermissionManager.checkPermission`) only where an administrator switched
+them on for the project; elsewhere it lets anyone signed in read any test asset, and its list of projects names every
+project it is on for, whoever asks. So the tools check Jira's Browse projects permission themselves, with
+`mypermissions`, not merely that Jira finds the project, since Jira also shows a project to its administrators who may
+lack Browse projects. A search is asked only for a project the caller may browse, and otherwise answers as for a project
+that doesn't exist; the app keeps its test case and test cycle searches to the project they name. A test case or cycle
+read by id or key is shown only once Jira says the caller may browse its project, and otherwise answers as for one that
+doesn't exist. The list of projects keeps only those the caller may browse.
+
+Two answers can reach into other projects. Where QMetry's setting lets a cycle link test cases from other projects, the
+search of a cycle's test cases returns all of them, each with its project's Jira id. And a step can link a shared test
+case from any project, whose steps the app puts in the step's place, with that project's Jira id. The tools keep those
+rows only from projects the caller may browse, asking Jira once a call for each project, and leave the others out
+entirely, counting them as `testCasesHidden` or `stepsHidden`. A row without its project's id is judged by the project
+key its own key starts with, and left out when it has neither.
+
+**How they were checked.** Unit tests cover:
+- the probe, on the UI path, and a 404 for a missing app;
+- the projects listed, keeping only those the caller may browse, including one they administer without Browse
+  projects;
+- test cases and test cycles found by the project's Jira id, with people by display name only and no user keys,
+  colours, icons or custom fields;
+- no search asked of the app for a project the caller may not browse or that Jira doesn't show them;
+- a test case read at its latest version and at a named one, with its steps as text, a page at a time, without
+  attachment file names or paths;
+- a shared test case's steps shown from a project the caller may browse, and left out and counted from one they may
+  not, with Jira asked once for each project;
+- a test case and a test cycle in a project the caller may not browse answered as not found, without asking for their
+  steps or test cases;
+- a test cycle read with its test cases' latest results, a page at a time;
+- a cycle's test cases from a project the caller may not browse left out and counted, with Jira asked once for each
+  project, judged by the key's project when the app leaves out the project id, and left out when it gives neither;
+- an id the app doesn't have, and the app's refusals;
+- GET requests and the app's searches only.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** test plans, folders, test case executions in detail with their step results, linked requirements
+and defects, custom fields, the Open API with QMetry's API key, and creating, changing, executing, linking, archiving or
+deleting anything.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -4958,6 +5058,20 @@ Apps are added in this order, each step in its own release-ready change.
        its participants
      - [ ] Read: the calendars the caller subscribed to
      - [ ] Write: create, move and delete events, and answer invitations (opt-in)
+   - **QMetry Test Management for Jira** (`com.infostretch.QmetryTestManager`), by QMetry, chosen on 2026-12-17. After
+     Event Calendar for Jira, it was the most installed Data Center app not yet supported or passed over (2,001
+     installs). It keeps its own data: versioned test cases with their steps, test cycles with each test case's
+     latest execution, and test plans. Agents are asked which test cases cover a feature, what a test case's steps are
+     and how a test cycle is going, which Jira's own API can't say. Its documented Open API also needs an API key that
+     QMetry issues, which a Jira token can't replace, but the same resources are served to its own pages under another
+     path that takes the signed-in Jira user, so a personal access token works there. It checks its own permissions
+     only in projects where they're switched on, so the tools check Browse projects in Jira themselves. The next are
+     Copy Page Tree (1,999) on Confluence, then Easy Templates for Jira (1,973), SIL Engine (1,964) and Elements
+     Spreadsheet (1,960), not yet checked.
+     - [x] Read: the projects QMetry is on for, test cases by text with their steps, and test cycles by text with
+       their test cases' latest results
+     - [ ] Read: test plans, folders, executions with their step results, and linked requirements and defects
+     - [ ] Write: create and change test cases and cycles, and record execution results (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

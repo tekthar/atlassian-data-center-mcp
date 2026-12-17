@@ -38,6 +38,9 @@ import { registerCaptureReadTools } from './capture/read-tools.js';
 import { EVENT_CALENDAR_CATALOG } from './eventcalendar/catalog.js';
 import { probeEventCalendar } from './eventcalendar/client.js';
 import { registerEventCalendarReadTools } from './eventcalendar/read-tools.js';
+import { QMETRY_CATALOG } from './qmetry/catalog.js';
+import { probeQmetry } from './qmetry/client.js';
+import { registerQmetryReadTools } from './qmetry/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -630,6 +633,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /secure/EventTypesGetAction.jspa, the app's fixed list of event types, which reads no table; changes nothing.
     probe: probeEventCalendar,
     register: registerEventCalendarReadTools,
+  },
+  {
+    id: 'qmetry',
+    name: 'QMetry Test Management for Jira',
+    catalog: QMETRY_CATALOG,
+    pluginKeys: ['com.infostretch.QmetryTestManager'],
+    // GET /rest/qtm4j/ui/latest/projects with one result, a page of the projects QMetry is on for; changes nothing.
+    probe: probeQmetry,
+    register: registerQmetryReadTools,
   },
 ];
 

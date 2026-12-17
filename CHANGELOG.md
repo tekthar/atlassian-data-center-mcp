@@ -217,6 +217,14 @@ in the administrator session you approve, as for workflows. The rules of an acti
   keep to the calendars it shows you. People are named by display name only, without email addresses, avatars or
   reminders. Built from version 1.0.6. See [Supported apps](docs/supported-apps.md#event-calendar-for-jira).
 
+* **jira:** QMetry Test Management for Jira, read-only for now, in the `qmetry_tests` toolset that the tool search
+  offers when the app is installed: `qmetry_listProjects` lists the projects QMetry is on for; `qmetry_findTestCases`
+  and `qmetry_findTestCycles` search a project's test cases and test cycles; `qmetry_getTestCase` reads a test case
+  with its steps; and `qmetry_getTestCycle` reads a test cycle with its test cases' latest results. Everything is
+  shown only in projects Jira lets you browse, and people are named by display name only. Your Jira token is enough;
+  QMetry's own API key isn't needed. Built from version 4.14.7.4. See
+  [Supported apps](docs/supported-apps.md#qmetry-test-management-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
