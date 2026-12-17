@@ -4952,8 +4952,8 @@ Apps are added in this order, each step in its own release-ready change.
      calendars, their events and who takes part. Agents are asked who is out of office and what is planned for a team,
      which Jira's own API can't say. It has no REST API, but the Jira web actions its page calls answer JSON and take
      the signed-in Jira user, so a personal access token should work (not yet checked live); the ones that read events
-     check nothing, so the tools keep to the calendars the app lists for the caller. The next is QMetry Test Management (2,006) on Jira, not yet
-     checked.
+     check nothing, so the tools keep to the calendars the app lists for the caller. The next is QMetry Test
+     Management (2,006) on Jira, not yet checked.
      - [x] Read: the calendars the caller can see, their events between two days by type or title, and one event with
        its participants
      - [ ] Read: the calendars the caller subscribed to
