@@ -36,6 +36,7 @@ import { RISK_REGISTER_CATALOG } from '../apps/riskregister/catalog.js';
 import { TIMETRACKER_CATALOG } from '../apps/timetracker/catalog.js';
 import { REPORTS_TIMESHEETS_CATALOG } from '../apps/reportstimesheets/catalog.js';
 import { CAPTURE_CATALOG } from '../apps/capture/catalog.js';
+import { EVENT_CALENDAR_CATALOG } from '../apps/eventcalendar/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -306,6 +307,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Timetracker', TIMETRACKER_CATALOG, 'timetracker_worklogs', 'timetracker_findWorklogs'],
     ['Reports and Timesheets', REPORTS_TIMESHEETS_CATALOG, 'reportstimesheets_reports', 'reportstimesheets_listReports'],
     ['Capture for Jira', CAPTURE_CATALOG, 'capture_sessions', 'capture_findSessions'],
+    ['Event Calendar for Jira', EVENT_CALENDAR_CATALOG, 'eventcalendar_events', 'eventcalendar_findEvents'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

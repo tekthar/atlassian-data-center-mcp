@@ -209,6 +209,14 @@ in the administrator session you approve, as for workflows. The rules of an acti
   are named without avatars. Built from version 11.0.0. See
   [Supported apps](docs/supported-apps.md#capture-for-jira).
 
+* **jira:** Event Calendar for Jira, Aldeva Digital's team and personal calendars, read-only for now, in the
+  `eventcalendar_events` toolset that the tool search offers when the app is installed: `eventcalendar_listCalendars`
+  lists the calendars you can see; `eventcalendar_findEvents` finds their events between two days by calendar, type
+  (such as Out of office or Vacations) or title, with the events you're invited to; and `eventcalendar_getEvent` reads
+  one event with its participants and their answers. The app's actions that read events check nothing, so the tools
+  keep to the calendars it shows you. People are named by display name only, without email addresses, avatars or
+  reminders. Built from version 1.0.6. See [Supported apps](docs/supported-apps.md#event-calendar-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
