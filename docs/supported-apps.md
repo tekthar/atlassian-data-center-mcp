@@ -56,6 +56,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Capture for Jira](#capture-for-jira), exploratory test sessions, their notes and raised issues | Jira | 11 | Beta, read-only |
 | [Event Calendar for Jira](#event-calendar-for-jira), team and personal calendars of events | Jira | 1 | Beta, read-only |
 | [QMetry Test Management for Jira](#qmetry-test-management-for-jira), test cases, cycles and their results | Jira | 4 | Beta, read-only |
+| [Easy Templates for Jira](#easy-templates-for-jira), templates that create trees of issues | Jira | 3 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -3943,6 +3944,84 @@ Detection is tested with every Jira app installed, with only some of them, and w
 and defects, custom fields, the Open API with QMetry's API key, and creating, changing, executing, linking, archiving or
 deleting anything.
 
+## Easy Templates for Jira
+
+Easy Templates - Work (Issue) Templates for Jira, by AppLiger, Marketplace key `com.appliger.jira.templates`. A
+template creates a tree of issues, such as an epic with its stories and their sub-tasks, filling in each one's fields,
+and can ask for values, its variables, when it is used. A template is offered in all projects or kept to some, and can
+be a project's default for an issue type. The app keeps everything in its own table. Added on 2026-12-18; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **3.0.2** for Data Center, in its two builds: 3.0.2.j10 (build 3003467) for Jira 8.0.0 to 10.7.4, and 3.0.2.j11 (build 3003457) for Jira 11.0.0 to 11.3.15, both released 2026-11-24 |
+| API used | The REST resources under `/rest/et/api/1.0` that the app's own pages call, read from the app's bytecode and scripts; AppLiger doesn't publish an API for Data Center |
+| Tools | 2, both read-only, in the toolset `easytemplates_templates` |
+| Detection | `GET /rest/et/api/1.0/platform/context` at startup, which answers whether Jira Software is installed, reads no template and changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** `atlassian-plugin.xml` names one REST module, `/rest/et/api/1.0`, and one Active Objects
+table of keyed entries. The app's pages are scripts that keep their data in that table as JSON, through the module's
+storage resource. `javap` on the two resources gave their routes and checks, and the scripts gave the keys and the
+shape of each entry: `template-meta-<id>` describes a template, `template-<id>-issue-<issue id>` holds each issue it
+creates, and `template-usage-<id>` when it was last used. The two builds differ only in their Java REST package
+(`javax` against `jakarta`). Every route asks only that someone is signed in to Jira, so a personal access token works.
+The reads are GETs and change nothing. The routes that create, change and delete entries, record that a template was
+used, and empty the table are not used.
+
+| Tool | Request |
+|---|---|
+| `easytemplates_listTemplates` | `GET /rest/et/api/1.0/storage/entries/template-meta-` and `…/entries/template-usage-`, `GET /rest/api/2/mypermissions?projectId=…` and `GET /rest/api/2/project/{id}` once for each project the templates name, `GET /rest/api/2/user` for who created them, and `GET /rest/api/2/issuetype` when one is a project's default; with a project, `mypermissions?projectKey=…` and `GET /rest/api/2/project/{key}` first |
+| `easytemplates_getTemplate` | `GET …/storage/entry/template-meta-{id}`, `mypermissions` and `project/{id}` for its projects, then `GET …/storage/entries/template-{id}-issue-` and `…/entry/template-usage-{id}`, `mypermissions` again for each other project its issues are created in, `GET /rest/api/2/field`, `GET /rest/api/2/user` for the people it names, and `GET /rest/api/2/issuetype` when it is a project's default |
+
+The app matches `entries/{prefix}` with SQL `LIKE`, so the tools keep only the keys they expect from its answer, and a
+template id may hold only letters, digits and `_ . : -`.
+
+The answers:
+- A **template** gives its id, name, issue type, whether it creates child issues, its issues by id with their names,
+  levels and icons, the tree they form, its variables, whether it is open to all projects or kept to some by Jira
+  project id, the project and issue type pairs it is the default for, and its creator's user key or username. The
+  tools keep those, name projects by key and name and the creator by display name, and leave out icons.
+- An **issue** gives its field values as Jira's create issue API takes them, by field id, the fields the template
+  switches off, those it works out with a function when used, and the Jira issue it was made from. The tools name each
+  field as Jira's field list does, and give options, versions and components by name, cascading options as "parent >
+  child", people by display name, and HTML as text, cut at 4,000 characters. They name the fields worked out when used
+  without their functions. They leave out the switched-off fields, the issue it was made from, attachments, and fields
+  that point at other issues or projects (parent, epic link, parent link, issue links, project pickers), which they
+  count.
+- A **variable** gives its label, description, type, whether it is required, its options, its default and the issues
+  that use it. The tools keep those, counting the issues, and leave out a person's default.
+- A template's **last use** is a time, which the tools give as a date.
+
+The app shows any template, and every issue in it, to anyone signed in: its storage routes check nothing more. Its
+pages offer a template in a project when it is open to all projects or kept to that one. So the tools show a template
+only when it is open to all projects or kept to one Jira says the caller may browse. They ask with `mypermissions`,
+not merely whether Jira finds the project, since Jira also shows a project to its administrators who may lack Browse
+projects. A template's projects the caller may not browse are counted as `projectsHidden`, not named, and its defaults
+are given only in projects they may browse. Asked for one project, the tool first checks that project the same way. An
+issue of a template can name the project it is created in: one in a project the caller may not browse is left out
+entirely and counted as `issuesHidden`. A template that isn't there, or that the caller may not see, answers the same.
+
+**How they were checked.** Unit tests cover:
+- the probe, and a 404 for a missing app;
+- the templates listed, keeping only those open to all projects or kept to a project the caller may browse, leaving
+  out one kept to a project they administer without Browse projects and one kept to no project, with hidden projects
+  counted, defaults only in browsable projects, people by display name only and a last use as a date;
+- the list kept to one project and to a name, a page at a time, and nothing read from the app for a project the caller
+  may not browse;
+- a template read with its variables, without a person's default, and its issues in the tree's order: fields named as
+  Jira names them; options, cascading options, people and HTML turned into names and text; switched-off fields and
+  functions left out; fields that point at other issues or projects left out and counted; an issue in a project the
+  caller may not browse left out and counted; and entries the template doesn't list ignored;
+- a template's issues a page at a time;
+- a template kept to projects the caller may not browse, and one that isn't there, answered as not found without
+  reading its issues;
+- template ids that would widen the app's match, refused before any request.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** creating issues from a template, and creating, changing, copying or deleting templates.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -5072,6 +5151,22 @@ Apps are added in this order, each step in its own release-ready change.
        their test cases' latest results
      - [ ] Read: test plans, folders, executions with their step results, and linked requirements and defects
      - [ ] Write: create and change test cases and cycles, and record execution results (opt-in)
+   - **Easy Templates for Jira** (`com.appliger.jira.templates`), by AppLiger, chosen on 2026-12-18. After QMetry Test
+     Management, the most installed Data Center apps not yet supported or passed over were Copy Page Tree (1,999) on
+     Confluence and Easy Templates for Jira (1,974). Copy Page Tree 2.6.76, by Appfire, was checked: its REST resource
+     copies and deletes a page with its descendants, and its only reads report the progress of a copy or delete the
+     caller started, by the task id the copy returns. It keeps those tasks and its settings in its own tables but has no
+     route that lists or reads them, so it has nothing to read that Confluence's own API doesn't, and what it does is
+     write. Easy Templates keeps its own data: issue templates that create a tree of issues with the values each one
+     fills in, and the variables they ask for. Agents are asked which template to use for an onboarding or a release
+     and what it will create, which Jira's own API can't say. Its storage API takes the signed-in Jira user, so a
+     personal access token works, and checks nothing else, so the tools keep to the templates the app offers in
+     projects the caller may browse. The next are SIL Engine (1,964) and Elements Spreadsheet (1,960) on Jira, not yet
+     checked.
+     - [x] Read: the templates, optionally those offered in a project, and one template with its variables and the
+       tree of issues it creates with their values
+     - [ ] Write: create issues from a template, filling in its variables (opt-in)
+     - [ ] Write: create, change and delete templates (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

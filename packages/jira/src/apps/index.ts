@@ -41,6 +41,9 @@ import { registerEventCalendarReadTools } from './eventcalendar/read-tools.js';
 import { QMETRY_CATALOG } from './qmetry/catalog.js';
 import { probeQmetry } from './qmetry/client.js';
 import { registerQmetryReadTools } from './qmetry/read-tools.js';
+import { EASY_TEMPLATES_CATALOG } from './easytemplates/catalog.js';
+import { probeEasyTemplates } from './easytemplates/client.js';
+import { registerEasyTemplatesReadTools } from './easytemplates/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -642,6 +645,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/qtm4j/ui/latest/projects with one result, a page of the projects QMetry is on for; changes nothing.
     probe: probeQmetry,
     register: registerQmetryReadTools,
+  },
+  {
+    id: 'easytemplates',
+    name: 'Easy Templates for Jira',
+    catalog: EASY_TEMPLATES_CATALOG,
+    pluginKeys: ['com.appliger.jira.templates'],
+    // GET /rest/et/api/1.0/platform/context, whether Jira Software is installed; reads no template, changes nothing.
+    probe: probeEasyTemplates,
+    register: registerEasyTemplatesReadTools,
   },
 ];
 
