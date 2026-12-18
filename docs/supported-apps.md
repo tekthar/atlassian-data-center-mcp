@@ -57,6 +57,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Event Calendar for Jira](#event-calendar-for-jira), team and personal calendars of events | Jira | 1 | Beta, read-only |
 | [QMetry Test Management for Jira](#qmetry-test-management-for-jira), test cases, cycles and their results | Jira | 4 | Beta, read-only |
 | [Easy Templates for Jira](#easy-templates-for-jira), templates that create trees of issues | Jira | 3 | Beta, read-only |
+| [SIL Engine](#sil-engine), the SIL scripting language behind Power Scripts | Jira | 8 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4022,6 +4023,106 @@ Detection is tested with every Jira app installed, with only some of them, and w
 
 **Not covered yet:** creating issues from a template, and creating, changing, copying or deleting templates.
 
+## SIL Engine
+
+SIL Engine for Power Suite, by Appfire, formerly cPrime, Marketplace key `com.keplerrominfo.jira.plugins.commons`. It
+is the SIL scripting language that Power Scripts and the other Power apps are built on: the SIL Manager, where the
+scripts are kept as files on the Jira server, and the language's documentation of each routine. SIL scripts can name a
+custom field by an alias the app keeps, and the app indexes where its scripts use each field. Added on 2026-12-18; see
+the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **8.2.1** for Data Center (build 2828), released 2026-11-26, for Jira 11.0.0 to 11.3.15 |
+| API used | The REST resources under `/rest/keplerrominfo/refapp/latest` and `/rest/keplerrominfo/commons/latest` that the SIL Manager and the app's administration pages call, read from the app's bytecode and scripts |
+| Tools | 6, all read-only, in the toolset `silengine_scripts` |
+| Detection | `GET /rest/keplerrominfo/commons/latest/common/issuetype/expand` at startup, without issue type ids, which answers an empty list to anyone signed in, reads nothing and changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as an OBR holding the SIL Engine jar. Its `atlassian-plugin.xml` names two
+REST modules, `/rest/keplerrominfo/commons` and `/rest/anova`, and its manifest loads a third,
+`/rest/keplerrominfo/refapp`, from a second descriptor in the jar. `javap` on their resources gave the routes and the
+checks, and the scripts of the SIL Manager and the administration pages gave the shape of the answers. Every route the
+tools call answers only Jira administrators, with Administer Jira or System administrator, which the app checks itself
+for the signed-in user, so a personal access token works. The reads are GETs and change nothing. The routes that save,
+copy, move and delete files, run, check and debug scripts, and change the SIL configuration, the aliases and the SIL
+security settings are not used.
+
+| Tool | Request |
+|---|---|
+| `silengine_listScriptFiles` | `GET /rest/keplerrominfo/refapp/latest/explorer/tree` for the trees; with a tree, `GET …/explorer/tree/{tree}/children` for its top directories, then again with `key` naming the directory |
+| `silengine_getScriptFile` | `GET …/explorer/tree/{tree}/children` for the tree's top directories, then `GET …/explorer/content/{tree}?key=…` |
+| `silengine_searchHelp` | `GET …/help/search?q=…` |
+| `silengine_getHelpArticle` | `GET …/help/article?id=…` |
+| `silengine_getFieldAliases` | `GET /rest/keplerrominfo/commons/latest/admin/aliases/entries` and `GET /rest/api/2/field` |
+| `silengine_findFieldUsage` | `GET …/commons/latest/admin/cf/{field id}/usage` and `GET /rest/api/2/field` |
+
+The answers:
+- A **tree** is a set of files the SIL Manager shows, such as `kepler.home`, the folder its scripts are kept in. The
+  tools give its name, and its label when the app has text for one.
+- A **file or directory** gives its path on the Jira server, which is also its key, its name, its type, and properties
+  for the editor. The tools keep the path, name and type, list directories first and then files, each by name, and
+  give a page at a time.
+- A **file's content** gives its text and when it last changed. The tools give the text as stored, as they do
+  ScriptRunner's script files, with its line count and the time as a date.
+- A **documentation article** is a routine, with its syntax, parameters, return type and an example, or a topic. It
+  gives its id, title, the version it is available since, a link to Appfire's documentation, keywords, related
+  articles, and sections of paragraphs, code, warnings, lists and links. The tools keep those, turn HTML in a
+  paragraph into text, and keep code as written. The search matches one word against the articles' keywords, or
+  failing that, words that sound like it, as the SIL Manager's help does.
+- **Aliases** are given by custom field id. The tools add the field's name from Jira's field list and leave out fields
+  without an alias.
+- A **usage** names the script file by its path, with the line, whether the file is one of the app's own, and the
+  integration point, such as a listener, a script is kept in. The tools keep those and leave out the key the SIL
+  Manager opens the file with.
+
+The app answers every route the tools call only for Jira administrators and checks it itself, so the tools add no check
+of their own: anyone else gets the app's refusal, which the tools explain. Reading a file, the app also applies its own
+SIL security settings, which can keep a file even from an administrator. Files, documentation and aliases aren't kept
+by project, and none of the answers names a person.
+
+**Paths.** The SIL Manager names each file by its path on the Jira server, and the tools take that path from the
+caller, so they keep every path they send to the SIL Manager's trees. Before listing a directory or reading a file,
+they list the tree's top directories, and send the path only when it is one of them or lies under one. Paths are split
+on both `/` and `\` and compared a whole segment at a time, so `/silprograms-old` isn't under `/silprograms`, and a
+relative path isn't under an absolute one. A path with a `.` or `..` segment, NUL, or a drive letter past its start is
+refused before the app is asked anything, and so is every path in a tree the app lists no top directory for. The list
+of trees, `GET …/explorer/tree`, gives only each tree's name and label, so the top directories come from the tree
+itself.
+
+The app keeps to its trees as well, as the bytecode of 8.2.1 shows. It finds a key by walking down from the tree's top
+directories and comparing whole keys (`BaseContentTree.getNodeData` and `getChildrenOf`), so a key that isn't one of
+the tree's files or directories finds nothing: the directory listing comes back empty, and the file read with no
+content, which the tools answer as not found. Before it reads a file, `ExplorerRestService.treeKeyInvalid` resolves the
+key to its canonical path, following `..` and links, and Jira's SIL security checker answers a 403 unless that path
+lies in a directory SIL may use: its SIL home and Kepler home directories, the Java temporary directory, the `data`,
+`export`, `import`, `tmp` and `log` directories of Jira's home, and those named by the `sil.allowed.dirs` system
+property. The tools can't tell a link from a directory; when a file is read, the app resolves links before that check.
+
+**How they were checked.** Unit tests cover:
+- the probe, and a 404 for a missing app;
+- the trees listed, without a label the app has no text for;
+- a directory listed directories first, then files by name, a page at a time, the top of a tree read without a key,
+  and nothing asked for a directory named without its tree;
+- a file read as stored, with its line count and when it last changed;
+- the app's refusals for anyone but an administrator and for no one signed in, and a file it doesn't have, whether it
+  answers a 404 or nothing;
+- paths outside the tree refused before the app is asked for them: absolute paths elsewhere on the server, `..` with
+  either separator, `.`, NUL, a sibling directory whose name starts with the tree's, a relative path, another drive
+  letter, and every path in a tree the app lists no top directory for, with a file under the tree still read;
+- paths compared a whole segment at a time on either separator, on Unix, Windows and UNC roots;
+- the documentation searched by one word, and a routine's article read with HTML turned into text, code kept as
+  written and lists kept, and an id it doesn't have answered as not found;
+- the aliases listed with the fields' names and by search, and without names when Jira doesn't give its fields;
+- where scripts use a field, in files by line and in integration points, a page at a time, without the editor's key;
+- GET requests only.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the SIL Manager's search by file name, the script templates under `/rest/anova`, the SIL
+configuration and security settings, Power Scripts' listeners, scheduled jobs and other integration points, which
+Power Scripts keeps, and saving, moving or deleting files and running, checking or debugging scripts.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -5167,6 +5268,19 @@ Apps are added in this order, each step in its own release-ready change.
        tree of issues it creates with their values
      - [ ] Write: create issues from a template, filling in its variables (opt-in)
      - [ ] Write: create, change and delete templates (opt-in)
+   - **SIL Engine** (`com.keplerrominfo.jira.plugins.commons`), by Appfire, chosen on 2026-12-18. After Easy Templates,
+     it was the most installed Data Center app not yet supported or passed over (1,948 installs). It keeps its own
+     data: the SIL Manager's script files, the documentation of the SIL language's routines, custom field aliases, and
+     an index of where its scripts use each field. Agents are asked what a SIL script does, how a routine is called and
+     which scripts use a custom field before it is changed, which Jira's own API can't say. Its REST routes take the
+     signed-in Jira user, so a personal access token works, and answer only Jira administrators, which the app checks
+     itself. Power Scripts' listeners and scheduled jobs are kept by Power Scripts, a separate app. The next is Elements
+     Spreadsheet (1,960) on Jira, not yet checked.
+     - [x] Read: the SIL Manager's script files, the documentation of each routine, custom field aliases, and where
+       scripts use a field
+     - [ ] Read: Power Scripts' listeners, scheduled jobs and other integration points
+     - [ ] Write: save, move and delete script files, and run scripts, off unless their own setting turns them on
+       (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

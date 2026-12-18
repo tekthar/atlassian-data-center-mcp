@@ -44,6 +44,9 @@ import { registerQmetryReadTools } from './qmetry/read-tools.js';
 import { EASY_TEMPLATES_CATALOG } from './easytemplates/catalog.js';
 import { probeEasyTemplates } from './easytemplates/client.js';
 import { registerEasyTemplatesReadTools } from './easytemplates/read-tools.js';
+import { SIL_ENGINE_CATALOG } from './silengine/catalog.js';
+import { probeSilEngine } from './silengine/client.js';
+import { registerSilEngineReadTools } from './silengine/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -654,6 +657,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/et/api/1.0/platform/context, whether Jira Software is installed; reads no template, changes nothing.
     probe: probeEasyTemplates,
     register: registerEasyTemplatesReadTools,
+  },
+  {
+    id: 'silengine',
+    name: 'SIL Engine',
+    catalog: SIL_ENGINE_CATALOG,
+    pluginKeys: ['com.keplerrominfo.jira.plugins.commons'],
+    // GET /rest/keplerrominfo/commons/latest/common/issuetype/expand without ids: an empty list for anyone signed in.
+    probe: probeSilEngine,
+    register: registerSilEngineReadTools,
   },
 ];
 
