@@ -225,6 +225,13 @@ in the administrator session you approve, as for workflows. The rules of an acti
   QMetry's own API key isn't needed. Built from version 4.14.7.4. See
   [Supported apps](docs/supported-apps.md#qmetry-test-management-for-jira).
 
+* **jira:** Easy Templates for Jira, read-only for now, in the `easytemplates_templates` toolset that the tool search
+  offers when the app is installed: `easytemplates_listTemplates` lists the issue templates, optionally those offered
+  in one project, and `easytemplates_getTemplate` reads one with the variables it asks for and the tree of issues it
+  creates with the values it fills in. A template is shown only when it is open to all projects or kept to a project
+  Jira lets you browse, and people are named by display name only. Built from version 3.0.2. See
+  [Supported apps](docs/supported-apps.md#easy-templates-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

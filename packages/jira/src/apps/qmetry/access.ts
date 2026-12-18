@@ -1,7 +1,9 @@
-import { MypermissionsService } from '../../jira-client/services/MypermissionsService.js';
 import { ProjectService } from '../../jira-client/services/ProjectService.js';
 import { UserService } from '../../jira-client/services/UserService.js';
 import { asRecord } from '../../tools/context.js';
+import { mayBrowse } from '../browse-access.js';
+
+export { mayBrowse };
 
 /*
  * QMetry checks its own project permissions only in projects where an administrator switched them on; elsewhere it
@@ -12,20 +14,6 @@ import { asRecord } from '../../tools/context.js';
 
 const statusOf = (error: unknown) => asRecord(error).status;
 const idOf = (value: unknown) => (typeof value === 'number' || typeof value === 'string' ? String(value) : undefined);
-
-/** Whether Jira gives the caller Browse projects in the project, named by key or by id. */
-export async function mayBrowse(project: { key?: string; id?: unknown }): Promise<boolean> {
-  const id = idOf(project.id);
-  if (!project.key && !id) return false;
-  try {
-    const projectId = project.key ? undefined : id;
-    const answer = asRecord(await MypermissionsService.getPermissions(undefined, project.key, undefined, projectId));
-    return asRecord(asRecord(answer.permissions).BROWSE_PROJECTS).havePermission === true;
-  } catch (error) {
-    if ([400, 404].includes(statusOf(error) as number)) return false;
-    throw error;
-  }
-}
 
 /** The project a row from another project belongs to: its id, or else the key its own key starts with. */
 export interface ProjectRef { id?: unknown; key?: unknown }
