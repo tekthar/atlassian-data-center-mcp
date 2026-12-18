@@ -232,6 +232,14 @@ in the administrator session you approve, as for workflows. The rules of an acti
   Jira lets you browse, and people are named by display name only. Built from version 3.0.2. See
   [Supported apps](docs/supported-apps.md#easy-templates-for-jira).
 
+* **jira:** SIL Engine, the SIL language behind Power Scripts, read-only for now, in the `silengine_scripts` toolset
+  that the tool search offers when the app is installed: `silengine_listScriptFiles` and `silengine_getScriptFile`
+  list and read the SIL Manager's script files; `silengine_searchHelp` and `silengine_getHelpArticle` look up the SIL
+  documentation of each routine; and `silengine_getFieldAliases` and `silengine_findFieldUsage` list the aliases
+  scripts name custom fields by and find where scripts use a field. SIL Engine answers only Jira administrators, and
+  the tools send only paths in the SIL Manager's trees. Nothing is run, checked or saved. Built from version 8.2.1.
+  See [Supported apps](docs/supported-apps.md#sil-engine).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
