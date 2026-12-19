@@ -15,6 +15,9 @@ import { registerComalaReadTools } from './comala/read-tools.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
 import { startDrawioRequest } from './drawio/client.js';
 import { registerDrawioReadTools } from './drawio/read-tools.js';
+import { ELEMENTS_SPREADSHEET_CATALOG } from './elementsspreadsheet/catalog.js';
+import { probeElementsSpreadsheet } from './elementsspreadsheet/client.js';
+import { registerElementsSpreadsheetReadTools } from './elementsspreadsheet/read-tools.js';
 import { GLIFFY_CATALOG } from './gliffy/catalog.js';
 import { startGliffyRequest } from './gliffy/client.js';
 import { registerGliffyReadTools } from './gliffy/read-tools.js';
@@ -99,6 +102,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // GET /rest/viewtracker/1.0/swagger/json, the app's REST documentation, for any signed-in user.
     probe: probeViewtracker,
     register: registerViewtrackerReadTools,
+  },
+  {
+    id: 'elementsspreadsheet',
+    name: 'Elements Spreadsheet',
+    pluginKeys: ['com.valiantys.spreadsheets'],
+    catalog: ELEMENTS_SPREADSHEET_CATALOG,
+    // GET /rest/spreadsheets/internal/0/license/valid, whether the app's licence is valid, for anyone.
+    probe: probeElementsSpreadsheet,
+    register: registerElementsSpreadsheetReadTools,
   },
 ];
 

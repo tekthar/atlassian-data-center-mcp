@@ -63,6 +63,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
 | [Scroll Content Manager](#scroll-content-manager), document versions, variants, translations and read requests | Confluence | 4 | Beta, read-only |
 | [Viewtracker](#viewtracker), page and space analytics | Confluence | 11 | Beta, read-only |
+| [Elements Spreadsheet](#elements-spreadsheet), spreadsheets on pages | Confluence | 5 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -4572,6 +4573,75 @@ Viewtracker's privacy settings show them; instance reports, which need Viewtrack
 attachment, search and URL analytics; view time sessions; exports; and Viewtracker's tracking, privacy and exclusion
 settings, which its administrators change.
 
+## Elements Spreadsheet
+
+Elements Spreadsheet - tables for Data & Project Management, by Elements, Marketplace key `com.valiantys.spreadsheets`.
+It adds a `spreadsheets` macro that shows a spreadsheet on a page or blog post, edited in Confluence with formulas,
+lists, comments and mentions, and imported from or exported to Excel. It keeps each spreadsheet as a file attached to
+the page its macro was added to, and the spreadsheets of page templates in a table of its own. Added on 2026-12-19; see
+the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Elements Spreadsheet **5.0.9** for Data Center (Marketplace build 300601900, released 2026-11-18) |
+| Confluence | 10.0.1 to 10.2.23, as this build's Marketplace listing gives |
+| REST API used | `/rest/spreadsheets/internal/0`, the API the app's own editor and viewer call, which Elements doesn't document, and Confluence's own content, search and user APIs to find pages, read their macros, check that the reader may see a page and name the people a sheet mentions |
+| Tools | 3, all read-only, in the toolset `elementsspreadsheet_sheets` |
+| Detection | `GET /rest/spreadsheets/internal/0/license/valid` at startup, whether the app's licence is valid, which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`elementsspreadsheet` for this one) |
+| Status | Beta, read-only: not yet run against a live Elements Spreadsheet instance |
+
+**How the tools were built.** `javap` on the Jakarta REST resources in the plugin gave the routes, their parameters and
+the beans they answer, and the plugin's descriptor gave the REST module and the macro. The workbook route acts as the
+signed-in Confluence user, so a personal access token works. It answers the spreadsheet kept in an attachment, found by
+name or id among the attachments of the page the request names, to those who may view that page or blog post. So that
+the tools never show more than Confluence shows the reader:
+- a page is read first through Confluence's content API as the reader, so a page they may not see is refused before
+  the app is asked;
+- only the spreadsheets the page's own `spreadsheets` macros name are read, never a file the caller names;
+- a macro copied from another page still keeps its file on that page; that page is read the same way, must be a
+  current page or blog post, and is left unnamed when the reader may not see it;
+- the app is told the page's type as Confluence gives it, and never asked for the spreadsheet of a page template or
+  one not yet saved.
+
+Only `GET` routes that change nothing are called. The tools use:
+
+| Tool | Request |
+|---|---|
+| `elementsspreadsheet_findPages` | `GET /rest/api/search` with `cql=macro = "spreadsheets" AND type in (page, blogpost)`, the space and title when given, newest change first |
+| `elementsspreadsheet_listPageSpreadsheets` | `GET /rest/api/content/{pageId}` with `expand=body.storage,space`, then `GET /rest/api/content/{id}` for each other page a spreadsheet is kept on |
+| `elementsspreadsheet_getSpreadsheet` | the same for the spreadsheet asked for, then `GET /rest/spreadsheets/internal/0/workbook/{pageId}/{documentId}` with `containerType` and `isNew=false`, and `GET /rest/api/user` with `key` for each person the rows mention, at most 50 |
+
+The macro names its file with `documentId`, and the page it is kept on with `containerId` and `containerType`; older
+macros name the file with `storageId` and keep it on their own page. `tableDisplayMode=SELECTED-SHEETS` with
+`visibleSheetsIds` shows only some sheets, and `displayMode=ICON` shows an icon that opens the spreadsheet. The answers:
+- **The workbook** (`SpreadsheetContentModel`) holds whether the licence is valid, messages, and the spreadsheet
+  (`SpreadsheetDataModel`): its title, sheets, lists, and `htmlContent`, each sheet's HTML table as the editor saved it.
+- **The displayed view** is that table, read a cell at a time with the common tag scanner: formulas worked out and
+  values formatted as of the last save, and hidden rows left out. A merged cell's other columns are empty. When the
+  workbook holds no table for a sheet, its stored cells are given instead, and the tool says so.
+- **Stored cells** (`Cell`) sit at a 0-based row and column, given as a reference such as `B3`. Rich text is a Slate
+  document kept as JSON; numbers and booleans are kept as they are; a date is kept as `dd/MM/yyyy` and given as
+  `yyyy-MM-dd`; a list cell names an option of one of the workbook's lists, or a cell of a range; an error is its code,
+  such as `#DIV/0!`. A formula's result isn't stored, since the editor works it out in the browser, so a formula cell
+  is given as `{formula}`. A cell's link is given beside its row.
+- **People** are mentioned by user key. Each is named by the display name Confluence gives the reader, or
+  `@someone`; keys, usernames, email addresses and avatars are never given. A sheet's comments are counted, not read.
+
+**How they were checked.** Unit tests cover:
+- the search's CQL, with a space and a title that need escaping;
+- a page's macros: a spreadsheet kept on the page, an older one, one copied from a page the reader may see and from
+  one they may not, one in a page template, and one that names no file;
+- the checks through Confluence before the app is asked: a page the reader may not see, content that isn't a page, the
+  page a copied spreadsheet is kept on, and the type sent to the app;
+- both views, the sheet chosen by default, by name and by id, row paging, mentions, merged cells and nested tables;
+- the messages for a 404 and a 403, a page without spreadsheets, and a workbook that comes without sheets.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager, Viewtracker and
+Elements Spreadsheet installed, with only some of them, and with `CONFLUENCE_APPS`.
+
+**Not covered yet:** spreadsheets in page templates and blueprints; comments' text; cell styles, number formats,
+filters, headers and footers; Excel exports; and the app's writes: saving cells and sheets, and importing Excel files.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -5281,6 +5351,18 @@ Apps are added in this order, each step in its own release-ready change.
      - [ ] Read: Power Scripts' listeners, scheduled jobs and other integration points
      - [ ] Write: save, move and delete script files, and run scripts, off unless their own setting turns them on
        (opt-in)
+   - **Elements Spreadsheet** (`com.valiantys.spreadsheets`), by Elements, chosen on 2026-12-19. After SIL Engine, it
+     was the most installed Data Center app not yet supported or passed over (1,957 installs). It is a Confluence app,
+     not a Jira one as the entries above said. It keeps its own data: spreadsheets with formulas, lists, comments and
+     mentions, each kept as a file attached to the page that shows it, in the app's own format. Agents are asked what
+     a budget, tracker or plan kept in a spreadsheet on a page says, which Confluence's own API can't say: the page
+     holds only the macro. Its REST routes take the signed-in Confluence user, so a personal access token works, and
+     the tools check with Confluence that the reader may see each page before asking the app. The next are Agile
+     Reports & Gadgets (1,949) on Jira and Handy Macros for Confluence (1,935), not yet checked.
+     - [x] Read: the pages that show a spreadsheet, a page's spreadsheets, and a sheet's rows as the page shows them
+       or as stored cells and formulas
+     - [ ] Read: comments, and the spreadsheets of page templates
+     - [ ] Write: save cells and sheets, and import Excel files (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

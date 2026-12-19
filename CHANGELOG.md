@@ -240,6 +240,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   the tools send only paths in the SIL Manager's trees. Nothing is run, checked or saved. Built from version 8.2.1.
   See [Supported apps](docs/supported-apps.md#sil-engine).
 
+* **confluence:** Elements Spreadsheet, spreadsheets on pages, read-only for now, in the `elementsspreadsheet_sheets`
+  toolset that the tool search offers when the app is installed: `elementsspreadsheet_findPages` finds the pages that
+  show a spreadsheet; `elementsspreadsheet_listPageSpreadsheets` lists a page's spreadsheets; and
+  `elementsspreadsheet_getSpreadsheet` reads a sheet's rows as the page shows them, with formulas worked out as of the
+  last save, or its stored cells and formulas. The tools check with Confluence that you may see the page, and the page
+  a copied spreadsheet is kept on, before asking the app, and read only the spreadsheets a page's own macros name.
+  Mentions are given as display names, and comments are counted, not read. Built from version 5.0.9. See
+  [Supported apps](docs/supported-apps.md#elements-spreadsheet).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
