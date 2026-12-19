@@ -5,10 +5,11 @@
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
 the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence, Questions for
-Confluence, Scroll Content Manager and Viewtracker when they're installed, so an agent can read and explain your
-diagrams, where each page stands in its approval workflow, the scripts that automate your Confluence, the questions
-your teams asked and answered, the versions of your documentation and who has read them, and how much your pages are
-read. Confluence's own permissions decide what you can do: the server can hide tools, never unlock them.
+Confluence, Scroll Content Manager, Viewtracker and Elements Spreadsheet when they're installed, so an agent can read
+and explain your diagrams, where each page stands in its approval workflow, the scripts that automate your Confluence,
+the questions your teams asked and answered, the versions of your documentation and who has read them, how much your
+pages are read, and the spreadsheets on your pages. Confluence's own permissions decide what you can do: the server
+can hide tools, never unlock them.
 
 ```bash
 npx -y mcp-confluence-dc setup                          # saves your Confluence address and token
@@ -170,6 +171,7 @@ used.
 | Questions for Confluence, questions and answers | 9 | Beta, read-only |
 | Scroll Content Manager, document versions, variants, translations and read requests | 4 | Beta, read-only |
 | Viewtracker, page and space analytics | 11 | Beta, read-only |
+| Elements Spreadsheet, spreadsheets on pages | 5 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -259,6 +261,20 @@ page, the tools check with Confluence that you may see it, and busiest pages you
 Periods default to the last 90 days. The tools give counts only: who viewed a page, the people lists, instance-wide
 reports, exports and Viewtracker's settings aren't offered.
 
+**Elements Spreadsheet** tools, in the `elementsspreadsheet_sheets` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `elementsspreadsheet_findPages` | Finds the pages and blog posts that show a spreadsheet, newest change first, in a space or by title. |
+| `elementsspreadsheet_listPageSpreadsheets` | Lists a page's spreadsheets in page order: the file each is kept in, whether it is kept on another page, which sheets the page shows, and why one can't be read. |
+| `elementsspreadsheet_getSpreadsheet` | Reads one sheet a page of rows at a time, as the page shows it with formulas worked out as of the last save, or as stored cells by reference such as B3 with formulas as written, and lists the workbook's sheets. |
+
+Elements Spreadsheet shows a spreadsheet to those who may see the page its file is attached to. The tools check with
+Confluence that you may see the page, and the page the file is kept on when the macro was copied from another page,
+before asking the app, and read only the files a page's own macros name. Spreadsheets in page templates aren't read.
+Mentions are given as display names, and comments are counted, not read. Saving, importing and exporting spreadsheets
+aren't offered.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -290,7 +306,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet` offers those without checking; `off` offers none. |
 
 **Files**
 
