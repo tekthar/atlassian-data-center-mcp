@@ -21,6 +21,9 @@ import { registerElementsSpreadsheetReadTools } from './elementsspreadsheet/read
 import { GLIFFY_CATALOG } from './gliffy/catalog.js';
 import { startGliffyRequest } from './gliffy/client.js';
 import { registerGliffyReadTools } from './gliffy/read-tools.js';
+import { HANDY_MACROS_CATALOG } from './handymacros/catalog.js';
+import { probeHandyMacros } from './handymacros/client.js';
+import { registerHandyMacrosReadTools } from './handymacros/read-tools.js';
 import { QUESTIONS_CATALOG } from './questions/catalog.js';
 import { probeQuestions } from './questions/client.js';
 import { registerQuestionsReadTools } from './questions/read-tools.js';
@@ -111,6 +114,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // GET /rest/spreadsheets/internal/0/license/valid, whether the app's licence is valid, for anyone.
     probe: probeElementsSpreadsheet,
     register: registerElementsSpreadsheetReadTools,
+  },
+  {
+    id: 'handymacros',
+    name: 'Handy Macros for Confluence',
+    pluginKeys: ['com.stiltsoft.confluence.handy.macros'],
+    catalog: HANDY_MACROS_CATALOG,
+    // GET /rest/handy-macros/2.0/settings/license, whether the app's licence is valid, for anyone using Confluence.
+    probe: probeHandyMacros,
+    register: registerHandyMacrosReadTools,
   },
 ];
 

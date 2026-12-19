@@ -5,11 +5,11 @@
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
 the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence, Questions for
-Confluence, Scroll Content Manager, Viewtracker and Elements Spreadsheet when they're installed, so an agent can read
-and explain your diagrams, where each page stands in its approval workflow, the scripts that automate your Confluence,
-the questions your teams asked and answered, the versions of your documentation and who has read them, how much your
-pages are read, and the spreadsheets on your pages. Confluence's own permissions decide what you can do: the server
-can hide tools, never unlock them.
+Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet and Handy Macros for Confluence when they're
+installed, so an agent can read and explain your diagrams, where each page stands in its approval workflow, the scripts
+that automate your Confluence, the questions your teams asked and answered, the versions of your documentation and who
+has read them, how much your pages are read, the spreadsheets on your pages and the statuses set on them. Confluence's
+own permissions decide what you can do: the server can hide tools, never unlock them.
 
 ```bash
 npx -y mcp-confluence-dc setup                          # saves your Confluence address and token
@@ -172,6 +172,7 @@ used.
 | Scroll Content Manager, document versions, variants, translations and read requests | 4 | Beta, read-only |
 | Viewtracker, page and space analytics | 11 | Beta, read-only |
 | Elements Spreadsheet, spreadsheets on pages | 5 | Beta, read-only |
+| Handy Macros for Confluence, page statuses and Handy Status values | 6 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -275,6 +276,21 @@ before asking the app, and read only the files a page's own macros name. Spreads
 Mentions are given as display names, and comments are counted, not read. Saving, importing and exporting spreadsheets
 aren't offered.
 
+**Handy Macros for Confluence** tools, in the `handymacros_statuses` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `handymacros_findPages` | Finds the pages and blog posts by their Handy page status, by a Handy Status value on them, or both, newest change first, in a space if named. |
+| `handymacros_getPageStatuses` | Reads a page's Handy page status and the value of each Handy Status macro on it, in page order, with the status set each comes from. |
+| `handymacros_getStatusHistory` | Reads how a page's Handy page status, or one of its Handy Status macros, changed: from what to what, by whom and when. |
+| `handymacros_listStatusSets` | Lists the status sets your Handy Status macros can use, with their statuses, the global ones and your own, and a space's when named. |
+
+Handy Macros shows a page's statuses to those who may see the page. The tools check with Confluence that you may see
+the page before asking the app, and read only the Handy Status macros the page's own storage holds. A space's status
+sets are listed only when Confluence shows you the space. People are given by display name. Reading a page's status
+history for the first time since an upgrade can make Handy Macros copy the older history it kept on the page into its
+own tables. Setting statuses, the other Handy macros and reminders aren't offered.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -306,7 +322,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros` offers those without checking; `off` offers none. |
 
 **Files**
 
