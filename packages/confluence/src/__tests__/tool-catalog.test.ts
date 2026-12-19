@@ -5,6 +5,7 @@ import { COMALA_CATALOG } from '../apps/comala/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { ELEMENTS_SPREADSHEET_CATALOG } from '../apps/elementsspreadsheet/catalog.js';
 import { GLIFFY_CATALOG } from '../apps/gliffy/catalog.js';
+import { HANDY_MACROS_CATALOG } from '../apps/handymacros/catalog.js';
 import { QUESTIONS_CATALOG } from '../apps/questions/catalog.js';
 import { SCROLL_CONTENT_CATALOG } from '../apps/scrollcontent/catalog.js';
 import { SCRIPTRUNNER_CATALOG } from '../apps/scriptrunner/catalog.js';
@@ -50,6 +51,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     ['Scroll Content Manager', SCROLL_CONTENT_CATALOG, 'scrollcontent_documents'],
     ['Viewtracker', VIEWTRACKER_CATALOG, 'viewtracker_analytics'],
     ['Elements Spreadsheet', ELEMENTS_SPREADSHEET_CATALOG, 'elementsspreadsheet_sheets'],
+    ['Handy Macros for Confluence', HANDY_MACROS_CATALOG, 'handymacros_statuses'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 

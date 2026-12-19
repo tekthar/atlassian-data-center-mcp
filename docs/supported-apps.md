@@ -64,6 +64,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Scroll Content Manager](#scroll-content-manager), document versions, variants, translations and read requests | Confluence | 4 | Beta, read-only |
 | [Viewtracker](#viewtracker), page and space analytics | Confluence | 11 | Beta, read-only |
 | [Elements Spreadsheet](#elements-spreadsheet), spreadsheets on pages | Confluence | 5 | Beta, read-only |
+| [Handy Macros for Confluence](#handy-macros-for-confluence), page statuses and Handy Status values | Confluence | 6 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -4642,6 +4643,81 @@ Elements Spreadsheet installed, with only some of them, and with `CONFLUENCE_APP
 **Not covered yet:** spreadsheets in page templates and blueprints; comments' text; cell styles, number formats,
 filters, headers and footers; Excel exports; and the app's writes: saving cells and sheets, and importing Excel files.
 
+## Handy Macros for Confluence
+
+Handy Macros for Confluence (Status, Dropdown & Formatting), by Stiltsoft, Marketplace key
+`com.stiltsoft.confluence.handy.macros`. It adds a status to the top of a page or blog post, and macros: Handy Status,
+whose value readers change on the page as they view it, Handy Tip, Handy Reminder, Handy Button, Handy Carousel,
+Handy Timestamp and Handy Post Organizer. It keeps each page's status, each Handy Status macro's value and the history
+of both in its own tables, with the status sets they choose from, kept for everyone, for a space or for one person.
+Added on 2026-12-19; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Handy Macros for Confluence **6.0.3** for Data Center (Marketplace build 1004091, released 2026-12-10) |
+| Confluence | 11.0.0 to 11.1.0, as this build's Marketplace listing gives |
+| REST API used | `/rest/handy-macros/2.0`, the API the app's own macros and pages call, which Stiltsoft doesn't document, and Confluence's own content, search and space APIs to find pages, read their macros and check that the reader may see a page or space |
+| Tools | 4, all read-only, in the toolset `handymacros_statuses` |
+| Detection | `GET /rest/handy-macros/2.0/settings/license` at startup, whether the app's licence is valid, for anyone who may use Confluence, which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`handymacros` for this one) |
+| Status | Beta, read-only: not yet run against a live Handy Macros instance |
+
+**How the tools were built.** `javap` on the Jakarta REST resources in the plugin gave the routes, their parameters and
+the beans they answer, and the plugin's descriptor gave the REST module, the macros and the CQL fields. The routes act
+as the signed-in Confluence user, so a personal access token works. A page's status, a Handy Status macro and their
+history are answered to those who may view the page; status sets and their statuses to anyone who may use
+Confluence. So that the tools never show more than Confluence shows the reader:
+- a page is read first through Confluence's content API as the reader, so a page they may not see is refused before
+  the app is asked;
+- only the Handy Status macros the page's own storage format holds are read, by the id each macro gives and with the
+  page's id, so an id the caller names that the page doesn't hold is refused;
+- a space's status sets are listed only once Confluence's space API shows the reader the space, which the app doesn't
+  check, and only sets kept for everyone, for the space named, or for the reader by the user key Confluence's
+  current-user API gives are listed; any other set the app answers with is counted as `setsHidden`, not named;
+- pages are found by Confluence's own search, as the reader, through the CQL fields the app adds.
+
+Reading a page status's history can write once: when the app's tables hold no history for the page and the page's
+properties hold history in the app's older format, the app copies it into its tables, as opening the history on the
+page does. Otherwise only `GET` routes that change nothing are called. The tools use:
+
+| Tool | Request |
+|---|---|
+| `handymacros_findPages` | `GET /rest/api/search` with `cql=type in (page, blogpost)`, `handy_page_status ~` the page status and `status ~` the Handy Status value when given, and the space, newest change first |
+| `handymacros_getPageStatuses` | `GET /rest/api/content/{pageId}` with `expand=body.storage,space`, then `GET /rest/handy-macros/2.0/page/{pageId}/status`, `GET /rest/handy-macros/2.0/status-macro/{macroId}` with `contentId` for each Handy Status macro on the page, at most 50, and `GET /rest/handy-macros/2.0/status-macro/settings/statuses/{statusId}` for each fixed status it shows |
+| `handymacros_getStatusHistory` | `GET /rest/api/content/{pageId}` with `expand=space`, then `GET /rest/handy-macros/2.0/page/{pageId}/status/history`; for a macro, `expand=body.storage,space` instead, then `GET /rest/handy-macros/2.0/status-macro/{macroId}/history` with `contentId` |
+| `handymacros_listStatusSets` | `GET /rest/api/space/{spaceKey}` when a space is named, then `GET /rest/handy-macros/2.0/status-macro/settings/sets` with `spaceKey`, `GET /rest/api/user/current` when a set is kept for one person, and `GET /rest/handy-macros/2.0/status-macro/settings/sets/{id}/statuses` for each set, at most 50 |
+
+The `status-handy` macro names the value the app keeps by its `id`; the hidden `handy-status-macro` shows a fixed
+status, named by `statusId` and `statusSetId`. The page status is also kept in the page's `handy-macros_page-status`
+property, which Confluence indexes for CQL as `handy_page_status`; the app adds the CQL field `status` for Handy Status
+values. The answers:
+- **A page's status** (`PageStatusRestEntity`) holds the status, its width and whether the app's licence is valid.
+- **A Handy Status macro** (`StatusMacroRestEntity`) holds its status, the status set it chooses from, the text shown
+  before it, whether it is outlined and labelled, and whether the licence is valid.
+- **Statuses** (`StatusRestEntity`) have an id, a name and colours; the tools give the name.
+- **History** (`PageStatusHistoryRestEntity` for a page, `StatusHistoryChangeRestEntity` for a macro) gives each
+  change's old and new status, the person and the date as the app formats it.
+- **Status sets** (`StatusSetRestEntity`) have an id, a name, an owner, a parent and how they are shown. The owner is
+  `global`, `space:KEY` or `user:` with a user key; the app lists only the caller's own, so the tools say `yours`.
+- **People** are named by user key, username, full name and avatar; the tools give the full name only.
+
+**How they were checked.** Unit tests cover:
+- the search's CQL, with a page status and a Handy Status value that needs escaping, and the refusal to search by
+  neither;
+- a page's statuses: its page status, macros read by the ids the page gives and with its id, fixed statuses read once,
+  a macro the app doesn't find, and a macro id that isn't a number;
+- the checks through Confluence before the app is asked: a page the reader may not see, content that isn't a page,
+  a macro id the page doesn't hold, and a space the reader may not see;
+- history for a page status and for a macro, with people named by display name and no user key or avatar;
+- status sets with their statuses and owners, sets for another space or person left out and counted, and the message
+  for a refusal from the app.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager, Viewtracker,
+Elements Spreadsheet and Handy Macros installed, with only some of them, and with `CONFLUENCE_APPS`.
+
+**Not covered yet:** Handy Reminder macros, whose recipients are people; the changes between page versions and the
+page contributors the app keeps; the other Handy macros; the status sets of other people and of spaces the reader may
+not see; and the app's writes: setting a page's status and a Handy Status value, and changing status sets.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -5363,6 +5439,25 @@ Apps are added in this order, each step in its own release-ready change.
        or as stored cells and formulas
      - [ ] Read: comments, and the spreadsheets of page templates
      - [ ] Write: save cells and sheets, and import Excel files (opt-in)
+   - **Handy Macros for Confluence** (`com.stiltsoft.confluence.handy.macros`), by Stiltsoft, chosen on 2026-12-19.
+     After Elements Spreadsheet, the most installed Data Center apps not yet supported or passed over were Agile
+     Reports & Gadgets (1,939) on Jira, Auto Unapprove for Bitbucket Data Center (1,929) and Handy Macros for
+     Confluence (1,928). Agile Reports & Gadgets 9.8.0, by Broken Build, was checked: its tables keep only saved
+     reports' settings, who may see them and sets of boards, and it works out every metric in the browser from Jira's
+     own data, as Agile Velocity Chart Gadget, by the same vendor, does, so it has nothing to read that Jira's own API
+     doesn't. Auto Unapprove 8.0.0, by Atlassian, marks reviewers as unapproved when a pull request is updated, and
+     keeps only whether that is on for a repository, a project or every repository, which it adds to Bitbucket's own
+     pull request settings. Handy Macros keeps its own data: each page's status, the value of each Handy Status macro,
+     which readers change on the page as they view it, and the history of both, with who changed what and when.
+     Agents are asked which pages are approved or still in review and who changed a status, which Confluence's own API
+     can't say: a page holds only the macro's id. Its REST routes take the signed-in Confluence user, so a personal
+     access token works, and the tools check with Confluence that the reader may see each page, and a space they name,
+     before asking the app. The next are Source Editor for Confluence (1,927) and Requirements & Test Management for
+     Jira (1,925), not yet checked.
+     - [x] Read: pages by their page status or a Handy Status value, a page's statuses, the history of each, and the
+       status sets
+     - [ ] Read: Handy Reminder macros, and the changes between page versions the app keeps
+     - [ ] Write: set a page's status and a Handy Status value (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

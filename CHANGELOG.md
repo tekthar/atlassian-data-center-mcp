@@ -249,6 +249,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   Mentions are given as display names, and comments are counted, not read. Built from version 5.0.9. See
   [Supported apps](docs/supported-apps.md#elements-spreadsheet).
 
+* **confluence:** Handy Macros for Confluence, page statuses and Handy Status values, read-only for now, in the
+  `handymacros_statuses` toolset that the tool search offers when the app is installed: `handymacros_findPages` finds
+  pages by their page status or a Handy Status value; `handymacros_getPageStatuses` reads a page's status and the
+  current value of each Handy Status on it, which readers set as they view the page; `handymacros_getStatusHistory`
+  reads who changed one and when; and `handymacros_listStatusSets` lists the statuses to choose from. The tools check
+  with Confluence that you may see the page or space before asking the app, read only the statuses a page's own macros
+  name, and give people as display names. Built from version 6.0.3. See
+  [Supported apps](docs/supported-apps.md#handy-macros-for-confluence).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
