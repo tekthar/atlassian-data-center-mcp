@@ -267,6 +267,13 @@ in the administrator session you approve, as for workflows. The rules of an acti
   you, the others counted. People are named by display name only. Built from version 11.6.2-J11. See
   [Supported apps](docs/supported-apps.md#requirements--test-management-for-jira).
 
+* **jira:** Canned Responses Pro Templates for Jira, read-only for now, in the `cannedresponses_templates` toolset that
+  the tool search offers when the app is installed: `cannedresponses_listTemplates` lists the reply templates offered to
+  you, your own and, in a project Jira lets you browse, the global ones and the project's; `cannedresponses_getTemplate`
+  reads one's text with its macros as written. Only templates the app lists for you are read, and templates of other
+  scopes are counted without naming them. Built from version 4.0.5. See
+  [Supported apps](docs/supported-apps.md#canned-responses-pro-templates-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

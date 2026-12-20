@@ -41,6 +41,7 @@ import { QMETRY_CATALOG } from '../apps/qmetry/catalog.js';
 import { EASY_TEMPLATES_CATALOG } from '../apps/easytemplates/catalog.js';
 import { SIL_ENGINE_CATALOG } from '../apps/silengine/catalog.js';
 import { RTM_CATALOG } from '../apps/rtm/catalog.js';
+import { CANNED_RESPONSES_CATALOG } from '../apps/cannedresponses/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -316,6 +317,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Easy Templates for Jira', EASY_TEMPLATES_CATALOG, 'easytemplates_templates', 'easytemplates_getTemplate'],
     ['SIL Engine', SIL_ENGINE_CATALOG, 'silengine_scripts', 'silengine_getScriptFile'],
     ['Requirements & Test Management', RTM_CATALOG, 'rtm_tests', 'rtm_getTestCase'],
+    ['Canned Responses', CANNED_RESPONSES_CATALOG, 'cannedresponses_templates', 'cannedresponses_getTemplate'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 
