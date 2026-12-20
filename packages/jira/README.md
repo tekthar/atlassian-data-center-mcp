@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 333 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), automation
+**Works with your Marketplace apps:** 335 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), automation
 (ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning), code
-(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), reply templates (Canned Responses), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -466,6 +466,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Easy Templates for Jira, templates that create trees of issues | 3 | Beta, read-only |
 | SIL Engine, the SIL scripting language behind Power Scripts | 8 | Beta, read-only |
 | Requirements & Test Management for Jira, requirements, test cases, plans and executions | 11 | Beta, read-only |
+| Canned Responses Pro Templates for Jira, reply templates for comments | 4 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -1107,6 +1108,20 @@ shows you both its test case and its test execution, and show each linked issue 
 you, counting the others. Step groups shared from another test case are left out and counted, since the app doesn't
 say which test case they come from. People are named by display name only.
 
+**Canned Responses Pro Templates for Jira** tools (Appfire), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `cannedresponses_templates`: Canned Responses Pro Templates for Jira: the reply templates offered to you, your own, the global ones and a project's, and their text | `cannedresponses_listTemplates`, `cannedresponses_getTemplate` |
+
+`cannedresponses_listTemplates` lists the reply templates the app's comment editor offers you: your own personal
+templates, and with a project, the global templates and the project's own, by name, a page at a time. Each is named by
+its scope and id, such as `USER:4`, `GENERAL:7` or `PROJECT:SUP:12`, which `cannedresponses_getTemplate` takes to read
+its text, unfilled, with the macros the app fills in when it is used, such as `$reporterName$`, as written. A project
+is asked about only once Jira says you may browse it, and only templates the list gives you are read, so a global
+template is read in a project and a project's template in its own project. Templates of other scopes in the app's
+answer are counted, not named, and no template's owner is given.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -1136,7 +1151,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

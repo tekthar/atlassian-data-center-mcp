@@ -59,6 +59,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Easy Templates for Jira](#easy-templates-for-jira), templates that create trees of issues | Jira | 3 | Beta, read-only |
 | [SIL Engine](#sil-engine), the SIL scripting language behind Power Scripts | Jira | 8 | Beta, read-only |
 | [Requirements & Test Management for Jira](#requirements--test-management-for-jira), requirements, test cases, plans and executions | Jira | 11 | Beta, read-only |
+| [Canned Responses Pro Templates for Jira](#canned-responses-pro-templates-for-jira), reply templates for comments | Jira | 4 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4223,6 +4224,78 @@ API's version 1, the status of a test execution still being created, comments on
 reads through a PUT, shared step groups, attachments and evidence files, custom fields, and every write: creating,
 changing, moving and deleting items, saving results, and adding defects and attachments.
 
+## Canned Responses Pro Templates for Jira
+
+Canned Responses Pro Templates for Jira, by Appfire, Marketplace key `com.spartez.jira.plugins.commenttemplates`. It
+keeps reply templates that people add to a comment from Jira's comment editor: personal ones each person keeps for
+themselves, global ones Jira administrators keep for every project, and ones kept to a project. A template's text is
+Jira wiki markup with macros, such as `$reporterName$` or `$issueKey$`, that the app fills in when the template is used.
+The app keeps them in its own tables. Added on 2026-12-20; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **4.0.5** for Data Center (build 100002881), released 2026-11-24, for Jira 11.0.0 to 11.3.15 |
+| API used | The REST resources under `/rest/comment-templates/1.0` that the app's comment editor calls, read from the app's bytecode |
+| Tools | 2, both read-only, in the toolset `cannedresponses_templates` |
+| Detection | `GET /rest/comment-templates/1.0/license` at startup, which answers anyone whether the app's licence is valid, reads no template and changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as an OBR holding its jar. Its `atlassian-plugin.xml` names one REST
+module, `/rest/comment-templates/1.0`, and Active Objects tables for templates, the projects they are kept to, and the
+app's settings. `javap` on the module's resources and the services behind them gave the routes, the checks and the
+shape of the answers. Every route takes the signed-in Jira user, so a personal access token works. The reads are GETs
+and change nothing. The routes that create and delete templates, export, import and delete them in bulk, import Jira
+Service Management's canned responses and read or change the app's settings are not used, nor is the route that fills
+a template in for an issue.
+
+| Tool | Request |
+|---|---|
+| `cannedresponses_listTemplates` | `GET /rest/comment-templates/1.0/templates`; with a project, `GET /rest/api/2/mypermissions?projectKey=…` first, then `…/templates?projectKey=…` |
+| `cannedresponses_getTemplate` | The same requests as `cannedresponses_listTemplates`, for the template's project, then `GET …/template/unrendered?template=…&projectKey=…` |
+
+The answers:
+- The **list** gives each template's id, name and scope: `USER` for the caller's own, `GENERAL` for a global one, and
+  `PROJECT:<key>` for a project's. With a project, it also says whether the app offers templates to the caller there
+  at all: it does when the app is switched on for the project and the caller administers the project or is in a role
+  or group the app's settings allow. The tools name each template by its scope and id, as the app's comment editor
+  does, for example `PROJECT:SUP:12`, and keep its name.
+- A **template** gives its name and its text, unfilled. The tools keep the name, and the text as written, wiki markup
+  and macros included; HTML is turned into text, and text over 20,000 characters is cut.
+
+Left out: the template's owner, which the list doesn't give, the app's settings and who may use templates in a project,
+and a template filled in for an issue, which would add the names of the issue's reporter, assignee and the caller and
+its last comment, which Jira's issue tools already give.
+
+The list always gives the caller's own personal templates. The tools add the global templates and a project's own only
+when a project is given, as the comment editor offers them on an issue, and before asking the app about a project,
+they ask Jira with `mypermissions` whether the caller may browse it, not merely whether Jira finds it, since Jira also
+shows a project to its administrators who may lack Browse projects. A project the caller may not browse is answered as
+not found, and the app is asked nothing. From the app's answer the tools keep only personal templates, the global ones
+and the project's own, and count any other template as `templatesHidden` without naming it. A template's text is read
+only when the list gives that template to the caller: a personal template without a project, a global one in a
+project, and a project's template in its own project. Any other template is answered as not found. Canned Responses
+has no templates shared with a group; groups and project roles only decide who may use the templates of a project,
+which the app checks itself.
+
+**How they were checked.** Unit tests cover:
+- the probe, and a 404 for a missing app;
+- the caller's own templates listed without a project, with the global ones left for a project;
+- a project's templates listed with the global ones and the caller's own, templates of other scopes counted without
+  naming them, by name and a page at a time, and a project where the app offers no templates;
+- nothing asked of the app for a project the caller may not browse, including one they administer without Browse
+  projects;
+- a personal template read without a project, and a project's template read in its own project with HTML as text;
+- a global template read only in a project, and a project's template refused in another project;
+- a template the list doesn't give the caller answered as not found without reading its text, whatever scope it is
+  asked for under, and malformed template names refused before any request;
+- the app's refusal explained.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** a template filled in for an issue, the app's settings and who may use templates in a project, the
+templates used by its Jira Service Management automation action and workflow post function, and every write: creating,
+changing and deleting templates, and adding one to a comment.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -5572,6 +5645,16 @@ Apps are added in this order, each step in its own release-ready change.
        steps, test plans, and test executions and test case executions with their results
      - [ ] Read: defects on their own, a test case's executions, and comments on test case executions
      - [ ] Write: create test cases and executions, and save results (opt-in)
+   - **Canned Responses Pro Templates for Jira** (`com.spartez.jira.plugins.commenttemplates`), by Appfire, chosen on
+     2026-12-20. After Requirements & Test Management, it was the most installed Data Center app not yet supported or
+     passed over (1,920 installs). It keeps its own data: reply templates, personal, global and kept to projects, which
+     agents are asked to find and use when they answer on an issue, and which Jira's own API can't give. Its REST
+     routes take the signed-in Jira user, so a personal access token works. The tools ask Jira whether the caller may
+     browse a project before asking the app about it, and read a template's text only when the app lists that template
+     for the caller. The next is Countdown Timer for Confluence (1,896), not yet checked.
+     - [x] Read: the templates offered to you, your own, the global ones and a project's, and a template's text
+     - [ ] Read: a template filled in for an issue, and who may use templates in a project
+     - [ ] Write: create, change and delete templates (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
