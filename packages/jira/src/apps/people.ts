@@ -1,9 +1,9 @@
-import { UserService } from '../../jira-client/services/UserService.js';
-import { asRecord } from '../../tools/context.js';
+import { UserService } from '../jira-client/services/UserService.js';
+import { asRecord } from '../tools/context.js';
 
 /*
- * Templates name people by Jira user key or username, depending on where the value came from. The tools name them by
- * the display name Jira gives the caller, and leave out anyone Jira doesn't show them.
+ * Apps name people by Jira user key or username, depending on where the value came from. The tools name them by the
+ * display name Jira gives the caller, and leave out anyone Jira doesn't show them.
  */
 export type People = ReadonlyMap<string, string>;
 

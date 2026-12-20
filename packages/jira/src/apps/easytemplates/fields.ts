@@ -1,7 +1,7 @@
 import { htmlToPlainText } from '@mcp-dc/common';
 import { FieldService } from '../../jira-client/services/FieldService.js';
 import { asArray, asRecord } from '../../tools/context.js';
-import type { People } from './people.js';
+import type { People } from '../people.js';
 
 /*
  * An issue in a template keeps its field values as Jira's create issue API takes them, by field id. The tools name

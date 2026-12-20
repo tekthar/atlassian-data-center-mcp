@@ -1,4 +1,5 @@
 import { MypermissionsService } from '../jira-client/services/MypermissionsService.js';
+import { ProjectService } from '../jira-client/services/ProjectService.js';
 import { asRecord } from '../tools/context.js';
 
 /*
@@ -19,6 +20,19 @@ export async function mayBrowse(project: { key?: string; id?: unknown }): Promis
     return asRecord(asRecord(answer.permissions).BROWSE_PROJECTS).havePermission === true;
   } catch (error) {
     if ([400, 404].includes(statusOf(error) as number)) return false;
+    throw error;
+  }
+}
+
+/** The id of a project the caller may browse, named by key; otherwise the same refusal as for one that isn't there. */
+export async function browsableProjectId(projectKey: string): Promise<string> {
+  const key = projectKey.toUpperCase();
+  const refusal = `Project ${key} was not found, or you may not browse it.`;
+  if (!(await mayBrowse({ key }))) throw new Error(refusal);
+  try {
+    return String(asRecord(await ProjectService.getProject(key)).id);
+  } catch (error) {
+    if (statusOf(error) === 404) throw new Error(refusal);
     throw error;
   }
 }

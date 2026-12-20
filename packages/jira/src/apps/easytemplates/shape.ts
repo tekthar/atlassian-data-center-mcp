@@ -1,6 +1,6 @@
 import { asArray, asRecord } from '../../tools/context.js';
+import type { People } from '../people.js';
 import { fieldsOf, type Fields } from './fields.js';
-import type { People } from './people.js';
 import { idOf, type Projects } from './projects.js';
 
 /*

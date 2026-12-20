@@ -58,6 +58,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [QMetry Test Management for Jira](#qmetry-test-management-for-jira), test cases, cycles and their results | Jira | 4 | Beta, read-only |
 | [Easy Templates for Jira](#easy-templates-for-jira), templates that create trees of issues | Jira | 3 | Beta, read-only |
 | [SIL Engine](#sil-engine), the SIL scripting language behind Power Scripts | Jira | 8 | Beta, read-only |
+| [Requirements & Test Management for Jira](#requirements--test-management-for-jira), requirements, test cases, plans and executions | Jira | 11 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4125,6 +4126,103 @@ Detection is tested with every Jira app installed, with only some of them, and w
 configuration and security settings, Power Scripts' listeners, scheduled jobs and other integration points, which
 Power Scripts keeps, and saving, moving or deleting files and running, checking or debugging scripts.
 
+## Requirements & Test Management for Jira
+
+Requirements & Test Management for Jira, by Deviniti, Marketplace key `com.deviniti.atlassian.apps.rtm`. It keeps
+requirements, test cases, test plans, test executions and defects as Jira issues, files each in a folder tree of its
+project, and keeps in its own tables what Jira doesn't: which test cases cover a requirement, a test case's steps, a
+plan's test cases, and each test case execution with its result, its steps' results and the defects raised on it.
+Added on 2026-12-20; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **11.6.2-J11** for Data Center (build 1005593), released 2026-10-06, for Jira 11.0.0 to 11.3.15 |
+| API used | The app's REST API for automation under `/rest/rtm/1.0/api`, which Deviniti documents, read from the app's bytecode |
+| Tools | 6, all read-only, in the toolset `rtm_tests` |
+| Detection | `GET /rest/rtm/1.0/testkey/mcp-dc-probe` at startup, which answers whether a test key no item has is free, reads nothing else and changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app's `atlassian-plugin.xml` names one REST module, `/rest/rtm/1.0`, which serves both
+the API the app's own pages call and the API Deviniti documents for automation. `javap` on the automation API's
+resources and the services behind them gave the routes, the checks and the shape of the answers, which Deviniti's REST
+API documentation confirms in outline. Its routes take the signed-in Jira user, so a personal access token should work;
+Deviniti documents Jira's basic authentication. The reads are GETs and change nothing. The routes that create, change,
+move, import and delete items, save results and steps, add defects and attachments, and the internal API the app's
+pages call, are not used.
+
+| Tool | Request |
+|---|---|
+| `rtm_getTree` | `GET /rest/api/2/mypermissions` and `GET /rest/api/2/project/{key}`, then `GET /rest/rtm/1.0/api/v2/tree/{project id}/{tree}` |
+| `rtm_getRequirement` | `GET …/api/requirement/{test key}` |
+| `rtm_getTestCase` | `GET …/api/v2/test-case/{test key}` |
+| `rtm_getTestPlan` | `GET …/api/test-plan/{test key}` |
+| `rtm_getTestExecution` | `GET …/api/v2/test-execution/{test key}`, then `GET …/api/v2/test-case-execution/{test key}` for each test case execution on the page |
+| `rtm_getTestCaseExecution` | `GET …/api/v2/test-case-execution/{test key}` |
+
+Every tool asks Jira's search, `POST /rest/api/2/search` with `id in (…)`, which of the issues the app names the
+caller may see, and all but `rtm_getTree` ask `GET /rest/api/2/user` for the display names of the people it names.
+
+The answers:
+- A **tree** is one of a project's trees of requirements, test cases, test plans, test executions or defects: folders,
+  and the issues filed in them, each with its test key. The app gives it whole; the tools walk it depth first, in the
+  app's order, give each folder and issue with the names of the folders above it, and give a page at a time.
+- A **test key** names an item for the app. It is usually the issue's key, and a folder has one too.
+- A **requirement**, **test case**, **test plan** and **test execution** each give the issue's test key, project,
+  summary, description, status, priority, assignee, labels, components, versions and folder. A requirement adds its
+  epic name and the test cases covering it; a test case its environment, estimate, preconditions, steps and the
+  requirements it covers; a test plan its test cases and the test executions made from it; and a test execution its
+  result, its test plan and its test case executions, a page at a time, each with its test case.
+- A **step** gives its number and its cells by column name, such as the action, input and expected result, as text. A
+  test case execution's steps add each step's status, actual result and defects.
+- A **test case execution** gives its result, priority, assignee, environment, when it was run, the time it took as the
+  app gives it, its test case and test execution, preconditions, steps, and the defects raised on it.
+- Descriptions are Jira's wiki markup, kept as written. Preconditions, cells and actual results can be HTML from the
+  app's editor, which the tools turn into text. Estimates are Jira's original estimate, in seconds.
+
+Left out: ids, colours, attachments and evidence files, custom fields, and people's user keys; people are named by
+display name only. Step groups a test case shares from another are left out and counted, because the app doesn't say
+which test case they come from, and so whether the caller may see it.
+
+The app reads a requirement, test case, test plan or test execution through Jira's issue service as the caller, so
+Jira decides who may see it, and answers an item of another kind as not found. It doesn't check the rest, as the
+bytecode of 11.6.2-J11 shows, so the tools do:
+- **Trees.** The tree route doesn't check the project, so the tools ask for a tree only once Jira says the caller may
+  browse the project, and show each issue in it only when Jira's search finds it for the caller, counting the others.
+- **Linked issues.** The test cases covering a requirement, the requirements a test case covers, a plan's test cases
+  and test executions, a test execution's test plan, and the defects raised on an execution and its steps are read
+  without a check, and can be in other projects. Each is shown only when Jira's search finds it for the caller, and the
+  others are counted without naming them.
+- **Test case executions.** The app reads one by its test key without asking Jira anything, so the tools show one only
+  when Jira's search finds both its test case and its test execution for the caller, and otherwise answer as for one
+  that doesn't exist. A test execution's list of them can name test cases in other projects, so each on the page is
+  shown only when Jira shows its test case, and the others are counted.
+
+The app answers an item it doesn't have, or one Jira doesn't show the caller, with a 400 and a message; the tools give
+the same answer for both, without the app's message. Test keys are checked before the app is asked: letters, digits,
+`_`, `.` and `-`, starting with a letter or digit, so a key can't reach another route.
+
+**How they were checked.** Unit tests cover:
+- the probe, and a 404 for a missing app;
+- a tree read depth first with each item's folders, a page at a time, issues Jira doesn't show counted, no tree asked
+  for in a project the caller may not browse, and a project the app isn't on for;
+- a requirement with the test cases covering it that Jira shows, and people named by display name;
+- a test case with its steps as text from HTML, shared step groups and attachments left out, and the requirements it
+  covers;
+- a test plan with its test cases and test executions;
+- a test execution's test case executions a page at a time, each shown only when Jira shows its test case;
+- a test case execution with each step's result and defects, and answered as not found when Jira doesn't show its test
+  case or its test execution;
+- the app's refusals answered alike, without its message, a missing app, no one signed in, and a test key refused
+  before the app is asked;
+- GET requests only, and Jira's search.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** reading defects on their own, a test case's executions across test executions, the requirements
+API's version 1, the status of a test execution still being created, comments on test case executions, which the app
+reads through a PUT, shared step groups, attachments and evidence files, custom fields, and every write: creating,
+changing, moving and deleting items, saving results, and adding defects and attachments.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -5458,6 +5556,22 @@ Apps are added in this order, each step in its own release-ready change.
        status sets
      - [ ] Read: Handy Reminder macros, and the changes between page versions the app keeps
      - [ ] Write: set a page's status and a Handy Status value (opt-in)
+   - **Requirements & Test Management for Jira** (`com.deviniti.atlassian.apps.rtm`), by Deviniti, chosen on
+     2026-12-20. After Handy Macros, the most installed Data Center apps not yet supported or passed over were Source
+     Editor for Confluence (1,927) and Requirements & Test Management (1,925). Source Editor 5.1.0, by Appfire, was
+     checked: it keeps no data of its own, and its REST routes only convert a page's body between the storage format
+     and the editor's, both POSTs, while Confluence's own API already gives the storage format, so it has nothing to
+     read. Requirements & Test Management keeps its own data: which test cases cover a requirement, test steps, test
+     plans, and test case executions with their results, steps' results and defects, filed in folder trees by
+     project. Agents are asked which requirements are covered and what a test run found, which Jira's own API can't
+     say. Its automation API takes the signed-in Jira user, so a personal access token should work, and the tools
+     check with Jira what the app doesn't: the project of a tree, the issues it links, and a test case execution's
+     test case and test execution. The next are Canned Responses Pro Templates for Jira (1,920) and Countdown Timer for
+     Confluence (1,896), not yet checked.
+     - [x] Read: a project's folder trees, requirements with the test cases covering them, test cases with their
+       steps, test plans, and test executions and test case executions with their results
+     - [ ] Read: defects on their own, a test case's executions, and comments on test case executions
+     - [ ] Write: create test cases and executions, and save results (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
