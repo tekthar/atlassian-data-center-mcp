@@ -47,6 +47,9 @@ import { registerEasyTemplatesReadTools } from './easytemplates/read-tools.js';
 import { SIL_ENGINE_CATALOG } from './silengine/catalog.js';
 import { probeSilEngine } from './silengine/client.js';
 import { registerSilEngineReadTools } from './silengine/read-tools.js';
+import { RTM_CATALOG } from './rtm/catalog.js';
+import { probeRtm } from './rtm/client.js';
+import { registerRtmReadTools } from './rtm/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -666,6 +669,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/keplerrominfo/commons/latest/common/issuetype/expand without ids: an empty list for anyone signed in.
     probe: probeSilEngine,
     register: registerSilEngineReadTools,
+  },
+  {
+    id: 'rtm',
+    name: 'Requirements & Test Management for Jira',
+    catalog: RTM_CATALOG,
+    pluginKeys: ['com.deviniti.atlassian.apps.rtm'],
+    // GET /rest/rtm/1.0/testkey/mcp-dc-probe, whether a test key no item has is free: true; changes nothing.
+    probe: probeRtm,
+    register: registerRtmReadTools,
   },
 ];
 

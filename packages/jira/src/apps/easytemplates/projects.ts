@@ -34,19 +34,6 @@ export async function browsableProjects(ids: Iterable<unknown>): Promise<Project
   return new Map(views.filter((view): view is ProjectView => view !== undefined).map((view) => [view.id, view]));
 }
 
-/** The id of a project the caller may browse, named by key; otherwise the same refusal as for one that isn't there. */
-export async function browsableProjectId(projectKey: string): Promise<string> {
-  const key = projectKey.toUpperCase();
-  const refusal = `Project ${key} was not found, or you may not browse it.`;
-  if (!(await mayBrowse({ key }))) throw new Error(refusal);
-  try {
-    return String(asRecord(await ProjectService.getProject(key)).id);
-  } catch (error) {
-    if (statusOf(error) === 404) throw new Error(refusal);
-    throw error;
-  }
-}
-
 /** Issue type names by id, when any are needed; none when Jira refuses. */
 export async function issueTypeNames(needed: boolean): Promise<ReadonlyMap<string, string>> {
   if (!needed) return new Map();

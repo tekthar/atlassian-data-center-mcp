@@ -258,6 +258,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   name, and give people as display names. Built from version 6.0.3. See
   [Supported apps](docs/supported-apps.md#handy-macros-for-confluence).
 
+* **jira:** Requirements & Test Management for Jira, read-only for now, in the `rtm_tests` toolset that the tool search
+  offers when the app is installed: `rtm_getTree` reads a project's folder tree of requirements, test cases, test
+  plans, test executions or defects; `rtm_getRequirement` reads a requirement with the test cases covering it;
+  `rtm_getTestCase` a test case with its steps; `rtm_getTestPlan` a test plan with its test cases and executions; and
+  `rtm_getTestExecution` and `rtm_getTestCaseExecution` test runs with their results, step results and defects. Trees
+  are read only in projects Jira lets you browse, and every issue the app links is shown only when Jira shows it to
+  you, the others counted. People are named by display name only. Built from version 11.6.2-J11. See
+  [Supported apps](docs/supported-apps.md#requirements--test-management-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

@@ -1,7 +1,6 @@
-import { ProjectService } from '../../jira-client/services/ProjectService.js';
 import { UserService } from '../../jira-client/services/UserService.js';
 import { asRecord } from '../../tools/context.js';
-import { mayBrowse } from '../browse-access.js';
+import { browsableProjectId as browsableId, mayBrowse } from '../browse-access.js';
 
 export { mayBrowse };
 
@@ -52,17 +51,7 @@ export async function browsableRows<T>(rows: T[], refOf: (row: T) => ProjectRef 
 }
 
 /** The id of a project the caller may browse, which the app's searches take; else the same refusal as not found. */
-export async function browsableProjectId(projectKey: string): Promise<number> {
-  const key = projectKey.toUpperCase();
-  const refusal = `Project ${key} was not found, or you may not browse it.`;
-  if (!(await mayBrowse({ key }))) throw new Error(refusal);
-  try {
-    return Number(asRecord(await ProjectService.getProject(key)).id);
-  } catch (error) {
-    if (statusOf(error) === 404) throw new Error(refusal);
-    throw error;
-  }
-}
+export const browsableProjectId = async (projectKey: string): Promise<number> => Number(await browsableId(projectKey));
 
 /** Jira's display name for a user key, or nothing when Jira doesn't show that user to the caller. */
 async function displayNameOf(key: string): Promise<string | undefined> {

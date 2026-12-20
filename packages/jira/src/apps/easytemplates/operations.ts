@@ -1,8 +1,9 @@
 import { asArray, asRecord } from '../../tools/context.js';
+import { browsableProjectId } from '../browse-access.js';
+import { displayNames } from '../people.js';
 import { issuePrefix, META_PREFIX, readEntries, readEntry, USAGE_PREFIX } from './client.js';
 import { jiraFields, peopleIn } from './fields.js';
-import { displayNames } from './people.js';
-import { browsableProjectId, browsableProjects, idOf, issueTypeNames, type Projects } from './projects.js';
+import { browsableProjects, idOf, issueTypeNames, type Projects } from './projects.js';
 import { DEFAULT_PAGE } from './schemas.js';
 import {
   isOpenToAll, isVisible, issueOf, issueOrder, issueProjectOf, projectIdsIn, scopedIds, templateOf, variablesOf,
