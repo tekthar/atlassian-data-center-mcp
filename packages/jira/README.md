@@ -4,11 +4,11 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 337 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), automation
-(ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning), code
+**Works with your Marketplace apps:** 342 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), automation
+(ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map), code
 (Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), reply templates (Canned Responses), progress roll-ups (ESU), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
@@ -468,6 +468,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Requirements & Test Management for Jira, requirements, test cases, plans and executions | 11 | Beta, read-only |
 | Canned Responses Pro Templates for Jira, reply templates for comments | 4 | Beta, read-only |
 | ESU - Progress Bars, Budget & Hierarchy Sum-Up, sums rolled up an issue hierarchy | 4 | Beta, read-only |
+| Agile User Story Map, Portfolio Roadmaps & Persona for Jira, story map goals, personas, milestones and notes | 8 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -1137,6 +1138,23 @@ with each one's parents, a page at a time. The app doesn't check that you may se
 Jira first and ask the app only about an issue Jira shows you. The app finds the issues below it with Jira's search, as
 you, and the tools also name an issue of the hierarchy only when Jira's search finds it for you, counting the others.
 
+**Agile User Story Map, Portfolio Roadmaps & Persona for Jira** tools (DevSamurai), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `storymap_maps`: Agile User Story Map, Portfolio Roadmaps & Persona for Jira: a project's story map goals and the issues on them, its personas, milestones and notes | `storymap_listGoals`, `storymap_listGoalIssues`, `storymap_listPersonas`, `storymap_listMilestones`, `storymap_listNotes` |
+
+`storymap_listGoals` lists the goals on a project's story map in the map's order, with each one's description as plain
+text, status, labels, dates, lead and related members by display name, the ids of its personas and its linked issue.
+`storymap_listGoalIssues` lists the epics and stories placed on a goal, found with Jira's search as you.
+`storymap_listPersonas` reads the project's personas and the shared ones, with their properties and the text of their
+text, paragraph and tag modules; `storymap_listMilestones` and `storymap_listNotes` read the map's milestones and the
+notes left on it, with their authors by display name. The app lists goals and personas without checking that you may
+browse the project, so every tool asks Jira first and asks the app only about a project you may browse; a goal's
+issues are listed only once Jira says you may browse its project, and a linked issue is named only when Jira's search
+finds it for you. Listing goals can save new ranks for goals that share one, and listing personas can move a persona
+tied to a portfolio board off the project, as the app's own story map does when it opens.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -1166,7 +1184,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

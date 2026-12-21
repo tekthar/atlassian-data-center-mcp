@@ -56,6 +56,9 @@ import { registerCannedResponsesReadTools } from './cannedresponses/read-tools.j
 import { ESU_CATALOG } from './esu/catalog.js';
 import { probeEsu } from './esu/client.js';
 import { registerEsuReadTools } from './esu/read-tools.js';
+import { STORY_MAP_CATALOG } from './storymap/catalog.js';
+import { probeStoryMap } from './storymap/client.js';
+import { registerStoryMapReadTools } from './storymap/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -702,6 +705,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/aptis/plugins/epicSumUp/1.0/licenseValidator, whether the app's licence is valid; changes nothing.
     probe: probeEsu,
     register: registerEsuReadTools,
+  },
+  {
+    id: 'storymap',
+    name: 'Agile User Story Map, Portfolio Roadmaps & Persona for Jira',
+    catalog: STORY_MAP_CATALOG,
+    pluginKeys: ['com.devsamurai.plugin.jira.story-mapping'],
+    // GET /plugins/servlet/smb/app, the app's version, which reads none of its tables; changes nothing.
+    probe: probeStoryMap,
+    register: registerStoryMapReadTools,
   },
 ];
 

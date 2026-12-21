@@ -61,6 +61,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Requirements & Test Management for Jira](#requirements--test-management-for-jira), requirements, test cases, plans and executions | Jira | 11 | Beta, read-only |
 | [Canned Responses Pro Templates for Jira](#canned-responses-pro-templates-for-jira), reply templates for comments | Jira | 4 | Beta, read-only |
 | [ESU - Progress Bars, Budget & Hierarchy Sum-Up](#esu---progress-bars-budget--hierarchy-sum-up), sums rolled up an issue hierarchy | Jira | 4 | Beta, read-only |
+| [Agile User Story Map, Portfolio Roadmaps & Persona for Jira](#agile-user-story-map-portfolio-roadmaps--persona-for-jira), story map goals, personas, milestones and notes | Jira | 8 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4367,6 +4368,97 @@ Detection is tested with every Jira app installed, with only some of them, and w
 gadgets, its JQL functions, which Jira's search already runs, and every write: changing values, logging work, and
 changing settings.
 
+## Agile User Story Map, Portfolio Roadmaps & Persona for Jira
+
+Agile User Story Map, Portfolio Roadmaps & Persona for Jira, by DevSamurai, Marketplace key
+`com.devsamurai.plugin.jira.story-mapping`. It lays a project's backlog out as a story map: goals across the top, the
+epics and stories placed on each goal below, releases or sprints as rows, with personas, milestones and notes beside
+them. It keeps goals, personas, milestones and notes in its own tables, and marks the issues on a goal with an issue
+property. Added on 2026-12-21; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **8.0.19-j12** for Data Center (build 1008655), released 2026-12-16, for Jira 12.0.0; 8.0.18-j11 is the build for Jira 11 |
+| API used | The plugin servlets under `/plugins/servlet/smb` that the app's story map calls, read from the app's bytecode, and Jira's own search |
+| Tools | 5, all read-only, in the toolset `storymap_maps` |
+| Detection | `GET /plugins/servlet/smb/app` at startup, which gives the app's version, reads none of its tables and changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as an OBR holding its jar. Its `atlassian-plugin.xml` names Active Objects
+tables for goals, personas and their properties, modules and images, milestones, notes, filters, settings and
+portfolio boards; plugin servlets under `/plugins/servlet/smb` for each of them; a REST module at `/rest/smb/1.0` for
+portfolio boards; and an issue property, `goalId`, indexed for JQL. `javap` on the servlets and the services behind
+them gave the routes, the checks and the shape of the answers. A servlet filter in front of the servlets only asks
+that a Jira user is signed in, so a personal access token works. The vendor documents no REST API, so the routes were
+checked against the bytecode alone. Only GET routes are called; the others create, change, rank and delete goals,
+personas, milestones and notes, change issues, versions and the app's settings, and answer the app's licence.
+
+Two of the GET routes can write, as the app's own story map does each time it opens: the goal list saves a new rank
+for goals that share one, and reading a persona the app has tied to a portfolio board moves it off the project. Each
+tool's description says so; nothing else changes.
+
+| Tool | Request |
+|---|---|
+| `storymap_listGoals` | `GET /rest/api/2/mypermissions?projectKey=…` and `GET /rest/api/2/project/{key}` first, then `GET /plugins/servlet/smb/goal?projectId={id}`, then `GET /rest/api/2/user` for its people, `GET /rest/api/2/status` when a goal has a status, and `POST /rest/api/2/search` with `id in (…)` for the linked issues |
+| `storymap_listGoalIssues` | `GET /plugins/servlet/smb/goal/{goal id}`, then `GET /rest/api/2/mypermissions?projectId=…` for the goal's project, then `POST /rest/api/2/search` with `issue.property[goalId].value = "{goal id}"` |
+| `storymap_listPersonas` | `GET /rest/api/2/mypermissions?projectKey=…` and `GET /rest/api/2/project/{key}` first, then `GET /plugins/servlet/smb/persona?projectId={id}` |
+| `storymap_listMilestones` | The same first, then `GET /plugins/servlet/smb/milestone?boardId={project id}` |
+| `storymap_listNotes` | The same first, then `GET /plugins/servlet/smb/comment?boardId={project id}`, then `GET /rest/api/2/user` for the authors |
+
+The answers:
+- A **goal** gives its id, project, rank, summary, description, colour, labels, start and end dates, the Jira status
+  it is in, its lead and related members by user key, the ids of its personas, the id of a Jira issue it is linked
+  to, who created it and when it was created and changed. The tools keep the summary, the description as plain text,
+  the status's name, labels, dates, the lead and related members by the display name Jira gives the caller, the
+  persona ids, the linked issue's key and summary, and when it was created and changed.
+- The **issues on a goal** carry the issue property `goalId` with the goal's id, which the app indexes, so Jira's
+  search finds them. The tools give each one's key, summary, type and status.
+- A **persona** gives its id, name, template, project, properties with names and descriptions, and modules: avatars,
+  images, text, paragraphs, tags, demographics and bars, each kept as JSON. The tools keep the name, template,
+  properties, and the title, text and tags of the text, paragraph and tag modules; descriptions and text are HTML,
+  given as plain text.
+- A **milestone** gives its id, name, colour, start and end dates and who created and changed it; the tools keep the
+  id, name and dates. A **note** gives its id, the note it replies to, its text, the user key and name of its author,
+  and when it was written and changed; the tools keep the text as plain text and the author by the display name Jira
+  gives the caller.
+
+Left out: user keys, the e-mail addresses and avatars the app keeps for people, persona avatars, images and crop
+settings, goal colours and ranks, the app's own filters and settings, and its portfolio boards.
+
+The goal list, the persona list and the route that finds goals by summary don't check that the caller may browse the
+project. The route that reads one goal, and the milestone and note routes, check Browse projects in the project. Every
+tool asks Jira first all the same: the project tools ask whether the caller may browse the project, which a project
+administrator without Browse projects may not, and ask the app only about a project Jira lets them browse. A
+project's personas come with the shared ones the app offers on every story map, marked as shared; personas kept for a
+portfolio board or another project are counted as `personasLeftOut` without naming them. `storymap_listGoalIssues`
+reads the goal by id, then asks Jira about the goal's own project, and answers a goal it may not see as one that
+isn't there before any search. Its issues are found with Jira's search as the caller, so only issues they may see are
+named. A goal's linked issue is named only when Jira's search finds it for the caller; the others are counted as
+`linkedIssuesHidden`. People are named only by the display name Jira gives the caller, and anyone Jira doesn't show
+them is left out.
+
+**How they were checked.** Unit tests cover:
+- the probe, sent to the site rather than under `/rest`, and a 404 for a missing app;
+- a project's goals with their status, people by display name, persona ids and linked issue, a linked issue Jira's
+  search doesn't find counted without naming it, a goal of another project left out, and no user key, e-mail,
+  colour or rank given;
+- goals kept to those whose summary matches, a page at a time;
+- nothing asked of the app about a project the caller administers without Browse projects, or one Jira doesn't show
+  them, for every project tool;
+- a goal's issues found with Jira's search once the goal's project passes, and a goal in a project the caller may not
+  browse, one the app refuses and one that isn't there all answered alike, with no search;
+- anything but a goal id refused before any request;
+- personas with their properties and text modules, the shared ones marked, portfolio personas counted, and no
+  avatar, image, crop setting or author given;
+- milestones, and notes as plain text with their authors by display name, an author Jira doesn't show left out;
+- the app's 404, which it also answers for a project it is off for, explained.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** story maps of agile boards, which span projects, finding goals by summary across projects, the
+app's portfolio boards and their roadmaps, persona images, the app's own filters and settings, and every write:
+creating, ranking and changing goals, personas, milestones and notes, and placing issues on goals.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -5740,6 +5832,20 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: an issue's sums up its hierarchy, and the issues the hierarchy covers
      - [ ] Read: sums for chosen fields only, and the app's settings for a project
      - [ ] Write: change values and log work from the hierarchy (opt-in)
+   - **Agile User Story Map, Portfolio Roadmaps & Persona for Jira** (`com.devsamurai.plugin.jira.story-mapping`), by
+     DevSamurai, chosen on 2026-12-21. After ESU, the most installed Data Center apps not yet supported or passed over
+     were Composition Tabs for Confluence (1,890) and Agile User Story Map (1,856). Composition Tabs 7.0.3, by Appfire,
+     was checked: it keeps no data of its own worth reading, only macros for tabs, cards, toggles and banners whose
+     content is in the page's storage format, which Confluence's own API already gives, and it serves no REST routes.
+     Agile User Story Map keeps its own data: a project's story map goals, the personas they serve, milestones and
+     notes, and which epics and stories sit on each goal, which agents are asked to summarize when planning a release
+     and which Jira's own API can't give. Its plugin servlets take the signed-in Jira user, so a personal access token
+     works. The tools ask Jira whether the caller may browse a project before asking the app about it, and find a
+     goal's issues with Jira's search as the caller. The next are ConfiForms for Confluence (1,816) and easeRequirements
+     for Jira (1,802), not yet checked.
+     - [x] Read: a project's goals and the issues on each, its personas, milestones and notes
+     - [ ] Read: story maps of agile boards, finding goals across projects, and portfolio boards and their roadmaps
+     - [ ] Write: create and rank goals, place issues on them, and add personas, milestones and notes (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
