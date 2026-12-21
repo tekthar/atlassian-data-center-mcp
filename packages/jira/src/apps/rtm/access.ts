@@ -1,5 +1,7 @@
-import { SearchService } from '../../jira-client/index.js';
 import { asArray, asRecord } from '../../tools/context.js';
+import { issueIdOf, type Shown } from '../issue-access.js';
+
+export { issueIdOf, issuesShown, type IssueView, type Shown } from '../issue-access.js';
 
 /*
  * The app reads a requirement, test case, test plan or test execution through Jira's issue service as the caller, so
@@ -10,38 +12,10 @@ import { asArray, asRecord } from '../../tools/context.js';
  * others without naming them.
  */
 
-/** An issue Jira's search showed the caller: its key and summary. */
-export interface IssueView { key: string; summary?: string }
-export type Shown = ReadonlyMap<string, IssueView>;
-
 /** A linked issue as the tools show it: the app's test key, the issue's key and its summary. */
 export interface LinkedIssue { testKey?: string; issueKey: string; summary?: string }
 
-const CHUNK = 100;
-
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
-
-const isIssueId = (value: unknown) => (typeof value === 'number' && Number.isSafeInteger(value) && value > 0)
-  || (typeof value === 'string' && /^\d+$/.test(value));
-
-/** An issue id as Jira's search takes it, or nothing for anything else. */
-export const issueIdOf = (value: unknown) => (isIssueId(value) ? String(value) : undefined);
-
-/** The issues among `ids` that Jira's search finds for the caller, by id, asked a hundred at a time. */
-export async function issuesShown(ids: Iterable<unknown>): Promise<Shown> {
-  const wanted = [...new Set([...ids].map(issueIdOf).filter((id): id is string => id !== undefined))];
-  const shown = new Map<string, IssueView>();
-  for (let start = 0; start < wanted.length; start += CHUNK) {
-    const chunk = wanted.slice(start, start + CHUNK);
-    const result = asRecord(await SearchService.searchUsingSearchRequest({
-      jql: `id in (${chunk.join(', ')})`, maxResults: chunk.length, fields: ['summary'], validateQuery: false,
-    }));
-    for (const issue of asArray(result.issues).map(asRecord)) {
-      shown.set(String(issue.id), { key: String(issue.key), summary: text(asRecord(issue.fields).summary) });
-    }
-  }
-  return shown;
-}
 
 /** The app's links to issues, `{testKey, issueId}`, from a list or from lists kept by operation. */
 export function linkRefs(value: unknown): Record<string, unknown>[] {
