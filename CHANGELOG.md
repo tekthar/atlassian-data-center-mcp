@@ -274,6 +274,13 @@ in the administrator session you approve, as for workflows. The rules of an acti
   scopes are counted without naming them. Built from version 4.0.5. See
   [Supported apps](docs/supported-apps.md#canned-responses-pro-templates-for-jira).
 
+* **jira:** ESU - Progress Bars, Budget & Hierarchy Sum-Up, read-only for now, in the `esu_sumups` toolset that the
+  tool search offers when the app is installed: `esu_getSumUp` reads the time, estimates, story points, progress and
+  budgets the app sums up an issue's hierarchy, and `esu_listHierarchy` lists the issues those sums cover, with their
+  parents. The app is asked only about an issue Jira shows you, and issues of the hierarchy Jira's search doesn't find
+  for you are counted without naming them. Built from version 4.9.0.1. See
+  [Supported apps](docs/supported-apps.md#esu---progress-bars-budget--hierarchy-sum-up).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

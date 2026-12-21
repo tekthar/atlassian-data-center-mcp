@@ -53,6 +53,9 @@ import { registerRtmReadTools } from './rtm/read-tools.js';
 import { CANNED_RESPONSES_CATALOG } from './cannedresponses/catalog.js';
 import { probeCannedResponses } from './cannedresponses/client.js';
 import { registerCannedResponsesReadTools } from './cannedresponses/read-tools.js';
+import { ESU_CATALOG } from './esu/catalog.js';
+import { probeEsu } from './esu/client.js';
+import { registerEsuReadTools } from './esu/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -690,6 +693,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/comment-templates/1.0/license, whether the app's licence is valid; answers anyone, changes nothing.
     probe: probeCannedResponses,
     register: registerCannedResponsesReadTools,
+  },
+  {
+    id: 'esu',
+    name: 'ESU - Progress Bars, Budget & Hierarchy Sum-Up',
+    catalog: ESU_CATALOG,
+    pluginKeys: ['aptis.plugins.epicSumUp'],
+    // GET /rest/aptis/plugins/epicSumUp/1.0/licenseValidator, whether the app's licence is valid; changes nothing.
+    probe: probeEsu,
+    register: registerEsuReadTools,
   },
 ];
 

@@ -60,6 +60,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [SIL Engine](#sil-engine), the SIL scripting language behind Power Scripts | Jira | 8 | Beta, read-only |
 | [Requirements & Test Management for Jira](#requirements--test-management-for-jira), requirements, test cases, plans and executions | Jira | 11 | Beta, read-only |
 | [Canned Responses Pro Templates for Jira](#canned-responses-pro-templates-for-jira), reply templates for comments | Jira | 4 | Beta, read-only |
+| [ESU - Progress Bars, Budget & Hierarchy Sum-Up](#esu---progress-bars-budget--hierarchy-sum-up), sums rolled up an issue hierarchy | Jira | 4 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4296,6 +4297,76 @@ Detection is tested with every Jira app installed, with only some of them, and w
 templates used by its Jira Service Management automation action and workflow post function, and every write: creating,
 changing and deleting templates, and adding one to a comment.
 
+## ESU - Progress Bars, Budget & Hierarchy Sum-Up
+
+ESU - Progress Bars, Budget & Hierarchy Sum-Up, by APTIS, Marketplace key `aptis.plugins.epicSumUp`. It sums values up
+an issue hierarchy it is set up for: an epic's issues, sub-tasks, Advanced Roadmaps children and issues linked as
+containers, at every level. For each issue type, its panel shows the fields it sums: time spent and estimated, number
+fields such as story points split into resolved and unresolved issues and measured against a budget field, issues
+counted by status category or fix version, calculated progress bars, and counts of attachments, comments and links.
+It keeps its settings in its own tables and computes the sums when asked. Added on 2026-12-21; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **4.9.0.1.jira11** for Data Center (build 400900070), released 2026-12-17, for Jira 11.0.0 to 11.3.15 |
+| API used | The REST resources under `/rest/aptis/plugins/epicSumUp/1.0` that the app's issue panel calls, read from the app's bytecode |
+| Tools | 2, both read-only, in the toolset `esu_sumups` |
+| Detection | `GET /rest/aptis/plugins/epicSumUp/1.0/licenseValidator` at startup, which says whether the app's licence is valid, reads no issue and changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as a jar. Its `atlassian-plugin.xml` names one REST module,
+`/rest/aptis/plugins/epicSumUp/1.0`, Active Objects tables for its settings, layouts, gadgets, custom field values and
+usage statistics, custom field types and JQL functions. `javap` on the module's resources and the services behind them
+gave the routes, the checks and the shape of the answers. Every route takes the signed-in Jira user, so a personal
+access token works. The vendor's help center documents only the Cloud app, with no REST reference, so the routes were
+checked against the bytecode alone. The sum-up is a GET, and the hierarchy a POST that only searches; neither changes
+anything, and neither records the usage statistics the app keeps for its gadgets and custom fields. The routes that
+change the app's global and project settings, layouts and gadgets, log work, and delete its statistics are not used.
+
+| Tool | Request |
+|---|---|
+| `esu_getSumUp` | `GET /rest/api/2/issue/{key}?fields=summary` first, then `GET /rest/aptis/plugins/epicSumUp/1.0/issueProgress/{issue id}` |
+| `esu_listHierarchy` | `GET /rest/api/2/issue/{key}?fields=summary` first, then `POST …/issueCollector` with `{"issueId": …, "fields": []}`, then `POST /rest/api/2/search` with `id in (…)` for the page's issues and their parents |
+
+The answers:
+- The **sum-up** gives a result for each field the panel shows for the issue's type, keyed by the field's id, beside
+  the panel's settings for each field and the names of the Jira fields it sums and budgets against. The tools keep
+  each field's id and name, its description, whether epics and sub-tasks are included, its time unit and budget field,
+  and the result's numbers: a sum; a total split into resolved and unresolved issues with its budget; time spent,
+  original and remaining estimates; issues counted by status category or fix version, with the category's or
+  version's name; a progress bar's parts; or several sums at once. Colours, the panel's layout and display settings,
+  Jira's time tracking settings, and whether the caller may edit issues are left out.
+- The **hierarchy** gives each issue below the one asked about with its id, key, the app's node type for it, such as
+  `epic`, `container` or `subTask`, the ids of its parents in the hierarchy, and the fields asked for. The tools ask
+  for no fields, take the key and summary from Jira's search, and give the node type and the parents' keys.
+
+Left out: the panel's ESU custom fields, which Jira's own issue tools already read, the app's global and project
+settings, its layouts and gadgets, and its usage statistics.
+
+The app reads the issue a request names by id without checking that the caller may see it. The tools first ask Jira's
+issue API for the issue, as the caller, and ask the app only about an issue Jira shows them, by the id Jira gives; an
+issue Jira answers 404 for is answered as not found, and the app is asked nothing. The app finds the issues below it
+with Jira's search, as the caller, so the sums and the hierarchy cover only issues the caller may see. The tools still
+name an issue of the hierarchy, or a parent, only when Jira's own search finds it for the caller, and count the
+others on the page as `issuesHidden` without naming them.
+
+**How they were checked.** Unit tests cover:
+- the probe, and a 404 for a missing app;
+- an issue's sum-ups read by the id Jira gives it, with each kind of result shaped, field and budget names from Jira,
+  built-in fields named, and colours and settings left out;
+- nothing asked of the app about an issue Jira doesn't show the caller, for either tool;
+- the hierarchy listed with parents and node types, the issue itself left out, an issue Jira's search doesn't find for
+  the caller counted without naming it or naming it as a parent, and malformed entries skipped;
+- the hierarchy a page at a time, asking Jira's search only about that page and its parents;
+- anything but an issue key refused before any request, and the app's refusal explained.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** sums for chosen fields only, the panel's ESU custom fields, the app's settings, layouts and
+gadgets, its JQL functions, which Jira's search already runs, and every write: changing values, logging work, and
+changing settings.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -5655,6 +5726,20 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: the templates offered to you, your own, the global ones and a project's, and a template's text
      - [ ] Read: a template filled in for an issue, and who may use templates in a project
      - [ ] Write: create, change and delete templates (opt-in)
+   - **ESU - Progress Bars, Budget & Hierarchy Sum-Up** (`aptis.plugins.epicSumUp`), by APTIS, chosen on 2026-12-21.
+     After Canned Responses, the most installed Data Center apps not yet supported or passed over were Countdown Timer
+     for Confluence (1,896) and ESU (1,895). Countdown Timer for Confluence 2.0.2, by Akeles Consulting, was checked:
+     it keeps no data of its own worth reading, only a macro whose settings are in the page's storage format, which
+     Confluence's own API already gives, and four global settings of its admin screen. ESU computes on the server what
+     agents are asked about an epic or initiative: how much time is spent and left, how many story points are done,
+     how the budget stands, and which issues its hierarchy covers, which Jira's own API can't sum. Its REST routes take
+     the signed-in Jira user, so a personal access token works. The tools ask Jira whether the caller may see the issue
+     before asking the app about it, and name an issue of the hierarchy only when Jira's search finds it. The next are
+     Composition Tabs for Confluence (1,891) and Agile User Story Map, Portfolio Roadmaps & Persona for Jira (1,861),
+     not yet checked.
+     - [x] Read: an issue's sums up its hierarchy, and the issues the hierarchy covers
+     - [ ] Read: sums for chosen fields only, and the app's settings for a project
+     - [ ] Write: change values and log work from the hierarchy (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
