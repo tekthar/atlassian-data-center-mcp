@@ -281,6 +281,14 @@ in the administrator session you approve, as for workflows. The rules of an acti
   for you are counted without naming them. Built from version 4.9.0.1. See
   [Supported apps](docs/supported-apps.md#esu---progress-bars-budget--hierarchy-sum-up).
 
+* **jira:** Agile User Story Map, Portfolio Roadmaps & Persona for Jira, read-only for now, in the `storymap_maps`
+  toolset that the tool search offers when the app is installed: `storymap_listGoals` lists a project's story map goals
+  with their people by display name, `storymap_listGoalIssues` the epics and stories on a goal, and
+  `storymap_listPersonas`, `storymap_listMilestones` and `storymap_listNotes` its personas, milestones and notes. The
+  app is asked only about a project you may browse, and a goal's issues are found with Jira's search as you. Built from
+  version 8.0.19-j12. See
+  [Supported apps](docs/supported-apps.md#agile-user-story-map-portfolio-roadmaps--persona-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
