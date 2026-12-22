@@ -1,0 +1,39 @@
+import { SearchService } from '../../confluence-client/services/SearchService.js';
+import { escapeSearchTextForCql } from '../../confluence-service.js';
+import { asArray, asRecord } from '../../tools/context.js';
+import { defined, scalar } from '../shape.js';
+
+/* Pages are found by Confluence's own search, as the caller, by the `confiform` macro that defines a form. */
+
+export interface PageSearch {
+  spaceKey?: string;
+  title?: string;
+  limit?: number;
+  start?: number;
+}
+
+/** CQL for the pages and blog posts that define a form, newest change first. */
+export function formPagesCql({ spaceKey, title }: PageSearch): string {
+  const conditions = ['macro = "confiform"', 'type in (page, blogpost)'];
+  if (spaceKey) conditions.push(`space = "${escapeSearchTextForCql(spaceKey)}"`);
+  if (title) conditions.push(`title ~ "${escapeSearchTextForCql(title)}"`);
+  return `${conditions.join(' AND ')} order by lastmodified desc`;
+}
+
+/** The pages and blog posts the caller may see that define a form, found by Confluence's search. */
+export async function findPages(search: PageSearch, pageSize: number) {
+  const cql = formPagesCql(search);
+  const start = search.start ?? 0;
+  const limit = String(search.limit ?? pageSize);
+  const found = asRecord(
+    await SearchService.search1(undefined, 'content.space', undefined, limit, String(start), 'none', cql),
+  );
+  const pages = asArray(found.results).map(asRecord).map((result) => {
+    const content = asRecord(result.content);
+    return defined({
+      pageId: scalar(content.id), type: scalar(content.type), title: scalar(content.title ?? result.title),
+      space: scalar(asRecord(content.space).key), lastModified: scalar(result.lastModified),
+    });
+  });
+  return defined({ cql, start, total: scalar(found.totalSize), pages });
+}

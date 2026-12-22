@@ -289,6 +289,16 @@ in the administrator session you approve, as for workflows. The rules of an acti
   version 8.0.19-j12. See
   [Supported apps](docs/supported-apps.md#agile-user-story-map-portfolio-roadmaps--persona-for-jira).
 
+* **confluence:** ConfiForms for Confluence, forms on pages and their entries, read-only for now, in the
+  `confiforms_forms` toolset that the tool search offers when the app is installed: `confiforms_findPages` finds the
+  pages that define a form, `confiforms_listPageForms` lists a page's forms with who may read their entries,
+  `confiforms_getFormFields` reads a form's fields, and `confiforms_searchEntries` and `confiforms_getEntry` search and
+  read its entries as the form shows them to you. The tools check with Confluence that you may see the page before
+  asking the app, read only the forms a page defines, show only your own entries when the form shows people only
+  their own, even to form admins, give people as display names, and leave out passwords, files, email addresses and
+  references they can't check. Built from version 3.25.17. See
+  [Supported apps](docs/supported-apps.md#confiforms-for-confluence).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

@@ -10,6 +10,9 @@ import {
 } from '@mcp-dc/common';
 import type { ConfluenceToolContext } from '../tools/context.js';
 import { COMALA_CATALOG } from './comala/catalog.js';
+import { CONFIFORMS_CATALOG } from './confiforms/catalog.js';
+import { probeConfiForms } from './confiforms/client.js';
+import { registerConfiFormsReadTools } from './confiforms/read-tools.js';
 import { probeComala } from './comala/client.js';
 import { registerComalaReadTools } from './comala/read-tools.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
@@ -123,6 +126,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // GET /rest/handy-macros/2.0/settings/license, whether the app's licence is valid, for anyone using Confluence.
     probe: probeHandyMacros,
     register: registerHandyMacrosReadTools,
+  },
+  {
+    id: 'confiforms',
+    name: 'ConfiForms for Confluence',
+    pluginKeys: ['com.vertuna.confluence.plugins.confiforms'],
+    catalog: CONFIFORMS_CATALOG,
+    // GET /rest/confiforms/1.0/disabledFieldTypes, the field types an administrator turned off, for anyone.
+    probe: probeConfiForms,
+    register: registerConfiFormsReadTools,
   },
 ];
 
