@@ -69,6 +69,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Viewtracker](#viewtracker), page and space analytics | Confluence | 11 | Beta, read-only |
 | [Elements Spreadsheet](#elements-spreadsheet), spreadsheets on pages | Confluence | 5 | Beta, read-only |
 | [Handy Macros for Confluence](#handy-macros-for-confluence), page statuses and Handy Status values | Confluence | 6 | Beta, read-only |
+| [ConfiForms for Confluence](#confiforms-for-confluence), forms on pages and their entries | Confluence | 3 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -5052,6 +5053,117 @@ Elements Spreadsheet and Handy Macros installed, with only some of them, and wit
 page contributors the app keeps; the other Handy macros; the status sets of other people and of spaces the reader may
 not see; and the app's writes: setting a page's status and a Handy Status value, and changing status sets.
 
+## ConfiForms for Confluence
+
+ConfiForms - Data Forms & Workflows for Confluence, by Vertuna, Marketplace key
+`com.vertuna.confluence.plugins.confiforms`. It adds a `confiform` macro that defines a form on a page or blog post,
+with a field definition macro for each field, and views that show, filter, edit and count a form's entries on that
+page or another: tables, cards, lists, calendars and more, and rules that run when an entry is saved. It keeps each
+form's entries in its own storage, for the page that defines the form. Added on 2026-12-22; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | ConfiForms **3.25.17** for Data Center (Marketplace build 300251030, released 2026-12-18) |
+| Confluence | 11.0.0 to 11.1.0, as this build's Marketplace listing gives |
+| REST API used | `/rest/confiforms/1.0`, the app's REST API, and Confluence's own content, search and user APIs to find pages, read their macros, check that the reader may see a page and name people |
+| Tools | 5, all read-only, in the toolset `confiforms_forms` |
+| Detection | `GET /rest/confiforms/1.0/disabledFieldTypes` at startup, the field types an administrator turned off, for anyone, which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`confiforms` for this one) |
+| Status | Beta, read-only: not yet run against a live ConfiForms instance |
+
+**How the tools were built.** `javap` on the Jakarta REST resource in the plugin, `ConfiFormsRestAPIService`, gave the
+routes, their parameters and what they check, and the plugin's descriptor gave the REST module and the macros. Vertuna
+publishes a page on this API, but its wiki answered automated requests with a browser check, so the routes were read
+from the plugin alone. The resource leaves Confluence's own access check aside and checks the signed-in user itself,
+so a personal access token works. From the bytecode, the read routes apply the form's own rules for that user:
+- a form's fields (`definition`) are answered to its form admins and to those who may view the page; its entries
+  (`search` and `get`) to its form admins, and to those who may view the page only when the form's `export` setting is
+  on, with 403 otherwise. Form admins are those who may edit the page, Confluence administrators, and the people and
+  groups the form's `additionalFormAdmins` and `formSuperUsers` name;
+- when the form's `showOnlyOwnRecords` is on, those who aren't form admins get only the entries whose owners
+  (`ownedBy`) include their username; the entry's creator isn't taken as an owner;
+- a field whose view restrictions leave the reader out is removed from the fields and from every entry;
+- a form whose `allowReads` setting is on answers those who may not view the page, unless a Confluence administrator
+  turned that off for the whole instance.
+
+The tools rely on the app for the form's admins, its `export` setting and its field restrictions, and add their own
+checks, so that they never show more than Confluence shows the reader:
+- a page is read first through Confluence's content API as the reader, so a page they may not see is refused before
+  the app is asked, whatever the form's `allowReads` says;
+- only the forms the page's own `confiform` macros define are read; a view names a form, possibly on another page, and
+  isn't followed;
+- when a form's `showOnlyOwnRecords` is on, the tools don't rely on the app alone: they ask Confluence who the reader
+  is (`GET /rest/api/user/current`) and keep only the entries whose `ownedBy` names the reader's username or user key.
+  The others are counted as `entriesHidden` without naming them, and one read by id reads as not found. The tools
+  can't tell a form's admins from others, so with this setting on they show only the reader's own entries even to
+  form admins. They ask who the reader is only for a form with this setting on;
+- passwords, files, attachments, drawings, IP addresses, comments, fields whose name, label or validation says email,
+  and fields that refer to Jira issues, Assets objects, spaces or other forms' entries are left out of entries, and
+  `confiforms_getFormFields` says which and why;
+- a field whose options come from a form on another page is kept only when Confluence shows the reader that page;
+  otherwise it is left out, and its options aren't listed;
+- a field that names other pages gives the title of each page the reader may see; the rest are counted as
+  `pagesHidden`;
+- people are named by the display name Confluence's user API gives the reader; usernames are never given, and anyone
+  not found is counted as `peopleNotNamed`;
+- the app matches a filter against the stored entry, so a filter is taken only as `field:value` terms joined by `AND`,
+  `OR` and `NOT`, on the fields the tools read and the entry fields every entry has, without field paths such as
+  `ref.name`, placeholders in brackets, or slashes;
+- a sort orders entries by a field's value, which paging through them would show, so it is taken only on the same
+  fields as a filter.
+
+Reading a form whose entries are still in an older storage format of the app moves them into its current one, as
+viewing the page does. Otherwise only `GET` routes that change nothing are called. The tools use:
+
+| Tool | Request |
+|---|---|
+| `confiforms_findPages` | `GET /rest/api/search` with `cql=macro = "confiform" AND type in (page, blogpost)`, the space and title when given, newest change first |
+| `confiforms_listPageForms` | `GET /rest/api/content/{pageId}` with `expand=body.storage,space` |
+| `confiforms_getFormFields` | the same, then `GET /rest/confiforms/1.0/definition/{pageId}/{formName}`, and `GET /rest/api/content/{id}` for each other page a field takes its options from |
+| `confiforms_searchEntries` | the same as `confiforms_getFormFields`, and `GET /rest/api/user/current` when the form shows people only their own entries, then `GET /rest/confiforms/1.0/search/{pageId}/{formName}`, or `/search/{pageId}/{formName}/{filter}` with a filter, with `limit`, `startAt` and `sort`, then `GET /rest/api/user` with `username` for each person and `GET /rest/api/content/{id}` for each page the entries name, at most 50 of each |
+| `confiforms_getEntry` | the same, with `GET /rest/confiforms/1.0/get/{pageId}/{formName}/{id}` instead of the search |
+
+The answers:
+- **Fields** (`RegEntryDef.toJSON`) give a field's name, title, type, description, placeholder, validation, style,
+  whether it is required, read-only, a formula or filled in automatically, its options by id, the page, form and field
+  a smart field takes its options from, the address of a web service field, the connection and SQL of a database
+  field, and its view and edit restrictions. The tools give the name, label, type, description, whether it is
+  required, read-only or calculated, the options' labels, and whether view restrictions apply, without naming who
+  they let in.
+- **Entries** come as `list.entry`, the app's own XML for entries turned into JSON, which gives a single entry as an
+  object rather than a list: each entry's `id`, `recordId`, its owners (`ownedBy`, usernames separated by commas), its
+  creator (`createdBy`), when it was created (`created`, epoch milliseconds), and its `fields` by name. A value is kept
+  as entered: an option by its id, a date in epoch milliseconds, a person by username; a field that holds several values
+  comes as JSON text listing each one's `id` and `label`. The tools give options by label, dates in ISO 8601, people by
+  display name, rich text as plain text, and only the fields `confiforms_getFormFields` lists and doesn't leave out.
+- **The count** `total` counts the entries answered, not all that match, so the tools ask for one more than the page
+  they return to say whether there are more.
+
+**How they were checked.** Unit tests cover:
+- the search's CQL, with a title that needs escaping;
+- a page's forms with their settings, without the people and groups they name, and a view of another page's form left
+  out;
+- the checks before the app is asked: a page the reader may not see, content that isn't a page, and a form the page
+  doesn't define;
+- a form's fields: options, view restrictions, the fields left out and why, a field whose options come from a page the
+  reader may see and one from a page they may not, and no SQL, service address or restricted names;
+- entries: people by display name and those not found counted, pages the reader may see by title and the others
+  counted, options by label, dates, rich text, values left out and values of fields the list doesn't give, and paging;
+- filters sent in the path, and refused on fields left out, with field paths, placeholders and slashes;
+- sorts refused on a password field, an email field and a field the reader can't see, before entries are asked for;
+- a form that shows people only their own entries: only the reader's own, matched by username or user key, with the
+  others and an entry that has no owner counted and not named, and another person's entry read by id as not found;
+- a form that shows everyone's entries, for which the reader isn't asked for;
+- one entry by id, answered as a single object, an id that isn't one, a missing entry and a refusal from the app.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager, Viewtracker,
+Elements Spreadsheet, Handy Macros and ConfiForms installed, with only some of them, and with `CONFLUENCE_APPS`.
+
+**Not covered yet:** comment fields, files and attachments, and the Jira issues, Assets objects, spaces and other
+forms' entries fields refer to; filters with placeholders or field paths; a form's views and their own filters; the
+rules that run when an entry is saved; and the app's writes: creating, changing, validating and deleting entries,
+changing a field's value across entries, and uploading files.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -5846,6 +5958,20 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: a project's goals and the issues on each, its personas, milestones and notes
      - [ ] Read: story maps of agile boards, finding goals across projects, and portfolio boards and their roadmaps
      - [ ] Write: create and rank goals, place issues on them, and add personas, milestones and notes (opt-in)
+   - **ConfiForms for Confluence** (`com.vertuna.confluence.plugins.confiforms`), by Vertuna, chosen on 2026-12-22.
+     After Agile User Story Map, it was the most installed Data Center app not yet supported or passed over (1,816
+     installs). It keeps its own data: the entries of forms defined on pages, such as requests, registrations,
+     inventories and small databases, with who owns each, which agents are asked to search, count and summarize, and
+     which Confluence's own API can't give: the page holds only the form's definition. Its REST routes take the
+     signed-in Confluence user, so a personal access token works, and apply the form's own rules: who its admins are,
+     whether others may read its entries, whether people see only their own, and which fields each person sees. The
+     tools check with Confluence that the reader may see the page before asking the app, read only the forms a page
+     defines, and leave out passwords, files and references they can't check. The next are easeRequirements for Jira
+     (1,802) and Jira Command Line Interface (CLI) (1,776), not yet checked.
+     - [x] Read: the pages that define a form, a page's forms and who may read their entries, a form's fields, and its
+       entries, searched, filtered and sorted, or one by id
+     - [ ] Read: comment fields, files and attachments, and a form's views with their own filters
+     - [ ] Write: create, change and delete entries (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

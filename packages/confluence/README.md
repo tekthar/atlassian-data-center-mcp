@@ -5,11 +5,12 @@
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
 the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence, Questions for
-Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet and Handy Macros for Confluence when they're
-installed, so an agent can read and explain your diagrams, where each page stands in its approval workflow, the scripts
-that automate your Confluence, the questions your teams asked and answered, the versions of your documentation and who
-has read them, how much your pages are read, the spreadsheets on your pages and the statuses set on them. Confluence's
-own permissions decide what you can do: the server can hide tools, never unlock them.
+Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence and ConfiForms for
+Confluence when they're installed, so an agent can read and explain your diagrams, where each page stands in its
+approval workflow, the scripts that automate your Confluence, the questions your teams asked and answered, the versions
+of your documentation and who has read them, how much your pages are read, the spreadsheets on your pages, the statuses
+set on them and the entries of the forms on them. Confluence's own permissions decide what you can do: the server can
+hide tools, never unlock them.
 
 ```bash
 npx -y mcp-confluence-dc setup                          # saves your Confluence address and token
@@ -173,6 +174,7 @@ used.
 | Viewtracker, page and space analytics | 11 | Beta, read-only |
 | Elements Spreadsheet, spreadsheets on pages | 5 | Beta, read-only |
 | Handy Macros for Confluence, page statuses and Handy Status values | 6 | Beta, read-only |
+| ConfiForms for Confluence, forms on pages and their entries | 3 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -291,6 +293,26 @@ sets are listed only when Confluence shows you the space. People are given by di
 history for the first time since an upgrade can make Handy Macros copy the older history it kept on the page into its
 own tables. Setting statuses, the other Handy macros and reminders aren't offered.
 
+**ConfiForms for Confluence** tools, in the `confiforms_forms` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `confiforms_findPages` | Finds the pages and blog posts that define a ConfiForms form, newest change first, in a space or by title if named. |
+| `confiforms_listPageForms` | Lists the forms a page defines, with the settings that decide who reads which entries: whether people see only their own, whether others than the form's admins may read entries, and whether the form is locked. |
+| `confiforms_getFormFields` | Reads a form's fields as the form shows them to you, with their labels, types and options, and which fields the entry tools leave out and why. |
+| `confiforms_searchEntries` | Searches a form's entries as the form shows them to you, filtered by `field:value` terms and sorted when asked: each entry's id, creation, creator and owners by display name, and its field values. |
+| `confiforms_getEntry` | Reads one entry of a form by the id `confiforms_searchEntries` gives. |
+
+ConfiForms applies a form's own rules for you: its form admins see every entry, others read entries only when the form
+allows it, and only their own when the form says so, and a field whose view restrictions leave you out is missing. The
+tools check with Confluence that you may see the page before asking the app, and read only the forms the page itself
+defines. When a form shows people only their own entries, the tools also keep only yours, even if you are a form admin,
+and count the others without naming them. Filters and sorts take only the fields the tools read. People are given by
+display name, and another page by its title only when you may see it. Passwords, files, IP addresses, fields that look
+like email addresses, and references into Jira, Assets or forms on pages you may not see are left out. Reading a form
+whose entries are still in ConfiForms' older storage moves them into its current one, as viewing the page does. Saving,
+changing and deleting entries aren't offered.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -322,7 +344,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms` offers those without checking; `off` offers none. |
 
 **Files**
 
