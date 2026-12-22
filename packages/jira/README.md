@@ -4,10 +4,10 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map, easeRequirements and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 342 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), automation
+**Works with your Marketplace apps:** 348 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), requirements (easeRequirements), automation
 (ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map), code
 (Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), reply templates (Canned Responses), progress roll-ups (ESU), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
@@ -469,6 +469,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Canned Responses Pro Templates for Jira, reply templates for comments | 4 | Beta, read-only |
 | ESU - Progress Bars, Budget & Hierarchy Sum-Up, sums rolled up an issue hierarchy | 4 | Beta, read-only |
 | Agile User Story Map, Portfolio Roadmaps & Persona for Jira, story map goals, personas, milestones and notes | 8 | Beta, read-only |
+| easeRequirements - Requirements Management for Jira, requirements trees, child requirements and baselines | 5 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -1155,6 +1156,22 @@ issues are listed only once Jira says you may browse its project, and a linked i
 finds it for you. Listing goals can save new ranks for goals that share one, and listing personas can move a persona
 tied to a portfolio board off the project, as the app's own story map does when it opens.
 
+**easeRequirements - Requirements Management for Jira** tools (ease solutions), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `easereq_requirements`: easeRequirements - Requirements Management for Jira (R4J): the projects it is on for, a project's requirements tree of folders and issues, child requirements, where an issue sits in the trees, and baselines | `easereq_listProjects`, `easereq_getTree`, `easereq_listChildRequirements`, `easereq_getRequirementPaths`, `easereq_listBaselines`, `easereq_getBaseline` |
+
+`easereq_listProjects` lists the projects the app is on for that you may browse. `easereq_getTree` reads a project's
+requirements tree, or one folder's part of it, depth first a page at a time: its folders with their descriptions as
+plain text, and the issues filed in them, which may be in other projects, each with the path of folders above it.
+`easereq_listChildRequirements` lists the child requirements below an issue at every level, and
+`easereq_getRequirementPaths` finds where an issue is filed in the trees of the projects you may browse.
+`easereq_listBaselines` lists a project's baselines with who took each by display name, and `easereq_getBaseline`
+reads the issues a baseline froze with the values their fields had then. Every tool asks Jira first that you may
+browse the project, and names an issue only when Jira's search finds it for you; the others are counted. A baseline's
+fields that can name people, such as the reporter, the assignee and custom fields, are left out and listed by name.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -1184,7 +1201,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

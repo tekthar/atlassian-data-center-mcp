@@ -62,6 +62,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Canned Responses Pro Templates for Jira](#canned-responses-pro-templates-for-jira), reply templates for comments | Jira | 4 | Beta, read-only |
 | [ESU - Progress Bars, Budget & Hierarchy Sum-Up](#esu---progress-bars-budget--hierarchy-sum-up), sums rolled up an issue hierarchy | Jira | 4 | Beta, read-only |
 | [Agile User Story Map, Portfolio Roadmaps & Persona for Jira](#agile-user-story-map-portfolio-roadmaps--persona-for-jira), story map goals, personas, milestones and notes | Jira | 8 | Beta, read-only |
+| [easeRequirements - Requirements Management for Jira](#easerequirements---requirements-management-for-jira), requirements trees, child requirements and baselines | Jira | 5 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4460,6 +4461,111 @@ Detection is tested with every Jira app installed, with only some of them, and w
 app's portfolio boards and their roadmaps, persona images, the app's own filters and settings, and every write:
 creating, ranking and changing goals, personas, milestones and notes, and placing issues on goals.
 
+## easeRequirements - Requirements Management for Jira
+
+easeRequirements - Requirements Management for Jira (R4J), by ease solutions, Marketplace key
+`com.easesolutions.jira.plugins.requirements`. It files a project's issues in a requirements tree of folders, which
+can hold issues of other projects, nests child requirements below issues, and takes baselines: snapshots of the tree's
+issues with the values their fields had. It keeps the tree, the child requirements and the baselines in its own
+tables. Added on 2026-12-22; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **5.6.1-1950-jira11** for Data Center (Marketplace build 50060011950112), released 2026-12-10, for Jira 11.0.0 to 11.3.15 |
+| API used | The app's REST API 1.0 at `/rest/com.easesolutions.jira.plugins.requirements/1.0`, which ease solutions documents, and Jira's own permission, project, issue, search and user APIs |
+| Tools | 6, all read-only, in the toolset `easereq_requirements` |
+| Detection | `GET /rest/com.easesolutions.jira.plugins.requirements/1.0/version` at startup, which gives the app's version, reads none of its tables and changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead (`easerequirements` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as an OBR holding its jar and, as a dependency, the jar of its coverage
+service. Its `atlassian-plugin.xml` declares REST modules 1.0 and 2.0 at
+`/rest/com.easesolutions.jira.plugins.requirements`, and two for coverage at
+`/rest/com.easesolutions.jira.plugins.coverage`. `javap` on the 1.0 resources and the services behind them gave the
+routes, what each checks and the shape of the answers, which were checked against the REST API 1.0 pages ease
+solutions publishes on its wiki: Project Tree, Tree Folders, Tree Child Issues, Issues, Baselines, General and
+Project. Two answers differ from the pages: child requirements come as `childReqs`, nested as
+`{childReqs: [...]}` at each level, where the pages show `childReq`, and a requirement path comes as `prjKey` with a
+list of paths, where the pages show `projectKey` with one; the tools read both forms. Each route only asks that a Jira
+user is signed in, so a personal access token works. Only the GET routes below are called; the others create, rename,
+move and delete folders, issues in the tree, child requirements and baselines, save coverage views and suspect
+configurations, and turn the app on and off for projects.
+
+| Tool | Request |
+|---|---|
+| `easereq_listProjects` | `GET /projects`, then `GET /rest/api/2/mypermissions?projectKey=…` for each project on the page |
+| `easereq_getTree` | `GET /rest/api/2/mypermissions?projectKey=…` and `GET /rest/api/2/project/{key}` first, then `GET /tree/{key}/foldertree/{folder id}?folderOnly=0\|1&n=0\|1`, with `-1` for the whole tree, then `POST /rest/api/2/search` with `id in (…)` for the page's issues |
+| `easereq_listChildRequirements` | The same first, then `GET /rest/api/2/issue/{key}` for the parent, `GET /child-req/{project key}/{issue key}`, then `POST /rest/api/2/search` with `id in (…)` |
+| `easereq_getRequirementPaths` | `GET /rest/api/2/issue/{key}`, then `GET /issue/req-path/id = {issue id}`, then `GET /rest/api/2/mypermissions?projectKey=…` for each project named |
+| `easereq_listBaselines` | The same first as `easereq_getTree`, then `GET /baselines/project/{key}`, then `GET /rest/api/2/user` for who took each |
+| `easereq_getBaseline` | The same as `easereq_listBaselines`, then `GET /baseline/{id}` and `POST /rest/api/2/search` with `id in (…)` for the page's issues |
+
+The answers:
+- A **tree** comes as the root folder with the folders and issues filed in it, each folder with its id, name, name
+  with the tree's numbering, description, parent and position, and each issue with its tree id, issue id, key,
+  summary, description, type, position, URL and icon, and the assignee, reporter and other fields the app's tree view
+  shows. The tools walk it depth first in the tree's order, by position, and keep each folder's id, name and
+  description as plain text, each issue's key and summary as Jira's search gives them and its type, and the path of
+  folders above each.
+- A **child requirement** gives its issue id, key, summary, type, status, description, URL, icon, position and the
+  child requirements below it; the tools keep the key and summary as Jira's search gives them, the type, and the key
+  of the requirement it sits below.
+- A **requirement path** gives, for each project whose tree holds the issue, the project's key and the paths of
+  folders to it; the tools keep both.
+- A **baseline** gives its id, name, description, project, when and by whom it was taken by username, its status and
+  whether it was signed, with the signatures. Its content lists each issue it froze with its id, key, summary, type,
+  revision and its fields, each with an id, a name and its values then. The tools keep the baseline's id, name,
+  description as plain text, when it was taken, who took it by the display name Jira gives the caller, its status and
+  whether it was signed, and for each issue its key now and then, summary, type, revision and the values of these
+  fields: summary, type, status, priority, resolution, dates, labels, components, versions, project, path, description
+  and environment.
+
+Left out: URLs and icons, issue descriptions in the tree, which Jira's own API gives, the assignee, reporter and other
+people the tree's issues and child requirements carry, usernames, a baseline's signatures and who made them, and a
+baseline's fields that can name people, such as the reporter and the assignee, and its custom fields, which are
+listed by name in `fieldsLeftOut`.
+
+The app answers the project list only with projects Jira lets the caller browse, and the tree, child requirement and
+baseline routes only for a project Jira's project service shows them, which takes Browse projects; the baseline
+routes also take the app's own baseline permission. In a tree, the app empties an issue the caller may not browse.
+The tools ask Jira all the same, and ask the app only about a project Jira says the caller may browse, which a project
+administrator without Browse projects may not; `easereq_listProjects` asks about each project it lists and counts the
+others as `projectsHidden`. A tree can file issues of other projects, and issue security can hide an issue of a
+project the caller may browse, so an issue of a tree, of a parent's child requirements or of a baseline is named only
+when Jira's own search finds it for the caller; the others are counted as `issuesHidden`. A baseline's content is
+read without the app asking about each issue, as it was then, so the tools read a baseline only once the project's
+own list gives it, and its issues only as Jira's search shows them now; a baseline the app lists for another project
+is counted as `baselinesHidden`. The parent of child requirements and the issue whose paths are found are read
+through Jira's issue API first, which answers 404 for one the caller may not browse; the requirement paths are found
+with JQL built from that issue's id alone, and a tree's project is named only when Jira says the caller may browse
+it, the others counted as `treesHidden`. Project and issue keys, folder ids and baseline ids are checked against
+strict patterns before any request, and a folder id is read only in the project named, as the app looks folders up
+by project.
+
+**How they were checked.** Unit tests cover:
+- the probe, and a 404 for a missing app;
+- a project's tree depth first with folders, descriptions as plain text and paths, an issue Jira's search doesn't
+  find and one the app emptied counted without naming them, and no URL, icon or username given;
+- one folder's part of the tree, numbered, folders only, a page at a time, with no search;
+- nothing asked of the app about a project the caller administers without Browse projects or one Jira doesn't show
+  them, or about an issue Jira doesn't show them, for the tree, child requirement and path tools;
+- a folder id, project key or issue key that isn't one refused before any request;
+- child requirements at every level with the requirement each sits below, one Jira's search doesn't find counted,
+  and the `childReq` form the docs show;
+- requirement paths, a tree of a project the caller may not browse counted without naming it;
+- the projects the app is on for, one the caller may not browse counted, a page at a time;
+- baselines with who took each by display name, one of another project counted, and no username given;
+- a baseline's issues Jira's search shows with the fields kept, the others counted, fields that can name people and
+  custom fields listed by name, a page at a time;
+- a baseline the project's list doesn't give, and one in a project the caller may not browse, refused before the app
+  is asked.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** coverage views and the coverage data the app works out, suspect links and their configurations,
+an issue's revisions, comparing baselines, finding folders by path, folder attachments, the REST API 2.0's
+traceability views, quality checks and reviews, and every write: creating, moving and deleting folders, filing issues
+and child requirements, and taking and deleting baselines.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -5972,6 +6078,19 @@ Apps are added in this order, each step in its own release-ready change.
        entries, searched, filtered and sorted, or one by id
      - [ ] Read: comment fields, files and attachments, and a form's views with their own filters
      - [ ] Write: create, change and delete entries (opt-in)
+   - **easeRequirements - Requirements Management for Jira** (`com.easesolutions.jira.plugins.requirements`), by ease
+     solutions, chosen on 2026-12-22. After ConfiForms, it was the most installed Data Center app not yet supported or
+     passed over (1,798 installs). It keeps its own data: a project's requirements tree of folders, which can file
+     issues of other projects, the child requirements nested below issues, and baselines that freeze the tree's issues
+     with their fields, which agents are asked to walk, trace and compare, and which Jira's own API can't give. Its
+     documented REST API takes the signed-in Jira user, so a personal access token works. The tools ask Jira whether
+     the caller may browse a project before asking the app about it, and name an issue only when Jira's search finds
+     it for them. The next are Jira Command Line Interface (CLI) (1,779) and Open API Documentation for Confluence
+     (1,764), not yet checked.
+     - [x] Read: the projects it is on for, a project's tree or a folder of it, child requirements, where an issue
+       sits in the trees, and baselines with the issues they froze
+     - [ ] Read: coverage views and their data, suspect links, an issue's revisions, and comparing baselines
+     - [ ] Write: create and move folders, file issues and child requirements, and take baselines (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
