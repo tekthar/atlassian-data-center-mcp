@@ -289,6 +289,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   version 8.0.19-j12. See
   [Supported apps](docs/supported-apps.md#agile-user-story-map-portfolio-roadmaps--persona-for-jira).
 
+* **jira:** easeRequirements - Requirements Management for Jira, read-only for now, in the `easereq_requirements`
+  toolset that the tool search offers when the app is installed: `easereq_listProjects` lists the projects it is on
+  for, `easereq_getTree` reads a project's requirements tree or one folder of it, `easereq_listChildRequirements` the
+  child requirements below an issue, `easereq_getRequirementPaths` where an issue is filed in the trees, and
+  `easereq_listBaselines` and `easereq_getBaseline` a project's baselines and the issues each froze with their fields
+  then. The app is asked only about a project you may browse, issues are named only when Jira's search finds them for
+  you, and a baseline's fields that can name people are left out. Built from version 5.6.1-1950-jira11. See
+  [Supported apps](docs/supported-apps.md#easerequirements---requirements-management-for-jira).
+
 * **confluence:** ConfiForms for Confluence, forms on pages and their entries, read-only for now, in the
   `confiforms_forms` toolset that the tool search offers when the app is installed: `confiforms_findPages` finds the
   pages that define a form, `confiforms_listPageForms` lists a page's forms with who may read their entries,

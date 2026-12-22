@@ -59,6 +59,9 @@ import { registerEsuReadTools } from './esu/read-tools.js';
 import { STORY_MAP_CATALOG } from './storymap/catalog.js';
 import { probeStoryMap } from './storymap/client.js';
 import { registerStoryMapReadTools } from './storymap/read-tools.js';
+import { EASE_REQUIREMENTS_CATALOG } from './easerequirements/catalog.js';
+import { probeEaseRequirements } from './easerequirements/client.js';
+import { registerEaseRequirementsReadTools } from './easerequirements/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -714,6 +717,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /plugins/servlet/smb/app, the app's version, which reads none of its tables; changes nothing.
     probe: probeStoryMap,
     register: registerStoryMapReadTools,
+  },
+  {
+    id: 'easerequirements',
+    name: 'easeRequirements - Requirements Management for Jira',
+    catalog: EASE_REQUIREMENTS_CATALOG,
+    pluginKeys: ['com.easesolutions.jira.plugins.requirements'],
+    // GET /rest/com.easesolutions.jira.plugins.requirements/1.0/version, the app's version; changes nothing.
+    probe: probeEaseRequirements,
+    register: registerEaseRequirementsReadTools,
   },
 ];
 
