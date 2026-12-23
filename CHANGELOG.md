@@ -13,6 +13,14 @@ in the administrator session you approve, as for workflows. The rules of an acti
 
 ### Features
 
+* **jira:** app read tools that the app answers only to Jira administrators, whatever its own settings say, are offered
+  only to Jira administrators, so nobody else is shown tools that would only be refused: ScriptRunner's (apart from
+  the JQL functions), JMWE's workflow and action reads, Jira Workflow Toolbox's, Configuration Manager's, Exalate's
+  (apart from an issue's sync status), Dynamic Forms' rules, Elements Copy & Sync's, Elements Connect's configuration,
+  SIL Engine's, and Default Values' schemes and templates (system administrators only). An administrator needs no
+  setting for them; `PERMISSION_FILTER=off` offers them to everyone.
+  ([#106](https://github.com/tekthar/atlassian-data-center-mcp/issues/106))
+
 * **jira:** `jira_listUsers` in `jira_users` lists users with when each last signed in, newest first: active ones by
   default, deactivated ones on request, and those who did or didn't sign in within a number of days. It reads up to
   2000 users a call and carries on from a cursor.

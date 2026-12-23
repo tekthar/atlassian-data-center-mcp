@@ -178,9 +178,14 @@ one. `javap` on those base classes gave the inherited routes.
   `SERVICEDESK`. It is removed by `DELETE /admin/mapping` with the behaviour `id`, `type`, and the mapping's `pid`
   and `issueTypeId`, or its `serviceDeskId` and `requestTypeId`.
 
-**Who may use them.** ScriptRunner filters most of these routes itself: to Jira administrators, or to the users its own
-permission settings allow. Only the JQL function docs are open to every signed-in user. Read tools are never hidden by
-`PERMISSION_FILTER`, so a user ScriptRunner doesn't allow gets a 403, and the tool says who ScriptRunner lets in.
+**Who may use them.** Every route the read tools call but the JQL function docs is for Jira administrators, whatever
+ScriptRunner's own settings say. `javap` on 10.23.0 (build 1011400) finds `@AdminOnly` on each of their resources,
+apart from the built-in scripts', which `DefaultAdminOnlyResourceFilter` guards: it refuses anyone Jira's
+`UserManager.isAdmin` doesn't find to be an administrator. ScriptRunner's permission settings only narrow that further,
+through `CodeEditPermissionRequiredFilter`. The JQL function docs are open to every signed-in user. So
+`PERMISSION_FILTER` hides every read tool but `scriptrunner_getJqlFunctions` from anyone it doesn't find to be a Jira
+administrator (`ADMINISTER` or `SYSTEM_ADMIN`). With `PERMISSION_FILTER=off`, a user ScriptRunner doesn't allow gets a
+403, and the tool says that ScriptRunner is for Jira administrators.
 
 **Running and saving code, and changing behaviours.** `scriptrunner_runConsoleScript`,
 `scriptrunner_runBuiltInScript` with `scriptrunner_validateBuiltInScript` and `scriptrunner_previewBuiltInScript`,
@@ -762,8 +767,10 @@ stay on their list, get and status routes. Some handlers check Jira's global per
 resource filter. `javap -c` on `ConfigurationsExportApi` and its service found no call that saves anything either.
 
 **Who may use them.** JMWE refuses its workflow, shared item, action and export routes to anyone but Jira
-administrators, and decides itself who may read logs (`LogsApi.userCannotAccessLogs`). Like every read tool, these
-aren't hidden by `PERMISSION_FILTER`; a refusal says that JMWE's configuration is for administrators.
+administrators, and decides itself who may read logs (`LogsApi.userCannotAccessLogs`). So `PERMISSION_FILTER` hides the
+workflow and action read tools from anyone it doesn't find to be a Jira administrator (`ADMINISTER` or
+`SYSTEM_ADMIN`), and leaves the log tools for JMWE to decide. With `PERMISSION_FILTER=off`, a refusal says that JMWE's
+configuration is for administrators.
 
 **What the answers look like.** These routes serve JMWE's admin pages, so each post-function, condition and validator
 comes with the page's markup (`html`) and its settings as an XML string (`configuration`). The tools leave out the
@@ -2302,7 +2309,7 @@ other services through web service connections. Added on 2026-12-02; see the [ro
 |---|---|
 | Built from | Jira Workflow Toolbox **3.5.13** for Data Center (Marketplace build 3005013011, released 2026-10-30), for Jira 11.0 to 11.3.15 |
 | REST API used | `/rest/decadis-jwt/1.0` and `/rest/toolbox-automation/1.0`, the APIs the app's own admin pages use; Decadis doesn't publish them |
-| Tools | 5, all read-only, in the toolset `jwt_automation` |
+| Tools | 5, all read-only, in the toolset `jwt_automation`, offered only to people `PERMISSION_FILTER` finds to be Jira administrators (`ADMINISTER` or `SYSTEM_ADMIN`), as the app answers no one else |
 | Detection | `GET /rest/decadis-jwt/1.0/timezone?timezoneValue=SERVER_LOCAL` at startup, which names the server time zone for calculated fields, answers any signed-in user and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
 | Status | Beta, read-only: not yet run against a live Jira Workflow Toolbox instance |
 
@@ -2494,7 +2501,7 @@ records in its audit log. Added on 2026-12-04; see the [roadmap](#roadmap) for w
 |---|---|
 | Built from | Configuration Manager for Jira **9.2.0-jira11** for Data Center (Marketplace build 900200003, released 2026-11-18), for Jira 11.0 to 11.3.15 |
 | REST API used | `/rest/configuration-manager/api/1.7`, CMJ's documented public API, and `/rest/configuration-manager/1.0`, the API its admin pages use, for the audit log |
-| Tools | 4, all read-only, in the toolset `cmj_configuration` |
+| Tools | 4, all read-only, in the toolset `cmj_configuration`, offered only to people `PERMISSION_FILTER` finds to be Jira administrators (`ADMINISTER` or `SYSTEM_ADMIN`), as the app answers no one else |
 | Detection | `GET /rest/configuration-manager/api/1.7/snapshots` at startup, the snapshot list, which changes nothing. CMJ answers it to Jira administrators only; a 401 or 403 leaves CMJ out without a warning, as for an app that isn't installed, because every tool would be refused. `JIRA_APPS` can name the apps to offer instead |
 | Status | Beta, read-only: not yet run against a live CMJ instance |
 
@@ -2557,7 +2564,7 @@ on 2026-12-04; see the [roadmap](#roadmap) for why.
 |---|---|
 | Built from | Exalate **5.38.0** for Data Center (Marketplace version 5.38.0-java21-java21-j11, build 9400603632, released 2026-12-01), for Jira 11.0 to 11.3.15 |
 | REST API used | `/rest/issuehub/4.0`, the API Exalate's own console and issue panel call |
-| Tools | 6, all read-only, in the toolset `exalate_sync` |
+| Tools | 6, all read-only, in the toolset `exalate_sync`. All but `exalate_getIssueSyncStatus` are offered only to people `PERMISSION_FILTER` finds to be Jira administrators (`ADMINISTER` or `SYSTEM_ADMIN`), as the app answers no one else |
 | Detection | `GET /rest/issuehub/4.0/isauthenticated` at startup, which answers any signed-in user with 204 and changes nothing. `JIRA_APPS` can name the apps to offer instead |
 | Status | Beta, read-only: not yet run against a live Exalate instance |
 
@@ -3222,7 +3229,7 @@ fields it depends on, and its cache and search settings. Added on 2026-12-12; se
 |---|---|
 | Built from | Version **8.0.12** for Data Center (Marketplace build 6011003521, released 2026-11-27), for Jira 11.0.0 to 11.3.15. Version 7.4.9 (build 6011003531, released 2026-11-26), for Jira 10.0.0 to 10.7.4, was checked too: it has the same routes and beans, apart from the switch that turns a data source on or off, which 8.0.12 adds |
 | REST API used | `/rest/elements-connect/1.0`, the [REST API](https://app.swaggerhub.com/apis-docs/ElementsConnect/elements-connect/1.0) Elements documents for rendering a field's values on an issue, and `/rest/elements-connect/3.0`, the field runtime the app's edit and search screens call and the API its admin pages call. The app serves the same resources under `/rest/nfeed` too. Version [2.0](https://app.swaggerhub.com/apis-docs/ElementsConnect/elements-connect/2.0) of the documented API renders the same values as one HTML string, so the tools use 1.0, which gives one entry per value |
-| Tools | 6, all read-only, in the toolset `elementsconnect_fields` |
+| Tools | 6, all read-only, in the toolset `elementsconnect_fields`. `elementsconnect_getFieldConfigurations`, `elementsconnect_getFieldConfiguration` and `elementsconnect_getDataSources`, which call the admin routes, are offered only to people `PERMISSION_FILTER` finds to be Jira administrators (`ADMINISTER` or `SYSTEM_ADMIN`), as the app answers no one else |
 | Detection | `GET /rest/elements-connect/3.0/nFeed/field/input/configuration` with no field ids at startup, which answers an empty list to any signed-in user and changes nothing. `JIRA_APPS` can name the apps to offer instead |
 | Status | Beta, read-only: not yet run against a live instance of the app |
 
@@ -3306,7 +3313,7 @@ project, so why a new issue's field was pre-filled can't be read from Jira's own
 |---|---|
 | Built from | Version **7.4.0** for Data Center (Marketplace build 2210, released 2026-11-10), for Jira 11.0.0 to 11.3.15 |
 | REST API used | `/rest/default/1.0/values/list`, the one REST resource, which the create screen calls for the values to fill in, and `/plugins/servlet/dv-export`, the configuration export on the app's admin page. Big Fig Tree publishes no REST documentation; the routes were checked against the create screen's own script |
-| Tools | 3, all read-only, in the toolset `defaultvalues_templates` |
+| Tools | 3, all read-only, in the toolset `defaultvalues_templates`. `defaultvalues_getSchemes` and `defaultvalues_getTemplates`, which read the configuration export, are offered only to people `PERMISSION_FILTER` finds to be Jira system administrators (`SYSTEM_ADMIN`), as the export answers no one else |
 | Detection | `GET /rest/default/1.0/values/list` at startup. The route takes only `POST`, so Jira answers 405 without running it while the app is installed, and 404 when it isn't. `JIRA_APPS` can name the apps to offer instead |
 | Status | Beta, read-only: not yet run against a live instance of the app |
 
@@ -3371,7 +3378,7 @@ on 2026-12-13; see the [roadmap](#roadmap) for why.
 |---|---|
 | Built from | Version **8.2.9** for Data Center (Marketplace build 6132, released 2026-11-09), for Jira 11.0.0 to 11.3.15. Version 8.2.9-j10 (build 6122), for Jira 10.0.0 to 10.7.4, was checked too: it has the same routes and beans |
 | REST API used | `/rest/dfcfg/1.0`, the API the app's administration pages call, served with Atlassian's REST v2. Deviniti publishes no REST documentation for it; the routes were checked against the administration pages' own scripts |
-| Tools | 5, all read-only, in the toolset `dynamicforms_rules` |
+| Tools | 5, all read-only, in the toolset `dynamicforms_rules`. All but `dynamicforms_getFields` are offered only to people `PERMISSION_FILTER` finds to be Jira administrators (`ADMINISTER` or `SYSTEM_ADMIN`), as the tools read nothing for anyone else |
 | Detection | `GET /rest/dfcfg/1.0/global-configuration` at startup, the three switches every issue form reads, which answers any signed-in user and changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
 | Status | Beta, read-only: not yet run against a live instance of the app |
 
@@ -3448,7 +3455,7 @@ Added on 2026-12-14; see the [roadmap](#roadmap) for why.
 |---|---|
 | Built from | Version **5.2.0** for Data Center (Marketplace build 2001802101, released 2026-10-05), for Jira 11.0.0 to 11.3.15. Version 4.2.1 (build 2001801881, released 2026-04-15), for Jira 10.0.0 to 10.7.4, was checked too: it has the same routes and beans |
 | REST API used | `/rest/exocet/1.0/exocet/admin/models`, the API the app's administration pages call, which the app also serves under `/rest/elements-copy-sync/1.0` and forwards to from `/elements-copy-and-sync/admin/models`. Elements publishes no REST documentation for it; the routes were checked against the administration pages' own scripts |
-| Tools | 5, all read-only, in the toolset `elementscopysync_configuration` |
+| Tools | 5, all read-only, in the toolset `elementscopysync_configuration`, offered only to people `PERMISSION_FILTER` finds to be Jira administrators (`ADMINISTER` or `SYSTEM_ADMIN`), as the tools read nothing for anyone else |
 | Detection | `GET /rest/exocet/1.0/exocet/admin/models/labels` at startup, the labels the app's configuration is filtered by, which changes nothing; only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
 | Status | Beta, read-only: not yet run against a live instance of the app |
 
@@ -4044,7 +4051,7 @@ the [roadmap](#roadmap) for why.
 |---|---|
 | Built from | Version **8.2.1** for Data Center (build 2828), released 2026-11-26, for Jira 11.0.0 to 11.3.15 |
 | API used | The REST resources under `/rest/keplerrominfo/refapp/latest` and `/rest/keplerrominfo/commons/latest` that the SIL Manager and the app's administration pages call, read from the app's bytecode and scripts |
-| Tools | 6, all read-only, in the toolset `silengine_scripts` |
+| Tools | 6, all read-only, in the toolset `silengine_scripts`, offered only to people `PERMISSION_FILTER` finds to be Jira administrators (`ADMINISTER` or `SYSTEM_ADMIN`), as the app answers no one else |
 | Detection | `GET /rest/keplerrominfo/commons/latest/common/issuetype/expand` at startup, without issue type ids, which answers an empty list to anyone signed in, reads nothing and changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead |
 | Status | Beta, read-only: not yet run against a live instance of the app |
 
