@@ -314,7 +314,8 @@ in the administrator session you approve, as for workflows. The rules of an acti
   one's summary and its operations a page at a time, `openapidocs_getOperation` an operation's parameters, request
   body and responses, and `openapidocs_getSchema` a schema's properties. The tools read the page through Confluence as
   you, read only the descriptions its own macros hold, never fetch a URL a macro names or read the credentials it
-  keeps, and leave out examples and contact details. JSON descriptions only for now. Built from version 5.4.4. See
+  keeps, and leave out examples and contact details. Descriptions are read whether written in JSON or YAML. Built
+  from version 5.4.4. See
   [Supported apps](docs/supported-apps.md#open-api-documentation-for-confluence).
 
 ### Bug Fixes

@@ -5,7 +5,8 @@ import { registerOpenApiDocsReadTools } from '../../apps/openapidocs/read-tools.
 /*
  * Shared by the Open API Documentation tests, which mock request.js themselves. Page 100 shows an OpenAPI 3
  * description in a macro's body, one fetched from a URL with credentials, one in YAML, and one inside an expand macro;
- * page 200 shows a Swagger 2 description. The caller may not see page 300, and 900 is a comment.
+ * page 200 shows a Swagger 2 description, and page 400 YAML that can't be read. The caller may not see page 300, and
+ * 900 is a comment.
  */
 export const mockedRequest = request as jest.Mock;
 
@@ -120,11 +121,53 @@ export const USERS_API = {
 
 export const SPEC_URL = 'https://alice:pw@specs.internal.example.com/api.json?token=xyz';
 
+const ORDERS_YAML = [
+  'openapi: 3.0.0',
+  'info:',
+  '  title: Orders',
+  "  version: '1.0'",
+  'paths:',
+  '  /orders/{id}:',
+  '    get:',
+  '      summary: Get an order',
+  '      tags: [orders]',
+  '      parameters:',
+  '        - { name: id, in: path, required: true, schema: { type: integer } }',
+  '      responses:',
+  "        '200':",
+  '          description: The order',
+  '          content:',
+  "            application/json: { schema: { $ref: '#/components/schemas/Order' } }",
+  'components:',
+  '  schemas:',
+  '    Order:',
+  '      type: object',
+  '      required: [id]',
+  '      properties:',
+  '        id: { type: integer }',
+  '        status: { type: string, enum: [open, closed], default: open }',
+].join('\n');
+
+/** Each level refers to the one before ten times, so reading it all would expand far past what it holds. */
+const ALIAS_BOMB = [
+  'a: &a [x, x, x, x, x, x, x, x, x, x]',
+  'b: &b [*a, *a, *a, *a, *a, *a, *a, *a, *a, *a]',
+  'c: &c [*b, *b, *b, *b, *b, *b, *b, *b, *b, *b]',
+  'd: [*c, *c, *c, *c, *c, *c, *c, *c, *c, *c]',
+  'openapi: 3.0.0',
+].join('\n');
+
+const UNREADABLE_YAML = [
+  macro('open-api', {}, 'openapi: [3.0.0\ninfo: x'),
+  macro('open-api', {}, ALIAS_BOMB),
+  macro('open-api', {}, 'title: Not an API description\n'),
+].join('');
+
 const STORAGE = [
   '<p>Our APIs</p>',
   macro('open-api', { docExpansion: 'list', filter: 'pets' }, JSON.stringify(PETSTORE)),
   macro('open-api', { url: SPEC_URL, gitHubToken: 'ENC1:secret-cipher', userName: 'alice' }),
-  macro('open-api', {}, 'openapi: 3.0.0\ninfo:\n  title: YAML'),
+  macro('open-api', {}, ORDERS_YAML),
   macro('code', { language: 'json' }, '{"openapi": "3.0.0"}'),
   macro('expand', { title: 'More' }, undefined, macro('open-api', { url: '/download/attachments/100/old.json' })),
 ].join('');
@@ -134,6 +177,9 @@ export const PAGES: Record<string, unknown> = {
   200: {
     id: '200', type: 'blogpost', title: 'Users API', space: { key: 'DEV' },
     body: { storage: { value: macro('open-api', {}, JSON.stringify(USERS_API)) } },
+  },
+  400: {
+    id: '400', type: 'page', title: 'Drafts', space: { key: 'DEV' }, body: { storage: { value: UNREADABLE_YAML } },
   },
   900: { id: '900', type: 'comment', title: 'Re: APIs' },
 };

@@ -51,7 +51,7 @@ describe('Open API Documentation tools', () => {
           unreadable: 'It is fetched by the reader\'s browser from specs.internal.example.com, which these tools '
             + 'don\'t do.',
         },
-        { spec: 3, source: 'page', unreadable: 'It is written in YAML, which these tools don\'t read yet.' },
+        { spec: 3, source: 'page', specVersion: 'OpenAPI 3.0.0', title: 'Orders', version: '1.0', operations: 1 },
         {
           spec: 4, source: 'url', onThisSite: true,
           unreadable: 'It is fetched by the reader\'s browser from this site, which these tools don\'t do.',
@@ -184,14 +184,49 @@ describe('Open API Documentation tools', () => {
     const comment = await recorder.callJson('openapidocs_listPageSpecs', { pageId: '900' });
     const missing = await recorder.callJson('openapidocs_getSpec', { pageId: '100', spec: 9 });
     const fetched = await recorder.callJson('openapidocs_getSpec', { pageId: '100', spec: 2 });
-    const yaml = await recorder.callJson('openapidocs_getSchema', { pageId: '100', spec: 3, name: 'Pet' });
 
     expect(hidden.error).toContain('Page 300 was not found (404), or you may not see it.');
     expect(comment.error).toContain('Page 900 is not a page or blog post.');
     expect(missing.error).toContain('Page 100 has no OpenAPI description 9. It has 4.');
     expect(fetched.error).toContain('fetched by the reader\'s browser from specs.internal.example.com');
-    expect(yaml.error).toContain('It is written in YAML');
     expect(fetched.error).not.toMatch(SECRETS);
+    expect(sent().every((options) => options.url === CONTENT)).toBe(true);
+  });
+
+  it('reads a description written in YAML, and says why YAML it can\'t read is refused', async () => {
+    routeRequests();
+    const recorder = setup();
+
+    const get = await recorder.callJson('openapidocs_getOperation',
+      { pageId: '100', spec: 3, path: '/orders/{id}', method: 'get' });
+    const order = await recorder.callJson('openapidocs_getSchema', { pageId: '100', spec: 3, name: 'Order' });
+    const drafts = await recorder.callJson('openapidocs_listPageSpecs', { pageId: '400' });
+
+    expect(get.data).toMatchObject({
+      method: 'GET', path: '/orders/{id}', summary: 'Get an order', tags: ['orders'],
+      parameters: [{ name: 'id', in: 'path', required: true, type: 'integer' }],
+      responses: [
+        { status: '200', description: 'The order', content: [{ mediaType: 'application/json', type: 'Order' }] },
+      ],
+    });
+    expect(order.data).toMatchObject({
+      schema: {
+        name: 'Order', type: 'object',
+        properties: [
+          { name: 'id', type: 'integer', required: true },
+          { name: 'status', type: 'string', enum: ['open', 'closed'], default: 'open' },
+        ],
+      },
+    });
+    expect(drafts.data).toMatchObject({
+      specs: [
+        { spec: 1, unreadable: expect.stringMatching(/^Its YAML can't be read: /) },
+        {
+          spec: 2, unreadable: 'Its YAML can\'t be read: Excessive alias count indicates a resource exhaustion attack',
+        },
+        { spec: 3, unreadable: 'It isn\'t an OpenAPI or Swagger description.' },
+      ],
+    });
     expect(sent().every((options) => options.url === CONTENT)).toBe(true);
   });
 

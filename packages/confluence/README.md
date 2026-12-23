@@ -329,7 +329,7 @@ the reader's browser from a URL the macro names. The tools read the page through
 not see is refused, and read only the descriptions the page's own macros hold, by their place on the page. They never
 fetch a URL: for a description fetched from one, they give only its host, and they never read the user name, password
 or tokens a macro keeps to fetch it. Servers are given by host, and examples, contact details, security scheme URLs
-and defaults that could be a sample token are left out. Descriptions written in YAML aren't read yet.
+and defaults that could be a sample token are left out. Descriptions are read whether written in JSON or YAML.
 
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
