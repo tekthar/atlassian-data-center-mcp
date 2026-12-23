@@ -308,6 +308,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   references they can't check. Built from version 3.25.17. See
   [Supported apps](docs/supported-apps.md#confiforms-for-confluence).
 
+* **confluence:** Open API Documentation for Confluence, OpenAPI and Swagger descriptions shown on pages, read-only,
+  in the `openapidocs_specs` toolset that the tool search offers when the app is installed: `openapidocs_findPages`
+  finds the pages that show one, `openapidocs_listPageSpecs` lists a page's descriptions, `openapidocs_getSpec` reads
+  one's summary and its operations a page at a time, `openapidocs_getOperation` an operation's parameters, request
+  body and responses, and `openapidocs_getSchema` a schema's properties. The tools read the page through Confluence as
+  you, read only the descriptions its own macros hold, never fetch a URL a macro names or read the credentials it
+  keeps, and leave out examples and contact details. JSON descriptions only for now. Built from version 5.4.4. See
+  [Supported apps](docs/supported-apps.md#open-api-documentation-for-confluence).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

@@ -1,7 +1,6 @@
-import { ContentResourceService } from '../../confluence-client/services/ContentResourceService.js';
-import { asRecord } from '../../tools/context.js';
+import { pageOf, readPage, type Page } from '../page-content.js';
 import { structuredMacros, type StructuredMacro } from '../page-macros.js';
-import { defined, scalar, text } from '../shape.js';
+import { defined, text } from '../shape.js';
 
 /*
  * A form is defined by a `confiform` macro on a page or blog post, and its entries are kept for that page. A page is
@@ -10,36 +9,9 @@ import { defined, scalar, text } from '../shape.js';
  * page. A form is read only by a name the page's own `confiform` macros give, so a name the caller gives can't reach
  * another page's form. Views such as `confiform-table` name forms too, possibly on other pages, and aren't forms.
  */
-const CONTAINER_TYPES = new Set(['page', 'blogpost']);
 const FORM_MACRO = 'confiform';
 
-export interface Page {
-  id: string;
-  type: string;
-  title?: string;
-  space?: string;
-  storage: string;
-}
-
-/** The page or blog post, as Confluence shows it to the caller, with its storage format. */
-export async function readPage(pageId: string): Promise<Page> {
-  let content: Record<string, unknown>;
-  try {
-    content = asRecord(await ContentResourceService.getContentById(pageId, 'body.storage,space'));
-  } catch (error) {
-    if (asRecord(error).status === 404) throw new Error(`Page ${pageId} was not found (404), or you may not see it.`);
-    throw error;
-  }
-  const type = String(content.type ?? '');
-  if (!CONTAINER_TYPES.has(type)) throw new Error(`Page ${pageId} is not a page or blog post.`);
-  const storage = scalar(asRecord(asRecord(content.body).storage).value);
-  return {
-    id: String(content.id ?? pageId), type, title: scalar(content.title)?.toString(),
-    space: scalar(asRecord(content.space).key)?.toString(), storage: typeof storage === 'string' ? storage : '',
-  };
-}
-
-export const pageOf = (page: Page) => ({ pageId: page.id, title: page.title, type: page.type, space: page.space });
+export { pageOf, readPage, type Page };
 
 const isOn = (form: StructuredMacro, name: string) => form.params.get(name)?.trim().toLowerCase() === 'true';
 

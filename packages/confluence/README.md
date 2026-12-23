@@ -5,12 +5,12 @@
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
 the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence, Questions for
-Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence and ConfiForms for
-Confluence when they're installed, so an agent can read and explain your diagrams, where each page stands in its
-approval workflow, the scripts that automate your Confluence, the questions your teams asked and answered, the versions
-of your documentation and who has read them, how much your pages are read, the spreadsheets on your pages, the statuses
-set on them and the entries of the forms on them. Confluence's own permissions decide what you can do: the server can
-hide tools, never unlock them.
+Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for
+Confluence and Open API Documentation for Confluence when they're installed, so an agent can read and explain your
+diagrams, where each page stands in its approval workflow, the scripts that automate your Confluence, the questions your
+teams asked and answered, the versions of your documentation and who has read them, how much your pages are read, the
+spreadsheets on your pages, the statuses set on them, the entries of the forms on them and the API descriptions they
+show. Confluence's own permissions decide what you can do: the server can hide tools, never unlock them.
 
 ```bash
 npx -y mcp-confluence-dc setup                          # saves your Confluence address and token
@@ -175,6 +175,7 @@ used.
 | Elements Spreadsheet, spreadsheets on pages | 5 | Beta, read-only |
 | Handy Macros for Confluence, page statuses and Handy Status values | 6 | Beta, read-only |
 | ConfiForms for Confluence, forms on pages and their entries | 3 | Beta, read-only |
+| Open API Documentation for Confluence, OpenAPI descriptions on pages | 5 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -313,6 +314,23 @@ like email addresses, and references into Jira, Assets or forms on pages you may
 whose entries are still in ConfiForms' older storage moves them into its current one, as viewing the page does. Saving,
 changing and deleting entries aren't offered.
 
+**Open API Documentation for Confluence** tools, in the `openapidocs_specs` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `openapidocs_findPages` | Finds the pages and blog posts that show an OpenAPI or Swagger description with the `open-api` macro, newest change first, in a space or by title if named. |
+| `openapidocs_listPageSpecs` | Lists the descriptions a page shows, in page order: each one's title, version and number of operations when it is written into the page, or only the host of the URL a reader's browser fetches it from. |
+| `openapidocs_getSpec` | Reads a description written into a page: its title, version, description, servers' hosts, tags, security schemes by name and type, and schema names, and its operations, by tag or path when asked, a page at a time. |
+| `openapidocs_getOperation` | Reads one operation by its path and method: its parameters, request body, responses with their media and schema types, and the security schemes it asks for. |
+| `openapidocs_getSchema` | Reads one named schema: its type, what it extends, and its properties with their types, whether they are required and their allowed values. |
+
+The app keeps no descriptions of its own: each is written into an `open-api` macro's body on the page, or fetched by
+the reader's browser from a URL the macro names. The tools read the page through Confluence as you, so a page you may
+not see is refused, and read only the descriptions the page's own macros hold, by their place on the page. They never
+fetch a URL: for a description fetched from one, they give only its host, and they never read the user name, password
+or tokens a macro keeps to fetch it. Servers are given by host, and examples, contact details, security scheme URLs
+and defaults that could be a sample token are left out. Descriptions written in YAML aren't read yet.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -344,7 +362,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms,openapidocs` offers those without checking; `off` offers none. |
 
 **Files**
 

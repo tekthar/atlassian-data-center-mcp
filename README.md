@@ -36,9 +36,9 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  397 of them for 64 apps: test management, requirements, automation, time tracking, planning, story maps, code,
+  402 of them for 65 apps: test management, requirements, automation, time tracking, planning, story maps, code,
   notifications, IT assets, service portals, service levels, tables and checklists, dashboards, customer email, reply
-  templates, progress roll-ups, issue templates, configuration management, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, spreadsheets on pages, page statuses, forms, questions and answers, and diagrams. See
+  templates, progress roll-ups, issue templates, configuration management, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, spreadsheets on pages, page statuses, forms, API descriptions, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's hosted MCP server doesn't cover.
@@ -81,7 +81,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 | Server | npm package | What the agent can do |
 |---|---|---|
 | **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 348 tools for 55 apps when they're installed. |
-| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses and ConfiForms forms when they're installed. |
+| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, ConfiForms forms and Open API Documentation descriptions when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
 Install only the ones you use. They share one configuration format, so a single settings file can serve all three.
@@ -126,6 +126,7 @@ it, and every write or delete is marked as one.
 | **Spreadsheets on pages** | Elements Spreadsheet | Find the pages that show a spreadsheet and read a sheet's rows as the page shows them, with formulas worked out, or its stored cells and formulas |
 | **Page statuses** | Handy Macros for Confluence | Find pages by their status or a Handy Status value on them, read a page's status and the current value of each Handy Status on it, and who changed them and when |
 | **Forms** | ConfiForms for Confluence | Find the pages that hold a form, read a form's fields and who may read its entries, and search and read its entries as the form shows them to you, with people by display name |
+| **API descriptions** | Open API Documentation for Confluence | Find the pages that show an OpenAPI or Swagger description, and read one's operations, an operation's parameters, request body and responses, and its schemas, without fetching anything |
 | **Diagrams** | draw.io (Jira and Confluence), Gliffy | Find diagrams and read them as shapes and connections an agent can explain, with their history |
 
 Every app's version and status:
@@ -198,6 +199,7 @@ Every app's version and status:
 | Elements Spreadsheet, spreadsheets on pages | Confluence | 5 | Beta, read-only |
 | Handy Macros for Confluence, page statuses and Handy Status values | Confluence | 6 | Beta, read-only |
 | ConfiForms for Confluence, forms on pages and their entries | Confluence | 3 | Beta, read-only |
+| Open API Documentation for Confluence, OpenAPI descriptions on pages | Confluence | 5 | Beta, read-only |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
 checked, but not yet run against a live instance of the app. [Supported apps](docs/supported-apps.md) lists the
@@ -460,7 +462,7 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 ## Status and roadmap
 
 This is **0.50**: files you attach with your OK, workflow administration, and tools for 55 apps in the Jira server,
-plus draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence and ConfiForms for Confluence in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
+plus draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for Confluence and Open API Documentation for Confluence in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
 running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
 

@@ -27,6 +27,9 @@ import { registerGliffyReadTools } from './gliffy/read-tools.js';
 import { HANDY_MACROS_CATALOG } from './handymacros/catalog.js';
 import { probeHandyMacros } from './handymacros/client.js';
 import { registerHandyMacrosReadTools } from './handymacros/read-tools.js';
+import { OPEN_API_DOCS_CATALOG } from './openapidocs/catalog.js';
+import { probeOpenApiDocs } from './openapidocs/client.js';
+import { registerOpenApiDocsReadTools } from './openapidocs/read-tools.js';
 import { QUESTIONS_CATALOG } from './questions/catalog.js';
 import { probeQuestions } from './questions/client.js';
 import { registerQuestionsReadTools } from './questions/read-tools.js';
@@ -135,6 +138,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // GET /rest/confiforms/1.0/disabledFieldTypes, the field types an administrator turned off, for anyone.
     probe: probeConfiForms,
     register: registerConfiFormsReadTools,
+  },
+  {
+    id: 'openapidocs',
+    name: 'Open API Documentation for Confluence',
+    pluginKeys: ['net.oharagroup.confluence.plugins.confluence-open-api'],
+    catalog: OPEN_API_DOCS_CATALOG,
+    // GET /download/resources/<plugin key>/images/open-api-icon.png, the macro's icon, which Confluence serves anyone.
+    probe: probeOpenApiDocs,
+    register: registerOpenApiDocsReadTools,
   },
 ];
 
