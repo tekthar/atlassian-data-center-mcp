@@ -17,22 +17,45 @@ export interface Page {
   storage: string;
 }
 
-/** The page or blog post, as Confluence shows it to the caller, with its storage format. */
-export async function readPage(pageId: string): Promise<Page> {
+/** The content as Confluence shows it to the caller, with these expansions; a 404 says it may be hidden. */
+async function readContent(pageId: string, expand: string): Promise<Record<string, unknown>> {
   let content: Record<string, unknown>;
   try {
-    content = asRecord(await ContentResourceService.getContentById(pageId, 'body.storage,space'));
+    content = asRecord(await ContentResourceService.getContentById(pageId, expand));
   } catch (error) {
     if (asRecord(error).status === 404) throw new Error(`Page ${pageId} was not found (404), or you may not see it.`);
     throw error;
   }
-  const type = String(content.type ?? '');
-  if (!CONTAINER_TYPES.has(type)) throw new Error(`Page ${pageId} is not a page or blog post.`);
+  if (!CONTAINER_TYPES.has(String(content.type ?? ''))) throw new Error(`Page ${pageId} is not a page or blog post.`);
+  return content;
+}
+
+function pageFrom(content: Record<string, unknown>, pageId: string): Page {
   const storage = scalar(asRecord(asRecord(content.body).storage).value);
   return {
-    id: String(content.id ?? pageId), type, title: scalar(content.title)?.toString(),
+    id: String(content.id ?? pageId), type: String(content.type), title: scalar(content.title)?.toString(),
     space: scalar(asRecord(content.space).key)?.toString(), storage: typeof storage === 'string' ? storage : '',
   };
+}
+
+/** The page or blog post, as Confluence shows it to the caller, with its storage format. */
+export const readPage = async (pageId: string): Promise<Page> =>
+  pageFrom(await readContent(pageId, 'body.storage,space'), pageId);
+
+/** A page as it is about to be changed: its storage format, its current version number and its status. */
+export interface EditablePage extends Page {
+  version: number;
+  status?: string;
+}
+
+/** The page or blog post with its current version, to change it, as Confluence shows it to the caller. */
+export async function readPageToEdit(pageId: string): Promise<EditablePage> {
+  const content = await readContent(pageId, 'body.storage,space,version');
+  const version = asRecord(content.version).number;
+  if (typeof version !== 'number' || !Number.isInteger(version)) {
+    throw new Error(`Confluence gave no version number for page ${pageId}, so it can't be changed safely.`);
+  }
+  return { ...pageFrom(content, pageId), version, status: scalar(content.status)?.toString() };
 }
 
 /** The page as the tools name it. */

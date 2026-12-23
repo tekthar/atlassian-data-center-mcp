@@ -30,6 +30,7 @@ import { registerHandyMacrosReadTools } from './handymacros/read-tools.js';
 import { OPEN_API_DOCS_CATALOG } from './openapidocs/catalog.js';
 import { probeOpenApiDocs } from './openapidocs/client.js';
 import { registerOpenApiDocsReadTools } from './openapidocs/read-tools.js';
+import { registerOpenApiDocsWriteTools } from './openapidocs/write-tools.js';
 import { QUESTIONS_CATALOG } from './questions/catalog.js';
 import { probeQuestions } from './questions/client.js';
 import { registerQuestionsReadTools } from './questions/read-tools.js';
@@ -146,7 +147,10 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     catalog: OPEN_API_DOCS_CATALOG,
     // GET /download/resources/<plugin key>/images/open-api-icon.png, the macro's icon, which Confluence serves anyone.
     probe: probeOpenApiDocs,
-    register: registerOpenApiDocsReadTools,
+    register: (tools, context) => {
+      registerOpenApiDocsReadTools(tools, context);
+      registerOpenApiDocsWriteTools(tools, context);
+    },
   },
 ];
 

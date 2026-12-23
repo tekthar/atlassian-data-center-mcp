@@ -71,7 +71,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Elements Spreadsheet](#elements-spreadsheet), spreadsheets on pages | Confluence | 5 | Beta, read-only |
 | [Handy Macros for Confluence](#handy-macros-for-confluence), page statuses and Handy Status values | Confluence | 6 | Beta, read-only |
 | [ConfiForms for Confluence](#confiforms-for-confluence), forms on pages and their entries | Confluence | 3 | Beta, read-only |
-| [Open API Documentation for Confluence](#open-api-documentation-for-confluence), OpenAPI descriptions on pages | Confluence | 5 | Beta, read-only |
+| [Open API Documentation for Confluence](#open-api-documentation-for-confluence), OpenAPI descriptions on pages | Confluence | 5 | Beta |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -5284,17 +5284,18 @@ Open API Documentation for Confluence, by O'Hara Group, Marketplace key
 `net.oharagroup.confluence.plugins.confluence-open-api`. It adds an `open-api` macro that shows an OpenAPI or Swagger
 description with Swagger UI: written as JSON or YAML into the macro's body, or fetched by the reader's browser from a
 URL the macro names, with a user name and password or a GitHub, GitLab or Bitbucket token when the URL needs one. The
-app keeps no descriptions of its own: each one is the page's own content. Added on 2026-12-23; see the
-[roadmap](#roadmap) for why.
+app keeps no descriptions of its own: each one is the page's own content. Added on 2026-12-23, reading descriptions;
+replacing one, so a company can keep the page in step with its API from a scheduled job, was added the same day. See
+the [roadmap](#roadmap) for why.
 
 | | |
 |---|---|
 | Built from | Open API Documentation for Confluence **5.4.4** for Data Center (Marketplace build 1005370, released 2026-12-02) |
 | Confluence | 10.0.2 to 11.1.0, as this build's Marketplace listing gives |
-| REST API used | None of the app's: Confluence's own content and search APIs, to find pages and read their `open-api` macros |
-| Tools | 5, all read-only, in the toolset `openapidocs_specs` |
+| REST API used | None of the app's: Confluence's own content and search APIs, to find pages, read their `open-api` macros and save a page with a new description |
+| Tools | 6: 5 that read, in the toolset `openapidocs_specs`, and 1 that writes, in the toolset `openapidocs_edit` |
 | Detection | `GET /download/resources/net.oharagroup.confluence.plugins.confluence-open-api/images/open-api-icon.png` at startup, the macro's icon, which Confluence serves to anyone, which is 404 when the app isn't installed, and which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`openapidocs` for this one). The app's own REST API answers only system administrators |
-| Status | Beta, read-only: not yet run against a live instance of the app |
+| Status | Beta: not yet run against a live instance of the app |
 
 **How the tools were built.** The plugin's descriptor gave the macro and its parameters, and `javap` on `OpenAPIMacro`
 gave how it shows a description: its plain-text body is the description, and the `url` parameter, when it is set,
@@ -5322,6 +5323,27 @@ The tools never show more than Confluence shows the reader:
   itself gives it, so a name such as `__proto__` or `constructor` reads as missing;
 - references are followed only within the description (`#/...`); one to another file is named, not fetched.
 
+**Replacing a description.** `openapidocs_updateSpec` is in its own toolset, `openapidocs_edit`, off by default, left
+out in read-only mode, and offered by the tool search, like Confluence's own `confluence_updateContent`, whose
+conventions it follows: the page is saved through Confluence's content API as the caller, as its next version, with
+its title, type, space and status kept and an optional version message. Confluence decides who may edit the page, so
+the tool adds no check of its own, and its 403 is explained as not being allowed to edit the page. It changes only
+the named page, and on it only the text of one macro's body:
+- the macro is the `open-api` macro at that place on the page, counted as the read tools count them;
+- the new description is checked first, as the read tools read one: JSON or YAML, an OpenAPI 3 or Swagger 2
+  description, at most 10,000,000 characters, and without characters a page can't keep. Nothing is read or saved
+  when it fails;
+- a macro that names a URL is refused, as readers would still see the description fetched from the URL;
+- the page's storage format is changed at the offsets the tag scanner gives for the macro's `<ac:plain-text-body>`:
+  every other byte, the macro's parameters and the user name, password and tokens it may keep included, is sent back
+  as it was read, and those parameters are never read or changed. A macro with no body gets one, just before its
+  closing tag. The description is written as a CDATA section, split in two wherever it holds `]]>`;
+- given `pageVersion`, a page that has moved on is refused before anything is saved, and Confluence's own 409, when
+  the page changes between the read and the save, is explained as having to read it again.
+
+The answer gives the page, its new version, the description's place, and its title, version and number of operations,
+never the description itself.
+
 The tools use only these requests:
 
 | Tool | Request |
@@ -5331,6 +5353,7 @@ The tools use only these requests:
 | `openapidocs_getSpec` | the same |
 | `openapidocs_getOperation` | the same |
 | `openapidocs_getSchema` | the same |
+| `openapidocs_updateSpec` | `GET /rest/api/content/{pageId}` with `expand=body.storage,space,version`, then `PUT /rest/api/content/{pageId}` with the page's next version |
 
 How a description is read:
 - **The macro's body** comes in the storage format as a CDATA section, split in two wherever the description holds
@@ -5362,7 +5385,17 @@ How a description is read:
 - YAML that can't be read, YAML whose aliases would expand it far past its length, and YAML that isn't an OpenAPI
   description, each said to be unreadable;
 - a page the reader may not see, content that isn't a page, a description the page doesn't have, and one fetched from
-  a URL, each refused without any request but the page's.
+  a URL, each refused without any request but the page's;
+- replacing a description on a page with several, one inside an expand macro, one fetched from a URL with credentials,
+  a code block and text around them: the page saved is the page read with only that macro's body changed, at the next
+  version, with the version message, title, space and status kept;
+- a description holding `]]>`, written as two CDATA sections and read back whole by `openapidocs_getSpec`;
+- a description in YAML replacing one inside an expand macro, and a macro without a body given one;
+- JSON or YAML that can't be read, a document that isn't an OpenAPI description, control characters, a macro that
+  shows a URL, a place the page doesn't have, a page the caller may not see and a `pageVersion` the page has moved on
+  from, each refused before anything is saved;
+- Confluence's 409 and 403 explained, without the macro's credentials in the answer;
+- the tool marked as writing, in a toolset off by default, and left out in read-only mode.
 
 Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager, Viewtracker,
 Elements Spreadsheet, Handy Macros, ConfiForms and Open API Documentation installed, with only some of them, and with
@@ -6208,9 +6241,10 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: the pages that show a description, a page's descriptions, one's summary and operations, an operation
        with its parameters, request body and responses, and a schema
      - [x] Read: descriptions written in YAML, with the `yaml` package, added on 2026-12-23
-     - [ ] Write: replace the description a page's macro holds, saving a new version of the page, off by default like
+     - [x] Write: replace the description a page's macro holds, saving a new version of the page, off by default like
        the other writes. The user asked for it on 2026-12-23, so a company can keep the description on its page in
-       step with its API from a scheduled job; it comes before the next app
+       step with its API from a scheduled job; added the same day. The next are ikuTeam Files (1,738), then Easy
+       Dropdown Menu (1,727) and Agile Poker for Jira (1,723), not yet checked
      - [ ] Read: descriptions attached to a page that a macro names by URL
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))

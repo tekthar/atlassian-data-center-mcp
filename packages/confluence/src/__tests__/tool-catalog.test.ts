@@ -55,7 +55,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     ['Elements Spreadsheet', ELEMENTS_SPREADSHEET_CATALOG, 'elementsspreadsheet_sheets'],
     ['Handy Macros for Confluence', HANDY_MACROS_CATALOG, 'handymacros_statuses'],
     ['ConfiForms for Confluence', CONFIFORMS_CATALOG, 'confiforms_forms'],
-    ['Open API Documentation for Confluence', OPEN_API_DOCS_CATALOG, 'openapidocs_specs'],
+    ['Open API Documentation for Confluence', OPEN_API_DOCS_CATALOG, 'openapidocs_specs,openapidocs_edit'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 
@@ -83,5 +83,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     for (const name of allowedBy({ TOOLSETS: 'all', READ_ONLY_MODE: 'true' })) {
       expect(CONFLUENCE_TOOL_CATALOG.tools[name].access).toBe('read');
     }
+    expect(allowedBy({ TOOLSETS: 'all', READ_ONLY_MODE: 'true' })).not.toContain('openapidocs_updateSpec');
+    expect(allowedBy({ TOOLSETS: 'all' })).toContain('openapidocs_updateSpec');
   });
 });

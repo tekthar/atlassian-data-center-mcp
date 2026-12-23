@@ -322,9 +322,13 @@ in the administrator session you approve, as for workflows. The rules of an acti
   one's summary and its operations a page at a time, `openapidocs_getOperation` an operation's parameters, request
   body and responses, and `openapidocs_getSchema` a schema's properties. The tools read the page through Confluence as
   you, read only the descriptions its own macros hold, never fetch a URL a macro names or read the credentials it
-  keeps, and leave out examples and contact details. Descriptions are read whether written in JSON or YAML. Built
-  from version 5.4.4. See
-  [Supported apps](docs/supported-apps.md#open-api-documentation-for-confluence).
+  keeps, and leave out examples and contact details. Descriptions are read whether written in JSON or YAML.
+  `openapidocs_updateSpec`, in the `openapidocs_edit` toolset that is off by default and left out in read-only mode,
+  replaces a page's description with a new one in JSON or YAML, for example from a scheduled job that keeps the page
+  in step with its API: it saves the page's next version as you, changes only that macro's description, keeps the
+  rest of the page and the macro's credentials byte for byte, and refuses a description that isn't a readable OpenAPI
+  or Swagger one, a macro that shows a URL, and a page that changed since the version you give. Built from version
+  5.4.4. See [Supported apps](docs/supported-apps.md#open-api-documentation-for-confluence).
 
 ### Bug Fixes
 

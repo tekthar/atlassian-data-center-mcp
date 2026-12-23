@@ -1,5 +1,5 @@
 import type { Page } from '../page-content.js';
-import { macrosWithBodies, type MacroWithBody } from '../page-macros.js';
+import { macrosWithBodies, placedMacros, type MacroWithBody, type PlacedMacro } from '../page-macros.js';
 import { defined, text } from '../shape.js';
 import { endpointsOf } from './endpoints.js';
 import { hostOf, infoOf, parseSpec, type Json } from './spec.js';
@@ -58,17 +58,25 @@ export function listedSpecs(page: Page) {
   return { specs: specs.slice(0, MAX_SPECS).map(specEntry), notListed: Math.max(specs.length - MAX_SPECS, 0) };
 }
 
+const noSuchSpec = (page: Page, spec: number, count: number) =>
+  new Error(`Page ${page.id} has no OpenAPI description ${spec}. ${count ? `It has ${count}.` : 'It shows none.'}`);
+
 /** The description at this place on the page, refusing one the page doesn't have or the tools can't read. */
 export function requireSpec(page: Page, spec: number): Json {
   const specs = pageSpecs(page);
   const found = specs.find((entry) => entry.spec === spec);
-  if (!found) {
-    const has = specs.length ? `It has ${specs.length}.` : 'It shows none.';
-    throw new Error(`Page ${page.id} has no OpenAPI description ${spec}. ${has}`);
-  }
+  if (!found) throw noSuchSpec(page, spec, specs.length);
   const read = specOf(found.macro);
   if (!read.spec) {
     throw new Error(`Description ${spec} on page ${page.id} can't be read here. ${read.unreadable ?? ''}`.trim());
   }
   return read.spec;
+}
+
+/** The `open-api` macro at this place on the page, numbered as the read tools number them, with where its body sits. */
+export function placedSpec(page: Page, spec: number): PlacedMacro {
+  const macros = placedMacros(page.storage, new Set([OPEN_API_MACRO]));
+  const found = macros[spec - 1];
+  if (!found) throw noSuchSpec(page, spec, macros.length);
+  return found;
 }
