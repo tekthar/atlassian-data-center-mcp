@@ -67,7 +67,7 @@
   "dependencies": {
     "dotenv": "18.0.10",
     "zod": "4.6.7",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "@inquirer/prompts": "8.8.1",
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "quickjs-emscripten-core": "0.32.0",
