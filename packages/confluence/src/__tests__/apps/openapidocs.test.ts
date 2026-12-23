@@ -15,9 +15,11 @@ const SECRETS = /s3cret|token=|abc|alice|pw@|xyz|ENC1|secret-cipher|sk-live|sk-e
 describe('Open API Documentation tools', () => {
   beforeEach(() => jest.resetAllMocks());
 
-  it('registers every catalogued tool, all reading, in a toolset that is off by default', () => {
-    expect(setup().registrar.registeredTools().sort()).toEqual(Object.keys(OPEN_API_DOCS_CATALOG.tools).sort());
-    expect(Object.values(OPEN_API_DOCS_CATALOG.tools).every((entry) => entry.access === 'read')).toBe(true);
+  it('registers every catalogued reading tool, in toolsets that are off by default', () => {
+    const reads = Object.entries(OPEN_API_DOCS_CATALOG.tools).filter(([, entry]) => entry.access === 'read')
+      .map(([name]) => name);
+
+    expect(setup().registrar.registeredTools().sort()).toEqual(reads.sort());
     expect(Object.values(OPEN_API_DOCS_CATALOG.toolsets).every((toolset) => !toolset.default)).toBe(true);
   });
 

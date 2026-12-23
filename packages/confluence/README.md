@@ -10,7 +10,8 @@ Confluence and Open API Documentation for Confluence when they're installed, so 
 diagrams, where each page stands in its approval workflow, the scripts that automate your Confluence, the questions your
 teams asked and answered, the versions of your documentation and who has read them, how much your pages are read, the
 spreadsheets on your pages, the statuses set on them, the entries of the forms on them and the API descriptions they
-show. Confluence's own permissions decide what you can do: the server can hide tools, never unlock them.
+show, and keep those descriptions in step with your API. Confluence's own permissions decide what you can do: the
+server can hide tools, never unlock them.
 
 ```bash
 npx -y mcp-confluence-dc setup                          # saves your Confluence address and token
@@ -175,7 +176,7 @@ used.
 | Elements Spreadsheet, spreadsheets on pages | 5 | Beta, read-only |
 | Handy Macros for Confluence, page statuses and Handy Status values | 6 | Beta, read-only |
 | ConfiForms for Confluence, forms on pages and their entries | 3 | Beta, read-only |
-| Open API Documentation for Confluence, OpenAPI descriptions on pages | 5 | Beta, read-only |
+| Open API Documentation for Confluence, OpenAPI descriptions on pages | 5 | Beta |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -324,12 +325,24 @@ changing and deleting entries aren't offered.
 | `openapidocs_getOperation` | Reads one operation by its path and method: its parameters, request body, responses with their media and schema types, and the security schemes it asks for. |
 | `openapidocs_getSchema` | Reads one named schema: its type, what it extends, and its properties with their types, whether they are required and their allowed values. |
 
+In the `openapidocs_edit` toolset, off by default and left out in read-only mode:
+
+| Tool | What it's for |
+|---|---|
+| `openapidocs_updateSpec` | Replaces the description a page's macro holds, by its place on the page, with a new one in JSON or YAML, saving the page's next version with an optional version message, and only at the version you read when you give it. |
+
 The app keeps no descriptions of its own: each is written into an `open-api` macro's body on the page, or fetched by
 the reader's browser from a URL the macro names. The tools read the page through Confluence as you, so a page you may
 not see is refused, and read only the descriptions the page's own macros hold, by their place on the page. They never
 fetch a URL: for a description fetched from one, they give only its host, and they never read the user name, password
 or tokens a macro keeps to fetch it. Servers are given by host, and examples, contact details, security scheme URLs
 and defaults that could be a sample token are left out. Descriptions are read whether written in JSON or YAML.
+
+Replacing a description, for example from a scheduled job that keeps a page in step with its API, saves the page's
+next version through Confluence as you, so only those who may edit the page can. Only the text of that one macro's
+body changes: the rest of the page, the macro's settings and the credentials it keeps stay byte for byte. The new
+description must read as an OpenAPI or Swagger description first, and a macro that shows a description from a URL is
+refused, as readers would still see the URL's.
 
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every

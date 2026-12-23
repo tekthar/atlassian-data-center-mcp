@@ -36,7 +36,7 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  402 of them for 65 apps: test management, requirements, automation, time tracking, planning, story maps, code,
+  403 of them for 65 apps: test management, requirements, automation, time tracking, planning, story maps, code,
   notifications, IT assets, service portals, service levels, tables and checklists, dashboards, customer email, reply
   templates, progress roll-ups, issue templates, configuration management, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, spreadsheets on pages, page statuses, forms, API descriptions, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
@@ -126,7 +126,7 @@ it, and every write or delete is marked as one.
 | **Spreadsheets on pages** | Elements Spreadsheet | Find the pages that show a spreadsheet and read a sheet's rows as the page shows them, with formulas worked out, or its stored cells and formulas |
 | **Page statuses** | Handy Macros for Confluence | Find pages by their status or a Handy Status value on them, read a page's status and the current value of each Handy Status on it, and who changed them and when |
 | **Forms** | ConfiForms for Confluence | Find the pages that hold a form, read a form's fields and who may read its entries, and search and read its entries as the form shows them to you, with people by display name |
-| **API descriptions** | Open API Documentation for Confluence | Find the pages that show an OpenAPI or Swagger description, and read one's operations, an operation's parameters, request body and responses, and its schemas, without fetching anything |
+| **API descriptions** | Open API Documentation for Confluence | Find the pages that show an OpenAPI or Swagger description, and read one's operations, an operation's parameters, request body and responses, and its schemas, without fetching anything, and replace one to keep a page in step with its API |
 | **Diagrams** | draw.io (Jira and Confluence), Gliffy | Find diagrams and read them as shapes and connections an agent can explain, with their history |
 
 Every app's version and status:
@@ -199,7 +199,7 @@ Every app's version and status:
 | Elements Spreadsheet, spreadsheets on pages | Confluence | 5 | Beta, read-only |
 | Handy Macros for Confluence, page statuses and Handy Status values | Confluence | 6 | Beta, read-only |
 | ConfiForms for Confluence, forms on pages and their entries | Confluence | 3 | Beta, read-only |
-| Open API Documentation for Confluence, OpenAPI descriptions on pages | Confluence | 5 | Beta, read-only |
+| Open API Documentation for Confluence, OpenAPI descriptions on pages | Confluence | 5 | Beta |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
 checked, but not yet run against a live instance of the app. [Supported apps](docs/supported-apps.md) lists the

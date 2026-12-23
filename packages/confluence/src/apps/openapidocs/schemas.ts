@@ -39,4 +39,14 @@ export const openApiDocsToolSchemas = {
     spec,
     name: z.string().min(1).max(500).describe('The schema\'s name as openapidocs_getSpec lists it, e.g. "Pet"'),
   },
+  updateSpec: {
+    pageId,
+    spec,
+    description: z.string().min(1).max(10_000_000)
+      .describe('The new OpenAPI 3 or Swagger 2 description, written in JSON or YAML, as the page should show it'),
+    pageVersion: z.number().int().min(1).optional()
+      .describe('The page version you read it at; if the page has moved on since, nothing is saved'),
+    versionMessage: z.string().trim().min(1).max(500).optional()
+      .describe('A note for the page\'s version history, e.g. "API 2.4.0"'),
+  },
 };
