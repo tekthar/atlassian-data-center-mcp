@@ -7,6 +7,7 @@ import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { ELEMENTS_SPREADSHEET_CATALOG } from '../apps/elementsspreadsheet/catalog.js';
 import { GLIFFY_CATALOG } from '../apps/gliffy/catalog.js';
 import { HANDY_MACROS_CATALOG } from '../apps/handymacros/catalog.js';
+import { OPEN_API_DOCS_CATALOG } from '../apps/openapidocs/catalog.js';
 import { QUESTIONS_CATALOG } from '../apps/questions/catalog.js';
 import { SCROLL_CONTENT_CATALOG } from '../apps/scrollcontent/catalog.js';
 import { SCRIPTRUNNER_CATALOG } from '../apps/scriptrunner/catalog.js';
@@ -54,6 +55,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     ['Elements Spreadsheet', ELEMENTS_SPREADSHEET_CATALOG, 'elementsspreadsheet_sheets'],
     ['Handy Macros for Confluence', HANDY_MACROS_CATALOG, 'handymacros_statuses'],
     ['ConfiForms for Confluence', CONFIFORMS_CATALOG, 'confiforms_forms'],
+    ['Open API Documentation for Confluence', OPEN_API_DOCS_CATALOG, 'openapidocs_specs'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 

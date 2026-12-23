@@ -71,6 +71,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Elements Spreadsheet](#elements-spreadsheet), spreadsheets on pages | Confluence | 5 | Beta, read-only |
 | [Handy Macros for Confluence](#handy-macros-for-confluence), page statuses and Handy Status values | Confluence | 6 | Beta, read-only |
 | [ConfiForms for Confluence](#confiforms-for-confluence), forms on pages and their entries | Confluence | 3 | Beta, read-only |
+| [Open API Documentation for Confluence](#open-api-documentation-for-confluence), OpenAPI descriptions on pages | Confluence | 5 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -5270,6 +5271,94 @@ forms' entries fields refer to; filters with placeholders or field paths; a form
 rules that run when an entry is saved; and the app's writes: creating, changing, validating and deleting entries,
 changing a field's value across entries, and uploading files.
 
+## Open API Documentation for Confluence
+
+Open API Documentation for Confluence, by O'Hara Group, Marketplace key
+`net.oharagroup.confluence.plugins.confluence-open-api`. It adds an `open-api` macro that shows an OpenAPI or Swagger
+description with Swagger UI: written as JSON or YAML into the macro's body, or fetched by the reader's browser from a
+URL the macro names, with a user name and password or a GitHub, GitLab or Bitbucket token when the URL needs one. The
+app keeps no descriptions of its own: each one is the page's own content. Added on 2026-12-23; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Open API Documentation for Confluence **5.4.4** for Data Center (Marketplace build 1005370, released 2026-12-02) |
+| Confluence | 10.0.2 to 11.1.0, as this build's Marketplace listing gives |
+| REST API used | None of the app's: Confluence's own content and search APIs, to find pages and read their `open-api` macros |
+| Tools | 5, all read-only, in the toolset `openapidocs_specs` |
+| Detection | `GET /download/resources/net.oharagroup.confluence.plugins.confluence-open-api/images/open-api-icon.png` at startup, the macro's icon, which Confluence serves to anyone, which is 404 when the app isn't installed, and which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`openapidocs` for this one). The app's own REST API answers only system administrators |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The plugin's descriptor gave the macro and its parameters, and `javap` on `OpenAPIMacro`
+gave how it shows a description: its plain-text body is the description, and the `url` parameter, when it is set,
+takes the body's place and is fetched by the reader's browser, with the user name, password and tokens passed to the
+browser in the page. `javap` on the plugin's REST resources gave its whole REST API, at
+`/rest/open-api-documentation/1.0`: `GET` and `PUT /config`, the sources and hosts an administrator allows, for system
+administrators only, and `POST /encode` and `/decode`, which encrypt and decrypt a macro's credentials. None of them
+holds a description, so the tools don't call the app. O'Hara Group's public documentation, read on 2026-12-23, agrees:
+a description is typed or pasted into the macro's body as JSON or YAML, or fetched by the browser from a URL, and the
+credentials for a URL are stored with the page.
+
+The tools never show more than Confluence shows the reader:
+- a page is read through Confluence's content API as the reader, so a page they may not see is refused, and only pages
+  and blog posts are read;
+- only the descriptions the page's own `open-api` macros hold are read, by their place on the page, counted from 1,
+  including those inside other macros such as an expand; another macro holding JSON, such as a code block, isn't one;
+- a URL a macro names is never fetched: the reader's browser may reach hosts this server can't or shouldn't, and the
+  URL can carry a token. The tools give only its host, or that it is on this site, and never read the user name,
+  password or tokens the macro keeps;
+- servers are given by host, without their path, query or any user name and password in them. Contact details,
+  examples, extensions, and security schemes' URLs, flows and the header or parameter a key is sent in are left out,
+  and a default is given only when it is a number, a boolean or one of the schema's own enum values, as a default or
+  an example can be a sample token;
+- an operation is read only by a path and method the description has, and a schema only by a name the description
+  itself gives it, so a name such as `__proto__` or `constructor` reads as missing;
+- references are followed only within the description (`#/...`); one to another file is named, not fetched.
+
+The tools use only these requests:
+
+| Tool | Request |
+|---|---|
+| `openapidocs_findPages` | `GET /rest/api/search` with `cql=macro = "open-api" AND type in (page, blogpost)`, the space and title when given, newest change first |
+| `openapidocs_listPageSpecs` | `GET /rest/api/content/{pageId}` with `expand=body.storage,space` |
+| `openapidocs_getSpec` | the same |
+| `openapidocs_getOperation` | the same |
+| `openapidocs_getSchema` | the same |
+
+How a description is read:
+- **The macro's body** comes in the storage format as a CDATA section, split in two wherever the description holds
+  `]]>`; the tools join the parts. A body that doesn't start with `{` is taken as YAML, which isn't read yet.
+- **OpenAPI 3 and Swagger 2** are both read. Swagger 2's `host`, `body` parameters, `consumes` and `produces`, and
+  `definitions` are read as OpenAPI 3's servers, request bodies, media types and schemas.
+- **Types** are given short, such as `string (date-time)`, `Pet[]`, `map<string, integer>` or `oneOf(Cat | Dog)`,
+  naming the schemas they refer to, so a large or recursive description stays readable; `openapidocs_getSchema` reads
+  a named schema with its properties, those its `allOf` parts add included.
+- **An operation's parameters** include its path's, the operation's own taking their place, and those defined once in
+  the description and referred to.
+
+**How they were checked.** Unit tests cover:
+- the search's CQL, with a title that needs escaping;
+- a page's descriptions in page order: one in a macro's body with its title, version and number of operations, one
+  fetched from a URL given by host only, one in YAML, one inside an expand macro on this site, and a code block left
+  out, with only the page read and no user name, password, token or URL query in the answer;
+- a description's summary with its servers' hosts, tags, security schemes by name and type, and schemas, without
+  contact details or scheme URLs, and its operations a page at a time, by tag and by text in their path;
+- operations: path parameters, references to parameters, request bodies and responses followed, an operation that asks
+  for no security, array types, and no examples;
+- schemas: what one extends and the properties its `allOf` adds, enums, a default that is one of them, a string default
+  left out, maps, nullable references, and a name the description doesn't give, `__proto__` and `constructor` included;
+- a Swagger 2 description: its host, its body parameter as the request body in the operation's own media types, and
+  responses in each media type it produces;
+- a page the reader may not see, content that isn't a page, a description the page doesn't have, one fetched from a
+  URL and one in YAML, each refused without any request but the page's.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager, Viewtracker,
+Elements Spreadsheet, Handy Macros, ConfiForms and Open API Documentation installed, with only some of them, and with
+`CONFLUENCE_APPS`.
+
+**Not covered yet:** descriptions written in YAML, which needs a YAML parser the server doesn't have; descriptions
+attached to a page that a macro names by URL; webhooks, callbacks and links; and examples, which the tools leave out.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -6091,6 +6180,23 @@ Apps are added in this order, each step in its own release-ready change.
        sits in the trees, and baselines with the issues they froze
      - [ ] Read: coverage views and their data, suspect links, an issue's revisions, and comparing baselines
      - [ ] Write: create and move folders, file issues and child requirements, and take baselines (opt-in)
+   - **Open API Documentation for Confluence** (`net.oharagroup.confluence.plugins.confluence-open-api`), by O'Hara
+     Group, chosen on 2026-12-23. After easeRequirements, the most installed Data Center apps not yet supported or
+     passed over were Jira Command Line Interface (CLI) (1,779) and Open API Documentation for Confluence (1,763). Jira
+     Command Line Interface 13.0.0, by Appfire, was checked: its plugin keeps no data of its own worth reading, only
+     licence checks for Appfire's command-line client and one setting, and the client works through Jira's own REST
+     API. Open API Documentation keeps no data of its own either: each description is written into its macro's body on
+     the page, or fetched by the reader's browser from a URL, as with Open API (Swagger) Integration, passed over on
+     2026-12-11. It was taken all the same, as draw.io and Gliffy were, whose diagrams are page attachments the
+     Confluence server can already download: a description is often thousands of lines of JSON in one macro, which an
+     agent can only use when the tools summarize it, page through its operations and read one operation or schema at a
+     time, and agents are asked what an endpoint takes and returns. The tools read the page through Confluence as the
+     caller and never fetch a URL. The next are ikuTeam Files (1,738), Easy Dropdown Menu (1,727) and Agile Poker for
+     Jira (1,723), not yet checked.
+     - [x] Read: the pages that show a description, a page's descriptions, one's summary and operations, an operation
+       with its parameters, request body and responses, and a schema
+     - [ ] Read: descriptions written in YAML, which needs a YAML parser the server doesn't have yet
+     - [ ] Read: descriptions attached to a page that a macro names by URL
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
