@@ -39,6 +39,6 @@
     "npm": ">=11.10.0 <12"
   },
   "devDependencies": {
-    "@modelcontextprotocol/core": "2.4.0"
+    "@modelcontextprotocol/core": "2.5.0"
   }
 }
