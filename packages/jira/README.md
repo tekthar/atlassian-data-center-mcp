@@ -477,6 +477,14 @@ Stable means the tools were run against a live instance of that app version and 
 checked, but not yet run against a live instance of the app. [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists the
 exact versions each app's tools were built from and how they were checked.
 
+Some apps answer their configuration to Jira administrators only, whatever their own settings say: ScriptRunner's
+script editor, built-in scripts and features, JMWE's workflow extensions and actions, Jira Workflow Toolbox,
+Configuration Manager, Exalate's connections, errors, queue and triggers, Dynamic Forms' rules, Elements Copy & Sync,
+Elements Connect's configuration, SIL Engine, and Default Values' schemes and templates, which answer system
+administrators only. Those read tools are offered only to the people the app answers, so nobody else is shown tools
+that would only be refused. An administrator needs no setting for them; `PERMISSION_FILTER=off` offers them to
+everyone.
+
 ### Checking which apps were found
 
 When the MCP client starts the server, the server sends one request to each app it has tools for, and offers the tools
@@ -524,8 +532,9 @@ from an execution deletes its results.
 | `scriptrunner_behaviours`: behaviours and where they apply | `scriptrunner_getBehaviours`, `scriptrunner_saveBehaviour`, `scriptrunner_setBehaviourEnabled`, `scriptrunner_mapBehaviour`, `scriptrunner_unmapBehaviour` (all four destructive, opt-in) |
 | `scriptrunner_console`: run Groovy on the Jira server | `scriptrunner_runConsoleScript` (destructive, opt-in) |
 
-ScriptRunner decides who may use these: mostly Jira administrators, or the users its own permission settings allow.
-Anyone else gets a 403 that says so. Only the JQL function docs are open to every user.
+ScriptRunner lets only Jira administrators use these, and its own permission settings can narrow that further, so
+only they are offered them. Only the JQL function docs are open to every user. With `PERMISSION_FILTER=off`, anyone
+else gets a 403 that says so.
 
 Running Groovy, running a built-in script, saving a script file and changing behaviours can change anything on your
 Jira, or everyone's screens, and nothing undoes them. Each of those tools is off until its own setting in [Turning on risky tools](#settings) is `true`,
@@ -587,9 +596,9 @@ permissions decide who may submit and review timesheets.
 | `jmwe_actions`: event-based and scheduled actions | `jmwe_getEventBasedActions`, `jmwe_getScheduledActions`, `jmwe_getScheduledActionStatus`, `jmwe_runScheduledAction` (destructive, opt-in) |
 | `jmwe_logs`: execution logs | `jmwe_getLogs`, `jmwe_getLogDetails` |
 
-JMWE lets only Jira administrators read its workflow extensions, shared items and actions, and decides itself who
-may read its logs. `jmwe_runScheduledAction` is off
-unless `JIRA_JMWE_SCHEDULED_ACTION_RUN_ENABLED` is `true`, like ScriptRunner's tools that run code.
+JMWE lets only Jira administrators read its workflow extensions, shared items and actions, so only they are offered
+those tools, and decides itself who may read its logs. `jmwe_runScheduledAction` is off unless
+`JIRA_JMWE_SCHEDULED_ACTION_RUN_ENABLED` is `true`, like ScriptRunner's tools that run code.
 
 **Structure** tools:
 
@@ -790,8 +799,9 @@ settings; Extension for JSM checks no permission of its own on these routes.
 | `jwt_automation`: the audit log of its post-functions, conditions and validators, its automation rules, and the web service connections and remote actions they call | `jwt_searchAuditLog`, `jwt_getAutomationRules`, `jwt_getAutomationRule`, `jwt_getConnections`, `jwt_getRemoteActions` |
 
 `jwt_searchAuditLog` answers why a Jira Workflow Toolbox post-function, condition or validator failed or did something
-on an issue, with the expressions it ran when asked. Jira Workflow Toolbox answers all five to Jira administrators
-only. Connections are listed without their tokens or header values, and remote actions without their request bodies.
+on an issue, with the expressions it ran when asked. Jira Workflow Toolbox answers all five to Jira administrators only,
+so only they are offered them. Connections are listed without their tokens or header values, and remote actions without
+their request bodies.
 
 **Smart Checklists for Jira** tools, all read-only for now:
 
@@ -828,9 +838,9 @@ with `cmj_getAuditLog` to see what was deployed, when and by whom, then read an 
 |---|---|
 | `exalate_sync`: sync connections and their health, sync errors, the outgoing and incoming sync queue, triggers, and an issue's sync status with its twin on the other side | `exalate_getConnections`, `exalate_getErrors`, `exalate_getError`, `exalate_getSyncQueue`, `exalate_getIssueSyncStatus`, `exalate_getTriggers` |
 
-Anyone who may browse an issue can check its sync status with `exalate_getIssueSyncStatus`. Exalate answers the
-others to Jira administrators only. To find out why a change didn't arrive on the other side, start with
-`exalate_getErrors` for the issue, then `exalate_getSyncQueue`.
+Anyone who may browse an issue can check its sync status with `exalate_getIssueSyncStatus`. Exalate answers the others
+to Jira administrators only, so only they are offered them. To find out why a change didn't arrive on the other side,
+start with `exalate_getErrors` for the issue, then `exalate_getSyncQueue`.
 
 **Planning Poker** tools, all read-only for now:
 
@@ -933,10 +943,10 @@ with `oboard_getWorkspaces`, then `oboard_getIntervals` and `oboard_searchElemen
 Jira's issue tools give a connected field's stored keys; `elementsconnect_getFieldValue` runs the field's query and
 gives what people see, as plain text, to those who may browse the issue. `elementsconnect_searchFieldOptions` lists the
 values the field offers, with the key to set through the issue tools, to those who may edit the issue or browse the
-project an issue is being created in; it only reads. The configuration and data source tools answer Jira
-administrators only. A data source's password, headers, certificate and OAuth tokens are never read, and a password in
-a URL or a secret query parameter, such as `token` or `api_key`, is masked. To find why a connected field is empty,
-start with `elementsconnect_getConnectedFields`, then `elementsconnect_getFieldConfigurations`.
+project an issue is being created in; it only reads. The configuration and data source tools answer Jira administrators
+only, and only they are offered them. A data source's password, headers, certificate and OAuth tokens are never read,
+and a password in a URL or a secret query parameter, such as `token` or `api_key`, is masked. To find why a connected
+field is empty, start with `elementsconnect_getConnectedFields`, then `elementsconnect_getFieldConfigurations`.
 
 **Default Values for 'Create Issue' screen** tools (Big Fig Tree), all read-only for now:
 
@@ -946,10 +956,10 @@ start with `elementsconnect_getConnectedFields`, then `elementsconnect_getFieldC
 
 `defaultvalues_getCreateDefaults` gives what the create screen fills in for a project and issue type, with dates worked
 out, to those who may create issues in the project: Default Values doesn't check the project itself, so the tool asks
-Jira first. The assignee comes without an email address. `defaultvalues_getSchemes` and `defaultvalues_getTemplates`
-read the app's configuration export, which answers Jira system administrators only: which template each project's
-scheme gives each issue type, and each template's values as stored. To find why a new issue's field was pre-filled,
-start with `defaultvalues_getCreateDefaults`.
+Jira first. The assignee comes without an email address. `defaultvalues_getSchemes` and `defaultvalues_getTemplates`,
+offered to Jira system administrators only, read the app's configuration export, which answers no one else: which
+template each project's scheme gives each issue type, and each template's values as stored. To find why a new issue's
+field was pre-filled, start with `defaultvalues_getCreateDefaults`.
 
 **Dynamic Forms for Jira** tools (Deviniti), all read-only for now:
 
@@ -957,12 +967,12 @@ start with `defaultvalues_getCreateDefaults`.
 |---|---|
 | `dynamicforms_rules`: Dynamic Forms for Jira: its fields, and, for administrators, the rules that show, hide and require fields and tabs when an option is picked | `dynamicforms_getFields`, `dynamicforms_getVisibilityRules`, `dynamicforms_getTabRules`, `dynamicforms_getRuleGraph`, `dynamicforms_getRuleProblems` |
 
-`dynamicforms_getFields` lists the app's fields from Jira's own field list, which anyone may read. The other tools read
-the rules shown on the app's administration pages, to Jira administrators only: the app's API doesn't check who asks,
-so each tool asks Jira first, and reads nothing for anyone else. For a select field, which fields each option shows and
-makes required, with their tooltips and messages; for a Tabs Visibility Control, which tabs each option shows; how the
-rules chain; and the rules the app's own check finds broken. They read up to ten of a field's contexts at a time. To
-find why a field appeared or became required, start with `dynamicforms_getFields`, then
+`dynamicforms_getFields` lists the app's fields from Jira's own field list, which anyone may read. The other tools,
+offered to Jira administrators only, read the rules shown on the app's administration pages: the app's API doesn't check
+who asks, so each tool asks Jira first, and reads nothing for anyone else. For a select field, which fields each option
+shows and makes required, with their tooltips and messages; for a Tabs Visibility Control, which tabs each option shows;
+how the rules chain; and the rules the app's own check finds broken. They read up to ten of a field's contexts at a
+time. To find why a field appeared or became required, start with `dynamicforms_getFields`, then
 `dynamicforms_getVisibilityRules`.
 
 **Elements Copy & Sync** tools (Elements), all read-only for now:
@@ -971,13 +981,13 @@ find why a field appeared or became required, start with `dynamicforms_getFields
 |---|---|
 | `elementscopysync_configuration`: Elements Copy & Sync, for administrators: the operations that copy issues to other projects, Jira instances or Confluence pages, the synchronisations that keep linked issues alike, their field mappings, and the data panels | `elementscopysync_getOperations`, `elementscopysync_getOperation`, `elementscopysync_getSynchronisations`, `elementscopysync_getFieldMappings`, `elementscopysync_getDataPanels` |
 
-The tools read the configuration shown on the app's administration pages, which are for Jira administrators: each tool
-asks Jira first whether you are one, and reads nothing for anyone else. They read the operations
-offered on issues, with what each creates, where, how it is linked, and where and to whom it is offered; one operation
-in full, with what it copies and its field or page mapping; the synchronisations, with the link types they follow, their
-JQL, and what they copy; the field and page mappings; and the data panels. Jira's ids are named from Jira's own lists;
-another Jira's or Confluence's ids, reached through an application link, stay as they are. They never run an operation
-or a synchronisation. To find why an issue was copied or a field changed on a linked issue, start with
+The tools read the configuration shown on the app's administration pages, which are for Jira administrators, so only
+they are offered them: each tool asks Jira first whether you are one, and reads nothing for anyone else. They read the
+operations offered on issues, with what each creates, where, how it is linked, and where and to whom it is offered; one
+operation in full, with what it copies and its field or page mapping; the synchronisations, with the link types they
+follow, their JQL, and what they copy; the field and page mappings; and the data panels. Jira's ids are named from
+Jira's own lists; another Jira's or Confluence's ids, reached through an application link, stay as they are. They never
+run an operation or a synchronisation. To find why an issue was copied or a field changed on a linked issue, start with
 `elementscopysync_getOperations` or `elementscopysync_getSynchronisations`.
 
 **Risk Register** tools (ProjectBalm), all read-only for now:
@@ -1089,9 +1099,9 @@ a page at a time, each by its path on the Jira server, and `silengine_getScriptF
 `silengine_getHelpArticle` reads an article with a routine's syntax, parameters, return type and example.
 `silengine_getFieldAliases` lists the aliases scripts can name custom fields by, and `silengine_findFieldUsage` finds
 where scripts use a field, by file and line or by integration point. SIL Engine answers only Jira administrators and
-checks that itself, and its own SIL security settings can keep a file even from them. The tools send a path only when
-it is in the tree it names, checked against the tree's top directories, so a path elsewhere on the Jira server is
-refused. Nothing is run, checked or saved.
+checks that itself, so only they are offered the tools, and its own SIL security settings can keep a file even from
+them. The tools send a path only when it is in the tree it names, checked against the tree's top directories, so a path
+elsewhere on the Jira server is refused. Nothing is run, checked or saved.
 
 **Requirements & Test Management for Jira** tools (Deviniti), all read-only for now:
 
@@ -1199,7 +1209,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `jira_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
-| `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
+| `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. On by default, it hides the tools you lack the permission for, including the [app tools an app keeps for Jira administrators](#jira-apps). |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
 | `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements` offers those without checking; `off` offers none. |
 

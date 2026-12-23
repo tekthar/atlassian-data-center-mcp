@@ -215,10 +215,14 @@ At startup the Jira server asks Jira for the token owner's permissions (`GET /re
 | `PERMISSION_FILTER` | On by default. `off` lists tools without checking permissions. |
 | `JIRA_PERMISSION_PROJECTS` | Comma-separated project keys, for example `ACS,BPO`. Without it, Jira counts a project permission as held if the account has it in any project. With it, only these projects count. |
 
-- **What is checked:** only tools that change Jira. Read tools and watching an issue yourself are always listed.
+- **What is checked:** tools that change Jira, and the app read tools that the app answers only to Jira administrators,
+  whatever its own settings say (`ADMIN_GATED_READ_TOOLS` in `packages/jira/src/__tests__/admin-gated-reads.test.ts`
+  lists them, with the reason). Other read tools and watching an issue yourself are always listed.
 - **Startup log:** the server writes the tools it hid to stderr.
-- **Cost:** one request at startup, which is skipped when nothing could be hidden (for example in `READ_ONLY_MODE`).
-- **If Jira doesn't answer within 5 seconds, or the call fails:** the server hides only the admin tools and lists the rest.
+- **Cost:** one request at startup, which is skipped when nothing could be hidden (for example when `ENABLED_TOOLS`
+  names only tools that need no permission).
+- **If Jira doesn't answer within 5 seconds, or the call fails:** the server hides only the tools that need an admin
+  permission, those app reads included, and lists the rest.
 - **Confluence:** not filtered. No Confluence tool needs an admin permission yet, and Confluence has no single call that reports a user's permissions.
 
 ## Adding an app
@@ -230,7 +234,9 @@ client's base is the context root:
 
 - **`catalog.ts`**: the app's toolsets and tools. Toolsets are `default: false`, so the tools are reached through the
   tool search. Writes name the Jira permission they need in `anyOfPermissions`, unless the app decides who may make
-  them (then add the tool to `UNGATED_WRITE_TOOLS` in the catalog test, with the reason).
+  them (then add the tool to `UNGATED_WRITE_TOOLS` in the catalog test, with the reason). Reads stay ungated, unless
+  the app answers them to Jira administrators only whatever its own settings say: then they name
+  `JIRA_ADMIN_PERMISSIONS` (or `SYSTEM_ADMIN_PERMISSIONS`), and go in `ADMIN_GATED_READ_TOOLS` with the evidence.
 - **`client.ts`**: calls the app's REST API with `callApp` from `apps/request.ts`, which sends JSON relative to `/rest`
   and replaces a 404 (and a 401 or 403, if you give a message) with one that says what to check.
 - **`operations.ts`**, **`read-tools.ts`**, **`write-tools.ts`**: one function per call, and the tool registrations.

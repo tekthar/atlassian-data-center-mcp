@@ -262,7 +262,7 @@ Every setting is optional. Unset, Jira and Confluence list their everyday tools 
 | `ENABLED_TOOLS` | An exact allowlist of tool names, for locked-down setups. |
 | `TOOL_GATEWAY=off` | Turns the search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION=off` | Removes the code sandbox. |
-| `PERMISSION_FILTER=off` | Lists Jira tools without checking your permissions first. |
+| `PERMISSION_FILTER=off` | Lists Jira tools without checking your permissions first. Left on, tools you can't use are hidden, including app tools the app answers only to Jira administrators. |
 | `MCP_DC_AUDIT=1` | Keeps an audit log: one line per tool call, with the tool, outcome and duration, never the arguments or results. Tools run through the search or from code are recorded too. |
 
 Each server's README lists its toolsets and the settings that turn on risky tools:

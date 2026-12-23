@@ -251,14 +251,6 @@ describe('JIRA_TOOL_CATALOG', () => {
     expect(ungated.sort()).toEqual([...UNGATED_WRITE_TOOLS].sort());
   });
 
-  it('leaves read tools ungated, apart from elevated ones, which only administrators can run', () => {
-    const gatedReads = Object.entries(JIRA_TOOL_CATALOG.tools)
-      .filter(([, entry]) => entry.access === 'read' && entry.anyOfPermissions?.length && !entry.elevated)
-      .map(([name]) => name);
-
-    expect(gatedReads).toEqual([]);
-  });
-
   it('exposes only read tools in read-only mode', () => {
     const readOnly = allowedBy({ TOOLSETS: 'all', READ_ONLY_MODE: 'true' });
 

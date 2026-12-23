@@ -29,7 +29,7 @@ export const GAPS_CATALOG: ToolCatalog = {
   },
   tools: {
     [GAPS_TOOL]: { toolset: 'jira_gaps', access: 'read' },
-    // Read tools stay ungated; anyone but an administrator gets the plugin manager's refusal explained.
+    // Left ungated: anyone but an administrator gets the plugin manager's refusal explained.
     jira_findAppGaps: { toolset: 'jira_gaps', access: 'read' },
   },
 };
