@@ -1,33 +1,43 @@
+import { parse as parseYaml } from 'yaml';
 import { asArray, asRecord } from '../../tools/context.js';
 import { defined, scalar, text } from '../shape.js';
 
 /*
- * A description is OpenAPI 3 (`openapi`) or Swagger 2 (`swagger`), written as JSON in the macro's body. The tools
- * give what describes the API: its title, version, description, servers' hosts, tags and security schemes by name and
- * type. Contact details, examples, server URLs beyond their host, and the URLs and flows of security schemes are left
- * out, as a description can carry an address, a person's email or a sample token.
+ * A description is OpenAPI 3 (`openapi`) or Swagger 2 (`swagger`), written as JSON or YAML in the macro's body. The
+ * tools give what describes the API: its title, version, description, servers' hosts, tags and security schemes by
+ * name and type. Contact details, examples, server URLs beyond their host, and the URLs and flows of security schemes
+ * are left out, as a description can carry an address, a person's email or a sample token. YAML is read with YAML
+ * 1.2's core schema, so a tag such as `!!js/function` stays text, and with at most 100 aliases, so a short body can't
+ * expand into a huge one.
  */
 export type Json = Record<string, unknown>;
 
 const MAX_SPEC_LENGTH = 10_000_000;
 const MAX_TAGS = 200;
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
+const YAML_OPTIONS = { schema: 'core', maxAliasCount: 100, prettyErrors: false, logLevel: 'error' } as const;
 
 export const isRecord = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The body as JSON when it starts with `{`, otherwise as YAML, or why it can't be read. */
+function parsedBody(body: string, written: string): { value?: unknown; unreadable?: string } {
+  const json = written.startsWith('{');
+  try {
+    return { value: json ? JSON.parse(written) : parseYaml(body, YAML_OPTIONS) };
+  } catch (error) {
+    const reason = String((error as Error).message).split('\n', 1)[0].slice(0, 200);
+    return { unreadable: `Its ${json ? 'JSON' : 'YAML'} can't be read: ${reason}` };
+  }
+}
 
 /** The description in a macro's body, or why it can't be read. */
 export function parseSpec(body: string | undefined): { spec?: Json; unreadable?: string } {
   const written = (body ?? '').trim();
   if (!written) return { unreadable: 'It holds no description.' };
   if (written.length > MAX_SPEC_LENGTH) return { unreadable: 'It is too long to read here.' };
-  if (!written.startsWith('{')) return { unreadable: 'It is written in YAML, which these tools don\'t read yet.' };
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(written);
-  } catch (error) {
-    return { unreadable: `Its JSON can't be read: ${String((error as Error).message).slice(0, 200)}` };
-  }
+  const { value: parsed, unreadable } = parsedBody(body ?? '', written);
+  if (unreadable) return { unreadable };
   if (!isRecord(parsed) || (typeof parsed.openapi !== 'string' && parsed.swagger === undefined)) {
     return { unreadable: 'It isn\'t an OpenAPI or Swagger description.' };
   }

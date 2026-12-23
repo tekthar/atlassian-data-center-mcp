@@ -64,7 +64,8 @@
     "@inquirer/prompts": "8.8.1",
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "quickjs-emscripten-core": "0.32.0",
-    "@napi-rs/keyring": "2.1.2"
+    "@napi-rs/keyring": "2.1.2",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@mcp-dc/common": "0.43.2"

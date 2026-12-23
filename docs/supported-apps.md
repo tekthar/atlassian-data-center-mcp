@@ -5327,7 +5327,9 @@ The tools use only these requests:
 
 How a description is read:
 - **The macro's body** comes in the storage format as a CDATA section, split in two wherever the description holds
-  `]]>`; the tools join the parts. A body that doesn't start with `{` is taken as YAML, which isn't read yet.
+  `]]>`; the tools join the parts. A body that starts with `{` is read as JSON, and any other as YAML 1.2 with the
+  core schema, so a tag such as `!!js/function` stays text, and with at most 100 aliases, so a short body can't
+  expand into a huge one.
 - **OpenAPI 3 and Swagger 2** are both read. Swagger 2's `host`, `body` parameters, `consumes` and `produces`, and
   `definitions` are read as OpenAPI 3's servers, request bodies, media types and schemas.
 - **Types** are given short, such as `string (date-time)`, `Pet[]`, `map<string, integer>` or `oneOf(Cat | Dog)`,
@@ -5339,8 +5341,8 @@ How a description is read:
 **How they were checked.** Unit tests cover:
 - the search's CQL, with a title that needs escaping;
 - a page's descriptions in page order: one in a macro's body with its title, version and number of operations, one
-  fetched from a URL given by host only, one in YAML, one inside an expand macro on this site, and a code block left
-  out, with only the page read and no user name, password, token or URL query in the answer;
+  fetched from a URL given by host only, one in YAML read in full, one inside an expand macro on this site, and a code
+  block left out, with only the page read and no user name, password, token or URL query in the answer;
 - a description's summary with its servers' hosts, tags, security schemes by name and type, and schemas, without
   contact details or scheme URLs, and its operations a page at a time, by tag and by text in their path;
 - operations: path parameters, references to parameters, request bodies and responses followed, an operation that asks
@@ -5349,15 +5351,18 @@ How a description is read:
   left out, maps, nullable references, and a name the description doesn't give, `__proto__` and `constructor` included;
 - a Swagger 2 description: its host, its body parameter as the request body in the operation's own media types, and
   responses in each media type it produces;
-- a page the reader may not see, content that isn't a page, a description the page doesn't have, one fetched from a
-  URL and one in YAML, each refused without any request but the page's.
+- a description in YAML: an operation with its parameters and responses, and a schema with its properties;
+- YAML that can't be read, YAML whose aliases would expand it far past its length, and YAML that isn't an OpenAPI
+  description, each said to be unreadable;
+- a page the reader may not see, content that isn't a page, a description the page doesn't have, and one fetched from
+  a URL, each refused without any request but the page's.
 
 Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager, Viewtracker,
 Elements Spreadsheet, Handy Macros, ConfiForms and Open API Documentation installed, with only some of them, and with
 `CONFLUENCE_APPS`.
 
-**Not covered yet:** descriptions written in YAML, which needs a YAML parser the server doesn't have; descriptions
-attached to a page that a macro names by URL; webhooks, callbacks and links; and examples, which the tools leave out.
+**Not covered yet:** descriptions attached to a page that a macro names by URL; webhooks, callbacks and links; and
+examples, which the tools leave out.
 
 ## Jira Service Management
 
@@ -6195,7 +6200,10 @@ Apps are added in this order, each step in its own release-ready change.
      Jira (1,723), not yet checked.
      - [x] Read: the pages that show a description, a page's descriptions, one's summary and operations, an operation
        with its parameters, request body and responses, and a schema
-     - [ ] Read: descriptions written in YAML, which needs a YAML parser the server doesn't have yet
+     - [x] Read: descriptions written in YAML, with the `yaml` package, added on 2026-12-23
+     - [ ] Write: replace the description a page's macro holds, saving a new version of the page, off by default like
+       the other writes. The user asked for it on 2026-12-23, so a company can keep the description on its page in
+       step with its API from a scheduled job; it comes before the next app
      - [ ] Read: descriptions attached to a page that a macro names by URL
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
