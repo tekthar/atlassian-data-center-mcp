@@ -21,20 +21,38 @@ const isIssueId = (value: unknown) => (typeof value === 'number' && Number.isSaf
 /** An issue id as Jira's search takes it, or nothing for anything else. */
 export const issueIdOf = (value: unknown) => (isIssueId(value) ? String(value) : undefined);
 
-/** The issues among `ids` that Jira's search finds for the caller, by id, asked a hundred at a time. */
-export async function issuesShown(ids: Iterable<unknown>): Promise<Shown> {
-  const wanted = [...new Set([...ids].map(issueIdOf).filter((id): id is string => id !== undefined))];
+/** The issues among `wanted` that Jira's search finds for the caller, matched on `field`, a hundred at a time. */
+async function searchShown(wanted: string[], field: 'id' | 'key'): Promise<Shown> {
   const shown = new Map<string, IssueView>();
   for (let start = 0; start < wanted.length; start += CHUNK) {
     const chunk = wanted.slice(start, start + CHUNK);
     const result = asRecord(await SearchService.searchUsingSearchRequest({
-      jql: `id in (${chunk.join(', ')})`, maxResults: chunk.length, fields: ['summary'], validateQuery: false,
+      jql: `${field} in (${chunk.join(', ')})`, maxResults: chunk.length, fields: ['summary'], validateQuery: false,
     }));
     for (const issue of asArray(result.issues).map(asRecord)) {
-      shown.set(String(issue.id), { key: String(issue.key), summary: text(asRecord(issue.fields).summary) });
+      const view = { key: String(issue.key), summary: text(asRecord(issue.fields).summary) };
+      shown.set(field === 'id' ? String(issue.id) : view.key.toUpperCase(), view);
     }
   }
   return shown;
+}
+
+/** The issues among `ids` that Jira's search finds for the caller, by id. */
+export async function issuesShown(ids: Iterable<unknown>): Promise<Shown> {
+  return searchShown([...new Set([...ids].map(issueIdOf).filter((id): id is string => id !== undefined))], 'id');
+}
+
+const ISSUE_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
+
+/** An issue key as Jira's search takes it, upper case, or nothing for anything not shaped like one. */
+export const issueKeyOf = (value: unknown) => {
+  const key = text(value)?.toUpperCase();
+  return key && ISSUE_KEY.test(key) ? key : undefined;
+};
+
+/** The issues among `keys` that Jira's search finds for the caller, by key as they asked it, upper case. */
+export async function issueKeysShown(keys: Iterable<unknown>): Promise<Shown> {
+  return searchShown([...new Set([...keys].map(issueKeyOf).filter((key): key is string => key !== undefined))], 'key');
 }
 
 /** An issue Jira's issue API shows the caller, with its id; one they may not browse is answered as not found. */

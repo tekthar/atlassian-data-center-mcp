@@ -36,7 +36,7 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  407 of them for 66 apps: test management, requirements, automation, time tracking, planning, story maps, code,
+  411 of them for 67 apps: test management, requirements, automation, time tracking, planning, story maps, code,
   notifications, IT assets, service portals, service levels, tables and checklists, dashboards, customer email, reply
   templates, progress roll-ups, issue templates, configuration management, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, spreadsheets on pages, page statuses, dropdown menus, forms, API descriptions, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
@@ -80,7 +80,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 348 tools for 55 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 352 tools for 56 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, Easy Dropdown Menu option sets, ConfiForms forms and Open API Documentation descriptions when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -112,7 +112,7 @@ it, and every write or delete is marked as one.
 | **Customer email** | Email This Issue | Read the emails sent from and received on an issue, to see whether a customer was emailed and what they replied, and the templates and sender addresses that apply to the issue |
 | **Configuration management** | Configuration Manager for Jira | See which configuration snapshots exist, read the audit log of what was deployed, when and by whom, and what a deployment changed or warned about |
 | **Issue sync** | Exalate, Backbone Work Sync, Elements Copy & Sync | Check whether an issue is synced with another tracker or Jira and where its twin is, find out why a change didn't arrive from the sync errors and queue, and see each connection's or synchronization's health, settings and configuration conflicts; for administrators, read which copy operations, synchronisations and field mappings copy issues to other projects, Jira instances or Confluence pages |
-| **Estimation** | Planning Poker | Find how an issue was estimated, with every player's vote and the estimate the team accepted, and see which issues a game still has to estimate and who has voted in the current round |
+| **Estimation** | Planning Poker, Agile Poker for Jira | Find how an issue was estimated, with every player's vote and the estimate the team accepted, and see which issues a game still has to estimate and who has voted in the current round; read a board's estimation sessions, their participants and reference issues, and each round's votes once it has ended |
 | **Retrospectives** | Easy Agile TeamRhythm | Read a board's retrospectives with their cards, votes, comments and mood, follow up on the action items they raised, and see how its story map is set up |
 | **Recurring issues** | The Scheduler | See which issues a project creates on a schedule and with what fields, when each will next be created, and which runs created what or failed and why |
 | **Calendars** | Calendar for Jira, Event Calendar for Jira | List the calendars shared with you and read what one shows between two days: issues by their dates, the team's own events with who takes part, events from subscribed calendars, sprints and versions; find where an issue is on the calendars; and read who is out of office and what's planned on team and personal calendars of events |
@@ -191,6 +191,7 @@ Every app's version and status:
 | ESU - Progress Bars, Budget & Hierarchy Sum-Up, sums rolled up an issue hierarchy | Jira | 4 | Beta, read-only |
 | Agile User Story Map, Portfolio Roadmaps & Persona for Jira, story map goals, personas, milestones and notes | Jira | 8 | Beta, read-only |
 | easeRequirements - Requirements Management for Jira, requirements trees, child requirements and baselines | Jira | 5 | Beta, read-only |
+| Agile Poker for Jira, estimation sessions, rounds and votes | Jira | 5 and 6 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 | Comala Document Management, page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | ScriptRunner for Confluence, scripting and automation | Confluence | 10 | Beta, read-only |
@@ -463,7 +464,7 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 
 ## Status and roadmap
 
-This is **0.50**: files you attach with your OK, workflow administration, and tools for 55 apps in the Jira server,
+This is **0.50**: files you attach with your OK, workflow administration, and tools for 56 apps in the Jira server,
 plus draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for Confluence, Open API Documentation for Confluence and Easy Dropdown Menu in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
 running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:

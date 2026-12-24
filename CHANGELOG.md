@@ -339,6 +339,14 @@ in the administrator session you approve, as for workflows. The rules of an acti
   pages with Confluence's own search, and give people as display names. Built from version 8.1.1. See
   [Supported apps](docs/supported-apps.md#easy-dropdown-menu).
 
+* **jira:** Agile Poker for Jira, estimation sessions, read-only for now, in the `agilepoker_sessions` toolset that the
+  tool search offers when the app is installed: `agilepoker_listSessions` lists a board's interactive, scoped and
+  asynchronous sessions, `agilepoker_getSession` reads one with its participants by display name and its reference
+  issues, `agilepoker_getRounds` its rounds with how many voted on each issue and, once a round has ended, every vote
+  and comment, and `agilepoker_getBoardSettings` a board's deck and the fields estimates go to. The tools read only the
+  sessions the app shows you, on boards Jira shows you, and name an issue only when Jira's search finds it for you.
+  Built from versions 6.1.2 and 5.7.2. See [Supported apps](docs/supported-apps.md#agile-poker-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

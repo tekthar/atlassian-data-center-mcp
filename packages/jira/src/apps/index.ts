@@ -62,6 +62,9 @@ import { registerStoryMapReadTools } from './storymap/read-tools.js';
 import { EASE_REQUIREMENTS_CATALOG } from './easerequirements/catalog.js';
 import { probeEaseRequirements } from './easerequirements/client.js';
 import { registerEaseRequirementsReadTools } from './easerequirements/read-tools.js';
+import { AGILE_POKER_CATALOG } from './agilepoker/catalog.js';
+import { probeAgilePoker } from './agilepoker/client.js';
+import { registerAgilePokerReadTools } from './agilepoker/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -726,6 +729,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/com.easesolutions.jira.plugins.requirements/1.0/version, the app's version; changes nothing.
     probe: probeEaseRequirements,
     register: registerEaseRequirementsReadTools,
+  },
+  {
+    id: 'agilepoker',
+    name: 'Agile Poker for Jira',
+    catalog: AGILE_POKER_CATALOG,
+    pluginKeys: ['com.spartez.jira.plugins.jiraplanningpoker'],
+    // GET /rest/pokerng/1.0/global-settings, how the app's pages connect for live updates; changes nothing.
+    probe: probeAgilePoker,
+    register: registerAgilePokerReadTools,
   },
 ];
 
