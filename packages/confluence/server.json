@@ -48,7 +48,7 @@
           "name": "CONFLUENCE_API_TOKEN"
         },
         {
-          "description": "Which Confluence apps to offer tools for. Unset or \"auto\" checks whether draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for Confluence and Open API Documentation for Confluence are installed; a list such as \"drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms,openapidocs\" offers those; \"off\" offers none.",
+          "description": "Which Confluence apps to offer tools for. Unset or \"auto\" checks whether draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for Confluence, Open API Documentation for Confluence and Easy Dropdown Menu are installed; a list such as \"drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms,openapidocs,easydropdown\" offers those; \"off\" offers none.",
           "isRequired": false,
           "format": "string",
           "isSecret": false,

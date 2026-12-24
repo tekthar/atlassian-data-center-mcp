@@ -330,6 +330,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   or Swagger one, a macro that shows a URL, and a page that changed since the version you give. Built from version
   5.4.4. See [Supported apps](docs/supported-apps.md#open-api-documentation-for-confluence).
 
+* **confluence:** Easy Dropdown Menu, dropdown and status menus on pages, read-only for now, in the
+  `easydropdown_menus` toolset that the tool search offers when the app is installed: `easydropdown_findPages` finds
+  pages by the option chosen in a dropdown or status menu on them, `easydropdown_listSets` lists the option sets kept
+  for everyone and for a space, `easydropdown_getSet` reads a set's options, and `easydropdown_getSetHistory` who
+  added, renamed, recoloured, deleted or restored its options, and when. The app answers for any space; the tools ask
+  Confluence first whether you may see the space, read a set's history only once the app lists the set there, find
+  pages with Confluence's own search, and give people as display names. Built from version 8.1.1. See
+  [Supported apps](docs/supported-apps.md#easy-dropdown-menu).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
