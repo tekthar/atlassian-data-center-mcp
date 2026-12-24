@@ -63,6 +63,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [ESU - Progress Bars, Budget & Hierarchy Sum-Up](#esu---progress-bars-budget--hierarchy-sum-up), sums rolled up an issue hierarchy | Jira | 4 | Beta, read-only |
 | [Agile User Story Map, Portfolio Roadmaps & Persona for Jira](#agile-user-story-map-portfolio-roadmaps--persona-for-jira), story map goals, personas, milestones and notes | Jira | 8 | Beta, read-only |
 | [easeRequirements - Requirements Management for Jira](#easerequirements---requirements-management-for-jira), requirements trees, child requirements and baselines | Jira | 5 | Beta, read-only |
+| [Agile Poker for Jira](#agile-poker-for-jira), estimation sessions, rounds and votes | Jira | 5 and 6 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4575,6 +4576,105 @@ an issue's revisions, comparing baselines, finding folders by path, folder attac
 traceability views, quality checks and reviews, and every write: creating, moving and deleting folders, filing issues
 and child requirements, and taking and deleting baselines.
 
+## Agile Poker for Jira
+
+Agile Poker for Jira - Planning & Estimation, by Appfire (formerly Spartez), Marketplace key
+`com.spartez.jira.plugins.jiraplanningpoker`. Teams estimate a Jira Software board's issues in sessions: interactive
+sessions, where the team votes on one issue at a time, scoped sessions, on a set of issues chosen up front, and
+asynchronous sessions, where each person votes in their own time. Each session runs in rounds, and the app keeps the
+sessions, their participants and scrum masters, every vote with its comment, the three reference issues a session
+compares against, and each board's deck and settings in its own tables. Its relative and bucket sizing run in the
+browser and save estimates straight to the issues, so they keep nothing of their own. Added on 2026-12-24; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **6.1.2-jira-11** for Data Center (Marketplace build 106010220), released 2026-12-16, for Jira 11.0.0 to 11.3.15, and checked against **5.7.2-jira-10** (build 105070220), for Jira 10.0.0 to 10.7.4 |
+| API used | The REST API the app's own pages call at `/rest/pokerng/1.0`, which Appfire doesn't publish, and Jira's own board, issue, search and user APIs |
+| Tools | 4, all read-only, in the toolset `agilepoker_sessions` |
+| Detection | `GET /rest/pokerng/1.0/global-settings` at startup, which says how the app's pages connect for live updates, reads no session and changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead (`agilepoker` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as one jar. Its `atlassian-plugin.xml` declares one REST module at
+`/rest/pokerng` over `com.spartez.pokerng.rest`, with no resource filter; its servlet filters cover the board
+visibility routes, the live update channel, a Tomcat check and the app's static files. `javap` on the 22 resources and
+the services behind them gave the routes, what each checks and the shape of the answers. Versions 6.1.2 and 5.7.2 have
+the same routes, and the same checks on sessions and votes; 6 is built for Jira 11 and 5 for Jira 10. Each route takes
+the signed-in Jira user, so a personal access token works. Only the GET routes below are called. The others create,
+change, close, reopen and delete sessions, vote, start timers, save capacities, reference issues and board settings,
+and change which boards the app is on for. Two GETs can write, and the tools never call them:
+`GET /pokerState/session/{id}`, the live state of an interactive or scoped session, adds a round when there is none
+and records that the caller can't see the issue being estimated when they can't, and
+`GET /session/async/{id}/rounds/latest` adds a round when there is none.
+
+| Tool | Request |
+|---|---|
+| `agilepoker_listSessions` | `GET /rest/agile/1.0/board/{id}` first, then `GET /session/board/{board id}`, then `GET /rest/api/2/user?key=…` for each scrum master |
+| `agilepoker_getSession` | `GET /session/id/{id}`, then `GET /rest/agile/1.0/board/{board id}` for its board, then `GET /triangulation/referenceIssues/{id}`, `POST /rest/api/2/search` with `key in (…)` for the reference issues, and `GET /rest/api/2/user?key=…` for each person |
+| `agilepoker_getRounds` | The same first two, `GET /rest/api/2/issue/{key}` for an issue named, then `GET /session/scoped/{id}/rounds`, which answers the rounds of a session of any kind, then `POST /rest/api/2/search` with `id in (…)` and `GET /rest/api/2/user?key=…` for each person who voted in a round that has ended |
+| `agilepoker_getBoardSettings` | `GET /rest/agile/1.0/board/{id}` first, then `GET /board/{id}/settings` |
+
+The answers:
+- A **session** gives its id, board, name, mode, state, the scrum masters and participants, each with user key,
+  username, avatar URL, display name and whether they are online or only watch, the field its estimates go to, how it
+  suggests a result, whether custom values and the average are allowed, and its timers. Its mode is `PUBLIC` or
+  `PRIVATE` for an interactive session, `SCOPED_PUBLIC` or `SCOPED_PRIVATE` for a scoped one, and `ASYNCHRONOUS`. The
+  tools keep the id, name, board, the kind and whether it is public or private, its state, the scrum masters and
+  participants by the display name Jira gives the caller, with those who only watch marked, the estimation field, the
+  result suggestion and the two voting options.
+- A session's **reference issues** come as three slots of issue keys; the tools keep each key Jira's search finds, with
+  its summary and slot.
+- A **round** gives its id, when it started and ended, the issues whose estimate was saved, and for each issue in it
+  the votes by user key: whether the person voted, whether they could see the issue, their vote and their comment. The
+  tools keep the times, and for each issue Jira's search finds, its key and summary, whether its estimate was saved,
+  how many voted and how many couldn't see it, and, once the round has ended, each vote and comment with the voter's
+  display name.
+- A board's **settings** give its deck of cards, each with a value and a name, its sizing technique, whether estimates
+  show by themselves once the last online participant has voted, and the ids of the fields estimates are saved to; the
+  tools keep them all.
+
+Left out: user keys, usernames, avatars and who is online, people Jira doesn't show the caller, whom
+`participantsNotShown` counts, a session's timers, the live state of an interactive or scoped session, and its capacity
+figures.
+
+The tools ask Jira Software whether the caller may see a board before asking the app about its sessions or settings;
+Jira Software answers 404 for a board whose filter isn't shared with them, and the tools then ask the app nothing. The
+app's list keeps the public sessions and the private and asynchronous ones the caller runs or takes part in; a session
+by id answers 403 for the others, even to a Jira administrator, and the rounds route makes the same check. The tools
+rely on that check for private sessions, and open a session only once Jira Software shows the caller its board too,
+answering a session the app refuses and one on a hidden board in the same words. A session's issues can come from
+several projects, and issue security can hide one, so an issue of a round and a reference issue are named only when
+Jira's own search finds them for the caller; the others are counted as `issuesHidden` and `referenceIssuesHidden`, and
+an issue to filter by is read through Jira's issue API first. The app gives a vote's value to everyone once the round
+has ended, and before then only to the session's scrum masters and to the person who cast it. The tools give votes and
+comments only once the round has ended, and before then only how many have voted, even to a scrum master. Board and
+session ids are numbers, and issue keys are checked against a strict pattern before any request; reference issue keys
+the app gives are checked the same way before they go into JQL.
+
+**How they were checked.** Unit tests cover:
+- the probe, and a 404 for a missing app;
+- a board's sessions with their kind, state and scrum masters by display name, a session the app gives for another
+  board dropped, filtered by state a page at a time, and no user key, username, avatar or presence given;
+- nothing asked of the app about a board Jira doesn't show the caller, for the list and the settings;
+- a session with its participants by display name, one Jira doesn't show counted, the reference issues Jira's search
+  finds, one it doesn't counted, and a reference key that isn't one kept out of the JQL;
+- a session the app refuses with a 403 or a 404, and one on a board Jira doesn't show, refused in the same words before
+  its reference issues or rounds are read;
+- a round that has ended with each vote and comment by display name, an open round with only the count, even when the
+  app gives the caller the votes as a scrum master, and an issue Jira's search doesn't find counted;
+- the rounds of one issue only, an issue Jira doesn't show refused before the rounds are read, and the most recent
+  rounds with the older ones counted;
+- the reads that write never called;
+- a board's deck and settings;
+- an issue key, session id or board id that isn't one refused before any request.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the live state of an interactive or scoped session, which only a GET that can write gives, the
+capacity calculator, which boards the app is on for, an issue's estimation history across sessions, which the app
+shows only in an issue panel, and every write: creating, closing, reopening and deleting sessions, voting, saving
+estimates, and changing reference issues and board settings.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -6335,6 +6435,22 @@ Apps are added in this order, each step in its own release-ready change.
        options, and its history with people by display name
      - [ ] Read: the pages that use a set, once each can be checked with Confluence
      - [ ] Write: choose options on a page, and change sets (opt-in)
+   - **Agile Poker for Jira - Planning & Estimation** (`com.spartez.jira.plugins.jiraplanningpoker`), by Appfire
+     (formerly Spartez), chosen on 2026-12-24. After Easy Dropdown Menu, it was the most installed Data Center app not
+     yet supported or passed over (1,712 installs). It keeps its own data: estimation sessions on a board's issues,
+     interactive, scoped and asynchronous, with their participants and scrum masters, every vote and comment in each
+     round, the reference issues a session compares against, and each board's deck, which agents are asked to sum up
+     after a refinement and to explain an estimate by. It isn't Planning Poker, the other Appfire estimation app
+     supported above. Versions 6, for Jira 11, and 5, for Jira 10, have the same routes, and each takes the signed-in
+     Jira user, so a personal access token works. The tools ask Jira Software whether the caller may see a session's
+     board first, rely on the app's own check for private sessions, name an issue only when Jira's search finds it, and
+     give votes and comments only once a round has ended. The next are Power Scripts - Jira Workflow Automation
+     (1,709), whose listeners and scheduled jobs the SIL Engine entry above leaves open, Tricentis qTest Integration for
+     Jira (1,672) and Slack for Jira Data Center (1,657), not yet checked.
+     - [x] Read: a board's sessions and settings, a session's participants and reference issues, and its rounds with
+       how many voted and, once each has ended, every vote and comment by display name
+     - [ ] Read: the live state of an interactive or scoped session, once it can be read without a GET that writes
+     - [ ] Write: create, close and reopen sessions, and vote (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

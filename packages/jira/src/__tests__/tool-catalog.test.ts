@@ -45,6 +45,7 @@ import { CANNED_RESPONSES_CATALOG } from '../apps/cannedresponses/catalog.js';
 import { ESU_CATALOG } from '../apps/esu/catalog.js';
 import { STORY_MAP_CATALOG } from '../apps/storymap/catalog.js';
 import { EASE_REQUIREMENTS_CATALOG } from '../apps/easerequirements/catalog.js';
+import { AGILE_POKER_CATALOG } from '../apps/agilepoker/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -316,6 +317,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['ESU', ESU_CATALOG, 'esu_sumups', 'esu_getSumUp'],
     ['Agile User Story Map', STORY_MAP_CATALOG, 'storymap_maps', 'storymap_listGoals'],
     ['easeRequirements', EASE_REQUIREMENTS_CATALOG, 'easereq_requirements', 'easereq_getTree'],
+    ['Agile Poker', AGILE_POKER_CATALOG, 'agilepoker_sessions', 'agilepoker_getRounds'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 
