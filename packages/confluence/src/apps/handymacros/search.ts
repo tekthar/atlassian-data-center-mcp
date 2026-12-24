@@ -1,9 +1,9 @@
 import { SearchService } from '../../confluence-client/services/SearchService.js';
-import { SpaceService } from '../../confluence-client/services/SpaceService.js';
 import { UserService } from '../../confluence-client/services/UserService.js';
 import { escapeSearchTextForCql } from '../../confluence-service.js';
 import { asArray, asRecord } from '../../tools/context.js';
 import { defined, scalar } from '../shape.js';
+import { requireSpace } from '../space-access.js';
 import { callHandy } from './client.js';
 import { statusSetOf } from './shape.js';
 
@@ -48,16 +48,6 @@ export async function findPages(search: PageSearch, pageSize: number) {
     });
   });
   return defined({ cql, start, total: scalar(found.totalSize), pages });
-}
-
-/** Refuses a space Confluence doesn't show the caller, as for one that isn't there. */
-async function requireSpace(spaceKey: string): Promise<void> {
-  try {
-    await SpaceService.space(spaceKey);
-  } catch (error) {
-    if (asRecord(error).status !== 404) throw error;
-    throw new Error(`Space ${spaceKey} was not found (404), or you may not see it.`);
-  }
 }
 
 /** The caller's Confluence user key, asked for only when a set is kept for one person. */

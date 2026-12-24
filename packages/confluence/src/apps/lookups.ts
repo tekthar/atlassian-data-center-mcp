@@ -1,12 +1,12 @@
-import { ContentResourceService } from '../../confluence-client/services/ContentResourceService.js';
-import { UserService } from '../../confluence-client/services/UserService.js';
-import { asRecord } from '../../tools/context.js';
-import { scalar } from '../shape.js';
+import { ContentResourceService } from '../confluence-client/services/ContentResourceService.js';
+import { UserService } from '../confluence-client/services/UserService.js';
+import { asRecord } from '../tools/context.js';
+import { scalar } from './shape.js';
 
 /*
- * An entry names people by username and other pages by id. Each is looked up once per call through Confluence's own
- * APIs as the caller, at most 50 of each: a person is named by display name only, and a page by the title Confluence
- * gives, only when the caller may see it. Anything not found, not shown or past the limit stays unnamed.
+ * Apps name people by username and pages by id. Each is looked up once per call through Confluence's own APIs as the
+ * caller, at most 50 of each: a person is named by display name only, and a page by the title Confluence gives, only
+ * when the caller may see it. Anything not found, not shown or past the limit stays unnamed.
  */
 const MAX_LOOKUPS = 50;
 const USER_KEY = /^[0-9a-f]{32}$/i;

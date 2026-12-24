@@ -72,6 +72,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Handy Macros for Confluence](#handy-macros-for-confluence), page statuses and Handy Status values | Confluence | 6 | Beta, read-only |
 | [ConfiForms for Confluence](#confiforms-for-confluence), forms on pages and their entries | Confluence | 3 | Beta, read-only |
 | [Open API Documentation for Confluence](#open-api-documentation-for-confluence), OpenAPI descriptions on pages | Confluence | 5 | Beta |
+| [Easy Dropdown Menu](#easy-dropdown-menu), dropdown and status menus on pages and their option sets | Confluence | 8 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -5404,6 +5405,78 @@ Elements Spreadsheet, Handy Macros, ConfiForms and Open API Documentation instal
 **Not covered yet:** descriptions attached to a page that a macro names by URL; webhooks, callbacks and links; and
 examples, which the tools leave out.
 
+## Easy Dropdown Menu
+
+Easy Dropdown Menu (Drop down selection), by EPS Software Engineering, Marketplace key `eps.focuspro.EasyDropdownMenu`.
+It adds dropdown and status menus to pages: a reader picks one or more options in a dropdown, or one status, and the
+choice is saved in the page. Each menu chooses from an option set the app keeps in its own tables, for everyone or for
+one space, with a history of the changes made to the set's options. The app adds CQL fields that find pages by the
+options chosen on them. Added on 2026-12-24; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Easy Dropdown Menu **8.1.1** for Data Center (Marketplace build 1001942, released 2026-11-06) |
+| Confluence | 11.0.0 to 11.0.1, as this build's Marketplace listing gives |
+| REST API used | `/rest/edm/1.0`, the API the app's own macros and pages call, which EPS doesn't document, and Confluence's own search, space and user APIs to find pages, check that the reader may see a space and name people |
+| Tools | 4, all read-only, in the toolset `easydropdown_menus` |
+| Detection | `GET /download/resources/eps.focuspro.EasyDropdownMenu/images/pluginIcon.png` at startup, the app's icon, which Confluence serves to anyone, which is 404 when the app isn't installed, and which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`easydropdown` for this one). The app's licence check answers 403 once its licence lapses, while its option sets are still read |
+| Status | Beta, read-only: not yet run against a live Easy Dropdown Menu instance |
+
+**How the tools were built.** `javap` on the Jakarta REST resources in the plugin gave the routes, their parameters and
+the beans they answer, and the plugin's descriptor gave the REST module, the macros and the CQL fields. The routes act
+as the signed-in Confluence user, so a personal access token works. They check only that the caller is signed in, or
+that the app's settings allow anonymous readers; none checks that the caller may see the space a set is kept for. So
+that the tools never show more than Confluence shows the reader:
+- a space's sets are listed, and a set kept for a space is read, only once Confluence's space API shows the reader the
+  space;
+- a set's options are read with the space it is kept for, which the app checks, so a set kept for another space is
+  answered as empty;
+- a set's history, which the app gives for any set id, is read only after the app lists the set for the space named
+  or for everyone, so an id the caller names that isn't listed there is refused;
+- pages are found by Confluence's own search, as the reader, through the CQL fields the app adds.
+
+Every call reads; the `POST` routes the tools call take their arguments in the body and change nothing. The tools use:
+
+| Tool | Request |
+|---|---|
+| `easydropdown_findPages` | `GET /rest/api/search` with `cql=type = page`, `EdmDropdown =` the dropdown option and `EdmStatus =` the status option when given, and the space, newest change first |
+| `easydropdown_listSets` | `GET /rest/api/space/{spaceKey}` when a space is named, then `POST /rest/edm/1.0/edm/text/get-set-names` and `POST /rest/edm/1.0/edm/status/get-set-names`, each with an empty `spaceKey` for the sets kept for everyone and, when a space is named, with its key |
+| `easydropdown_getSet` | `GET /rest/api/space/{spaceKey}` when a space is named, `POST /rest/edm/1.0/edm/{text or status}/get-set-names` to find the set, then `POST /rest/edm/1.0/edm/{text or status}/get-options-from-set` with `setId` and `spaceKey` |
+| `easydropdown_getSetHistory` | the same check and `get-set-names`, then `GET /rest/edm/1.0/history/{text or status}` with `setId`, and `GET /rest/api/user` with `username` for each person who changed it, at most 50 |
+
+Dropdown sets are the app's text sets and status sets its lozenge sets. The answers:
+- **Set names** are an id, a UUID for sets made since version 8, and a name. Given a space key, the app lists the sets
+  kept for that space and for everyone; given none, only those kept for everyone, which tells the two apart.
+- **Options** (`TextOption`, `LozengeOption`) have an id and a name, and a status option a colour and whether it is
+  drawn subtle or with coloured text; the tools give the id, name and colour.
+- **History** (`SetHistory`) lists each change (`OptionHistoryChange`): the option before and after, the event (`NEW`,
+  `CHANGED`, `DELETED` or `RESTORED`), the username of whoever made it, and the time as `MM/dd/yyyy HH:mm:ss` in the
+  server's time zone. The tools give the event, the names and any change of colour, the person by display name only,
+  and the time year first.
+- **The CQL fields** `EdmDropdown` and `EdmStatus` match a page whose menus have that option chosen, by its exact name.
+  The app indexes the menus of pages only, not blog posts, and reads " and " or "&&" in a name as joining names that
+  must all be chosen.
+
+**How they were checked.** Unit tests cover:
+- the search's CQL, with options that need escaping, and the refusal to search by neither;
+- sets listed for everyone and for a space, said to be kept for which, and of one kind when asked;
+- a space the reader may not see, refused by each tool before the app is asked;
+- a set's options read with the space it is kept for, and a set kept for everyone read without one, with status
+  colours but not how they are drawn;
+- options and history refused for a set the app doesn't list for the space named or for everyone, and a set id that
+  isn't one refused before any request;
+- history with events, colour changes, people named by display name only and none for a username Confluence doesn't
+  know, times given year first, and an empty history;
+- the message for a refusal from the app.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager, Viewtracker,
+Elements Spreadsheet, Handy Macros, ConfiForms, Open API Documentation and Easy Dropdown Menu installed, with only some
+of them, and with `CONFLUENCE_APPS`.
+
+**Not covered yet:** the pages that use a set, which the app lists by title without checking the reader may see them;
+the app's settings, permitted groups and CSS classes, for administrators; the long-running migration and reindex tasks;
+and the app's writes: choosing options on a page, and creating, changing, copying, restoring and deleting sets.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -6246,6 +6319,22 @@ Apps are added in this order, each step in its own release-ready change.
        step with its API from a scheduled job; added the same day. The next are ikuTeam Files (1,738), then Easy
        Dropdown Menu (1,727) and Agile Poker for Jira (1,723), not yet checked
      - [ ] Read: descriptions attached to a page that a macro names by URL
+   - **Easy Dropdown Menu** (`eps.focuspro.EasyDropdownMenu`), by EPS Software Engineering, chosen on 2026-12-24.
+     After Open API Documentation, the most installed Data Center apps not yet supported or passed over were ikuTeam
+     Files (1,738) and Easy Dropdown Menu (1,727). ikuTeam Files 5.0.5 for Confluence and 3.0.2 for Jira, by ikuTeam,
+     were checked: the files live in Dropbox, Box, SharePoint, OneDrive, Google Drive or Egnyte, and the app's own
+     routes refuse any call without a token its pages issue to the browser, so a personal access token can't use them.
+     Easy Dropdown Menu keeps its own data: the option sets its menus choose from, kept for everyone or for a space,
+     and the history of their changes, which agents are asked to list and explain, and the options chosen on pages,
+     which agents are asked to find pages by and which the app indexes for CQL. Its REST routes take the signed-in
+     Confluence user, so a personal access token works, but check only that the caller is signed in. The tools ask
+     Confluence whether the reader may see a space before asking the app about it, read a set's history only once the
+     app lists the set there, and find pages with Confluence's own search. The next are Agile Poker for Jira (1,723)
+     and the apps after it, not yet checked.
+     - [x] Read: pages by the options chosen in their menus, the option sets kept for everyone or for a space, a set's
+       options, and its history with people by display name
+     - [ ] Read: the pages that use a set, once each can be checked with Confluence
+     - [ ] Write: choose options on a page, and change sets (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

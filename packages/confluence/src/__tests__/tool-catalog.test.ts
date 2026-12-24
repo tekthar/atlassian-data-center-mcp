@@ -4,6 +4,7 @@ import { isGatewayTool, isToolAllowed, resolveToolPolicy } from '@mcp-dc/common'
 import { COMALA_CATALOG } from '../apps/comala/catalog.js';
 import { CONFIFORMS_CATALOG } from '../apps/confiforms/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
+import { EASY_DROPDOWN_CATALOG } from '../apps/easydropdown/catalog.js';
 import { ELEMENTS_SPREADSHEET_CATALOG } from '../apps/elementsspreadsheet/catalog.js';
 import { GLIFFY_CATALOG } from '../apps/gliffy/catalog.js';
 import { HANDY_MACROS_CATALOG } from '../apps/handymacros/catalog.js';
@@ -56,6 +57,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     ['Handy Macros for Confluence', HANDY_MACROS_CATALOG, 'handymacros_statuses'],
     ['ConfiForms for Confluence', CONFIFORMS_CATALOG, 'confiforms_forms'],
     ['Open API Documentation for Confluence', OPEN_API_DOCS_CATALOG, 'openapidocs_specs,openapidocs_edit'],
+    ['Easy Dropdown Menu', EASY_DROPDOWN_CATALOG, 'easydropdown_menus'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 

@@ -16,6 +16,9 @@ import { registerConfiFormsReadTools } from './confiforms/read-tools.js';
 import { probeComala } from './comala/client.js';
 import { registerComalaReadTools } from './comala/read-tools.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
+import { EASY_DROPDOWN_CATALOG } from './easydropdown/catalog.js';
+import { probeEasyDropdown } from './easydropdown/client.js';
+import { registerEasyDropdownReadTools } from './easydropdown/read-tools.js';
 import { startDrawioRequest } from './drawio/client.js';
 import { registerDrawioReadTools } from './drawio/read-tools.js';
 import { ELEMENTS_SPREADSHEET_CATALOG } from './elementsspreadsheet/catalog.js';
@@ -151,6 +154,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
       registerOpenApiDocsReadTools(tools, context);
       registerOpenApiDocsWriteTools(tools, context);
     },
+  },
+  {
+    id: 'easydropdown',
+    name: 'Easy Dropdown Menu',
+    pluginKeys: ['eps.focuspro.EasyDropdownMenu'],
+    catalog: EASY_DROPDOWN_CATALOG,
+    // GET /download/resources/<plugin key>/images/pluginIcon.png, the app's icon, which Confluence serves anyone.
+    probe: probeEasyDropdown,
+    register: registerEasyDropdownReadTools,
   },
 ];
 

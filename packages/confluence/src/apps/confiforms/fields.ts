@@ -1,7 +1,7 @@
 import { asArray, asRecord } from '../../tools/context.js';
 import { defined, scalar, text } from '../shape.js';
 import { callConfiForms } from './client.js';
-import { pageTitles } from './lookups.js';
+import { pageTitles } from '../lookups.js';
 import type { Page } from './page.js';
 
 /*

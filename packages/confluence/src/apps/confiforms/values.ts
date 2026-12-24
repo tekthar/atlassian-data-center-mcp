@@ -1,7 +1,7 @@
 import { asArray, asRecord } from '../../tools/context.js';
 import { defined, isoTime, scalar, text } from '../shape.js';
 import type { Field } from './fields.js';
-import { pageTitles, peopleNames, type Names } from './lookups.js';
+import { pageTitles, peopleNames, type Names } from '../lookups.js';
 
 /*
  * The app answers each entry with its id, record number, owners and creator by username, when it was created in epoch
