@@ -36,9 +36,9 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  417 of them for 68 apps: test management, requirements, automation, time tracking, planning, story maps, code,
-  notifications, IT assets, service portals, service levels, tables and checklists, dashboards, customer email, reply
-  templates, progress roll-ups, issue templates, configuration management, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, spreadsheets on pages, page statuses, dropdown menus, forms, API descriptions, questions and answers, and diagrams. See
+  420 of them for 69 apps: test management, requirements, automation, time tracking, planning, story maps, code,
+  notifications, Slack conversations, IT assets, service portals, service levels, tables and checklists, dashboards,
+  customer email, reply templates, progress roll-ups, issue templates, configuration management, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, spreadsheets on pages, page statuses, dropdown menus, forms, API descriptions, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's hosted MCP server doesn't cover.
@@ -80,7 +80,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 358 tools for 57 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 361 tools for 58 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, Easy Dropdown Menu option sets, ConfiForms forms and Open API Documentation descriptions when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -101,6 +101,7 @@ it, and every write or delete is marked as one.
 | **Planning** | Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts for Structure, WBS Gantt-Chart for Jira, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals; read teams and their members' hours, people's absences, and what is in a plan; read a Gantt chart's schedule, critical path, slack and scheduling errors, and how it moved against a baseline; read a WBS Gantt-Chart's work breakdown with dates, baselines, progress, alerts and dependencies, and its working calendar; list the Word, Excel and MS Project templates BigPicture exports with; read BigGantt's boxes and the start and end dates of the issues they plan or that fall in a date range; read DevSamurai's teams, who is planned on which issue and for how many hours, an issue's planning history, time off, holiday calendars and capacity profiles; read a project's story map: its goals and the issues on each, its personas, milestones and notes |
 | **Code** | Git Integration for Jira | Read the commits, branches, pull requests, tags, builds and deployments linked to an issue, a commit's changed files, and the connected repositories and their branches |
 | **Notifications** | Inbox for Jira | Count and read your in-app notifications, mark them read, and set reminders on issues |
+| **Chat** | Slack for Jira Data Center | Read the Slack messages that mention an issue, in the channels Slack shows you, the Slack channel dedicated to an issue, and the linked workspaces |
 | **IT assets** | Assets (Jira Service Management) | Search configuration items such as servers, laptops and services with AQL, read an object's attributes, what it references and what references it, its linked issues and history, and the schemas, types and attributes behind them |
 | **Service portals** | Refined for Jira Service Management, Extension for Jira Service Management | Read the portal's sites and categories, and find where customers raise a request type, a service desk or a project; see who sees each portal, request type and field, and what dynamic forms show |
 | **Service levels** | Time to SLA | Check whether an issue is about to breach its SLA, report breached and at-risk SLAs across a JQL search, explain an SLA's timeline, and read SLA goals and business calendars |
@@ -193,6 +194,7 @@ Every app's version and status:
 | easeRequirements - Requirements Management for Jira, requirements trees, child requirements and baselines | Jira | 5 | Beta, read-only |
 | Agile Poker for Jira, estimation sessions, rounds and votes | Jira | 5 and 6 | Beta, read-only |
 | Power Scripts for Jira, where SIL scripts run: listeners, jobs, panels, Live Fields and workflows | Jira | 8 | Beta, read-only |
+| Slack for Jira Data Center, Slack messages that mention issues and issues' own channels | Jira | 5 and 6 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 | Comala Document Management, page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | ScriptRunner for Confluence, scripting and automation | Confluence | 10 | Beta, read-only |
@@ -465,7 +467,7 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 
 ## Status and roadmap
 
-This is **0.50**: files you attach with your OK, workflow administration, and tools for 57 apps in the Jira server,
+This is **0.50**: files you attach with your OK, workflow administration, and tools for 58 apps in the Jira server,
 plus draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for Confluence, Open API Documentation for Confluence and Easy Dropdown Menu in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
 running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
