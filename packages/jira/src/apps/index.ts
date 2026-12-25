@@ -65,6 +65,9 @@ import { registerEaseRequirementsReadTools } from './easerequirements/read-tools
 import { AGILE_POKER_CATALOG } from './agilepoker/catalog.js';
 import { probeAgilePoker } from './agilepoker/client.js';
 import { registerAgilePokerReadTools } from './agilepoker/read-tools.js';
+import { POWER_SCRIPTS_CATALOG } from './powerscripts/catalog.js';
+import { probePowerScripts } from './powerscripts/client.js';
+import { registerPowerScriptsReadTools } from './powerscripts/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -738,6 +741,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/pokerng/1.0/global-settings, how the app's pages connect for live updates; changes nothing.
     probe: probeAgilePoker,
     register: registerAgilePokerReadTools,
+  },
+  {
+    id: 'powerscripts',
+    name: 'Power Scripts for Jira',
+    catalog: POWER_SCRIPTS_CATALOG,
+    pluginKeys: ['com.keplerrominfo.jira.plugins.jjupin'],
+    // GET on the app's one POST route, which Jira answers 405 without running it while the app is installed.
+    probe: probePowerScripts,
+    register: registerPowerScriptsReadTools,
   },
 ];
 

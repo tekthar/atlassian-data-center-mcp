@@ -64,6 +64,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Agile User Story Map, Portfolio Roadmaps & Persona for Jira](#agile-user-story-map-portfolio-roadmaps--persona-for-jira), story map goals, personas, milestones and notes | Jira | 8 | Beta, read-only |
 | [easeRequirements - Requirements Management for Jira](#easerequirements---requirements-management-for-jira), requirements trees, child requirements and baselines | Jira | 5 | Beta, read-only |
 | [Agile Poker for Jira](#agile-poker-for-jira), estimation sessions, rounds and votes | Jira | 5 and 6 | Beta, read-only |
+| [Power Scripts for Jira](#power-scripts-for-jira), where SIL scripts run: listeners, jobs, panels, Live Fields and workflows | Jira | 8 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4138,8 +4139,9 @@ property. The tools can't tell a link from a directory; when a file is read, the
 Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
 
 **Not covered yet:** the SIL Manager's search by file name, the script templates under `/rest/anova`, the SIL
-configuration and security settings, Power Scripts' listeners, scheduled jobs and other integration points, which
-Power Scripts keeps, and saving, moving or deleting files and running, checking or debugging scripts.
+configuration and security settings, and saving, moving or deleting files and running, checking or debugging scripts.
+Power Scripts' listeners, scheduled jobs, issue panels, Live Fields and workflow functions, which Power Scripts keeps,
+are read by its own tools: see [Power Scripts for Jira](#power-scripts-for-jira).
 
 ## Requirements & Test Management for Jira
 
@@ -4674,6 +4676,108 @@ Detection is tested with every Jira app installed, with only some of them, and w
 capacity calculator, which boards the app is on for, an issue's estimation history across sessions, which the app
 shows only in an issue panel, and every write: creating, closing, reopening and deleting sessions, voting, saving
 estimates, and changing reference issues and board settings.
+
+## Power Scripts for Jira
+
+Power Scripts - Jira Workflow Automation, by Appfire, formerly cPrime, Marketplace key
+`com.keplerrominfo.jira.plugins.jjupin`. It runs SIL scripts from Jira: listeners on Jira events, scheduled jobs,
+workflow conditions, validators and post functions, panels on the issue view, Live Fields that change fields on issue
+screens as people fill them in, and a script each when Jira starts and stops. It keeps where each script runs in its
+own tables and settings; the scripts themselves are files the SIL Manager keeps, which [SIL Engine](#sil-engine)'s
+tools read. Added on 2026-12-25; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **8.2.1** for Data Center (Marketplace build 3000761), released 2026-11-27, for Jira 11.0.0 to 11.3.15 |
+| API used | The REST API the app's administration pages call at `/rest/keplerrominfo/jjupin/latest`, which Appfire doesn't publish, and Jira's own project and issue type APIs |
+| Tools | 6, all read-only, in the toolset `powerscripts_config`, offered only to people `PERMISSION_FILTER` finds to be Jira administrators (`ADMINISTER` or `SYSTEM_ADMIN`), as the app answers no one else |
+| Detection | `GET /rest/keplerrominfo/jjupin/latest/wfoperations/movelast` at startup, on the app's one route that takes only POST: Jira answers 405 without running it while the app is installed, and 404 when it isn't. The GET routes of the administration pages answer administrators only and log a refusal for anyone else, and the issue panel and epic routes need an issue, so none is used. `JIRA_APPS` can name the apps to offer instead (`powerscripts` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as an OBR holding the Power Scripts jar and two libraries. Its
+`atlassian-plugin.xml` declares two REST modules: `/rest/keplerrominfo/jjupin`, over the packages of its administration
+pages, the issue panels and the workflow functions, and `/rest/keplerrominfo/jjupin-agile`, which reads an epic's
+details. `javap` on the resources, on `AdminBaseRestService` in the bundled `katl-commons` library, and on the beans
+gave the routes, the checks and the shape of the answers, and the administration pages' script confirmed the fields they
+read. Every resource the tools call extends `AdminBaseRestService`, whose `wrap` asks `CommonUserService.isUserAdmin`
+for the signed-in user before running the route: Jira's global Administer Jira or System administrator permission.
+Anyone else gets a 403 and no one signed in a 401, so a personal access token works. Only the GET routes below are
+called. The others create, change and delete listeners, jobs, panels, Live Fields and SIL JQL limits, and four GETs
+write: `GET /listener/listeners/{id}/up`, `down`, `top` and `bottom` reorder a listener, and the tools never call them.
+`GET /silpanel?issueKey=…` runs an issue panel's script for an issue, and isn't called either.
+
+| Tool | Request |
+|---|---|
+| `powerscripts_getOverview` | `GET /listener/listeners`, `GET /scheduler/jobs`, `GET /silpanel/config`, `GET /lfc/config`, `GET /startstop` and `GET /silpanel/config/anonymous` |
+| `powerscripts_listListeners` | `GET /listener/listeners` and `GET /rest/api/2/issuetype` |
+| `powerscripts_listScheduledJobs` | `GET /scheduler/jobs`; with a job id, `GET /scheduler/definition/{id}` too |
+| `powerscripts_listIssuePanels` | `GET /silpanel/config` and `GET /silpanel/config/anonymous` |
+| `powerscripts_listLiveFields` | `GET /lfc/config` |
+| `powerscripts_getWorkflowScripts` | `GET /rest/api/2/project/{key}`, then `GET /wfviewer/report?pkey=…&it=…&d=…&lc=false&cs=false` |
+
+The answers:
+- A **listener** gives its id, its script's path, the events it listens to by id and name, whether it is enabled and
+  whether it runs detached (asynchronously), the user it runs as with their username, display name and avatar, and
+  the project keys, issue type ids and event class it keeps to. The tools keep the id, script, event names, whether
+  it is enabled, how it runs, the user's display name, the project keys and the issue types by Jira's names, and the
+  event class, in the app's order.
+- A **scheduled job** gives its id, its script's path, its schedule as Jira's cron editor describes it, when it next
+  runs in server time, the user it runs as, and the arguments it passes the script. A job without a user runs with no
+  one signed in. The tools keep all but the arguments, which they count: they are free text and can hold passwords or
+  tokens. A job's **definition** gives whether its schedule is a cron expression or an interval, the expression or the
+  interval as written, whether it repeats, and the arguments again; the tools keep the first three.
+- An **issue panel** gives its id, name, project key, issue type ids and names, script and the side of the issue view
+  it shows on; the setting beside it says whether the panels show to people who aren't signed in. The tools keep them
+  all.
+- A **Live Field** gives its id, name, description, script, whether it applies everywhere, the project keys and
+  project categories it applies in, and where it runs: Jira Core, the Service Desk Customer Portal, or both. The tools
+  keep them all, with the categories by name.
+- The **startup and shutdown scripts** are two paths, either of which can be empty.
+- The **workflow report** gives the project's workflow for the issue type, its scheme, whether it is the draft and
+  whether there is one, and each transition with its id, name, from and to statuses, screen with its tabs and fields,
+  and its conditions, validators and post functions. Each function is described as Jira's workflow editor describes
+  it, in HTML, or, for Power Scripts' own, by the SIL script it runs; conditions come as a tree of AND and OR groups.
+  The report can also give each script's text and the errors from checking it, which the tools don't ask for. The
+  tools keep the names, statuses and screen names, turn each description into text, keep a script's path, keep an OR
+  group as a group of alternatives, and list every script the workflow runs. The create transition has no from status,
+  and a global one has `*Global*`.
+
+Left out: usernames, avatars and emails, a job's arguments, the screens' tabs and fields, the scripts' text, which
+`silengine_getScriptFile` reads, and the app's SIL JQL limits per group.
+
+The app answers every route the tools call only for Jira administrators and checks it itself, so the tools add no check
+of their own and the permission filter offers them to administrators only; anyone else gets the app's refusal, which
+the tools explain. None of the answers is kept by project in a way that needs more: an administrator sees every
+project's listeners, panels and workflows in Jira too. The filters by script, event, project and transition are only
+compared with what the app answers and are never sent to it. A project key is checked against a strict pattern, and an
+issue type is looked up among the project's own before the workflow report is asked for, so the report gets only ids
+Jira gave.
+
+**How they were checked.** Unit tests cover:
+- the probe answered 405, and a 404 and a 403 taken as failures;
+- the overview's counts and the startup script, with an empty shutdown script left out;
+- the listeners with their events, Jira's names for their issue types, an issue type Jira doesn't name kept by id, an
+  event without a name kept by id, and people by display name, with no username, email or avatar given;
+- the listeners filtered by event and script, a page at a time, with ids kept when Jira refuses the issue type names;
+- the scheduled jobs with the arguments counted and their values not given, one without a user marked, one job with
+  its cron expression, another with its interval and run once, and an id the app doesn't have;
+- the issue panels, by project, and the anonymous setting;
+- the Live Fields, by project, counting those that apply everywhere, and by script;
+- a workflow with its transitions, the create and a global one, a screen, HTML descriptions turned into text, SIL
+  functions with their scripts, a nested OR group kept as a group and a top one too, empty lists left out, and every
+  script listed once;
+- the issue type by name in any case or by id, the draft, and the transitions filtered by name;
+- a project without the issue type, answered with its issue types before the app is asked, a project Jira doesn't
+  show, and no workflow found;
+- the app's refusals for anyone but an administrator and for no one signed in, and a missing app;
+- GET requests only, and none of the routes that reorder listeners.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the SIL JQL limits, the experimental expression index, the mail handler and Jira Service
+Management automation rules that run SIL, which Jira keeps in its own settings, version 7 for Jira 10, not yet
+checked, and every write: creating, changing, reordering and deleting listeners, jobs, panels and Live Fields, and
+changing the startup and shutdown scripts. Running a script stays out, as for SIL Engine.
 
 ## Timesheet Tracking
 
@@ -6283,7 +6387,8 @@ Apps are added in this order, each step in its own release-ready change.
      Spreadsheet (1,960) on Jira, not yet checked.
      - [x] Read: the SIL Manager's script files, the documentation of each routine, custom field aliases, and where
        scripts use a field
-     - [ ] Read: Power Scripts' listeners, scheduled jobs and other integration points
+     - [x] Read: Power Scripts' listeners, scheduled jobs and other integration points, by Power Scripts' own tools,
+       added on 2026-12-25 (see its entry below)
      - [ ] Write: save, move and delete script files, and run scripts, off unless their own setting turns them on
        (opt-in)
    - **Elements Spreadsheet** (`com.valiantys.spreadsheets`), by Elements, chosen on 2026-12-19. After SIL Engine, it
@@ -6451,6 +6556,21 @@ Apps are added in this order, each step in its own release-ready change.
        how many voted and, once each has ended, every vote and comment by display name
      - [ ] Read: the live state of an interactive or scoped session, once it can be read without a GET that writes
      - [ ] Write: create, close and reopen sessions, and vote (opt-in)
+   - **Power Scripts - Jira Workflow Automation** (`com.keplerrominfo.jira.plugins.jjupin`), by Appfire, formerly
+     cPrime, chosen on 2026-12-25. After Agile Poker, it was the most installed Data Center app not yet supported or
+     passed over (1,709 installs). SIL Engine, supported above, is the language and the SIL Manager's files; Power
+     Scripts keeps its own data on top: where each script runs, in listeners on Jira events, scheduled jobs, issue
+     panels, Live Fields, the startup and shutdown scripts and workflow functions. Agents are asked what runs when an
+     issue is created or moved, which job touched an issue overnight, and which scripts a workflow runs before it is
+     changed, which neither Jira's own API nor SIL Engine's tools can say. Its REST routes take the signed-in Jira user,
+     so a personal access token works, and answer only Jira administrators, which the app checks itself, so the tools
+     are offered to administrators only. The tools never call the four GETs that reorder listeners, never ask the
+     workflow report to load or check a script, and count a job's arguments without giving them. The next are Tricentis
+     qTest Integration for Jira (1,672) and Slack for Jira Data Center (1,657), not yet checked.
+     - [x] Read: an overview, the listeners, the scheduled jobs with one job's cron expression or interval, the issue
+       panels, the Live Fields, and a project's workflow for an issue type with the SIL scripts its transitions run
+     - [ ] Read: the SIL JQL limits per group, and version 7 for Jira 10, once checked
+     - [ ] Write: create, change, reorder and delete listeners, jobs, panels and Live Fields (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
