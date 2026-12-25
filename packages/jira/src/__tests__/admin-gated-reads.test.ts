@@ -41,6 +41,10 @@ const ADMIN_GATED_READ_TOOLS = [
   // SIL Engine: every route the tools call checks Administer Jira or System administrator.
   'silengine_listScriptFiles', 'silengine_getScriptFile', 'silengine_searchHelp', 'silengine_getHelpArticle',
   'silengine_getFieldAliases', 'silengine_findFieldUsage',
+  // Power Scripts: every resource the tools call extends `AdminBaseRestService`, which checks Administer Jira or System
+  // administrator.
+  'powerscripts_getOverview', 'powerscripts_listListeners', 'powerscripts_listScheduledJobs',
+  'powerscripts_listIssuePanels', 'powerscripts_listLiveFields', 'powerscripts_getWorkflowScripts',
   // Default Values: the configuration export answers system administrators only.
   'defaultvalues_getSchemes', 'defaultvalues_getTemplates',
 ];

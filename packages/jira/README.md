@@ -4,11 +4,11 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map, easeRequirements, Agile Poker and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map, easeRequirements, Agile Poker, Power Scripts and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 352 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), requirements (easeRequirements), automation
-(ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map), code
+**Works with your Marketplace apps:** 358 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), requirements (easeRequirements), automation
+(ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine, Power Scripts), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map), code
 (Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), reply templates (Canned Responses), progress roll-ups (ESU), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker, Agile Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
@@ -471,6 +471,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Agile User Story Map, Portfolio Roadmaps & Persona for Jira, story map goals, personas, milestones and notes | 8 | Beta, read-only |
 | easeRequirements - Requirements Management for Jira, requirements trees, child requirements and baselines | 5 | Beta, read-only |
 | Agile Poker for Jira, estimation sessions, rounds and votes | 5 and 6 | Beta, read-only |
+| Power Scripts for Jira, where SIL scripts run: listeners, jobs, panels, Live Fields and workflows | 8 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -481,9 +482,9 @@ exact versions each app's tools were built from and how they were checked.
 Some apps answer their configuration to Jira administrators only, whatever their own settings say: ScriptRunner's
 script editor, built-in scripts and features, JMWE's workflow extensions and actions, Jira Workflow Toolbox,
 Configuration Manager, Exalate's connections, errors, queue and triggers, Dynamic Forms' rules, Elements Copy & Sync,
-Elements Connect's configuration, SIL Engine, and Default Values' schemes and templates, which answer system
-administrators only. Those read tools are offered only to the people the app answers, so nobody else is shown tools
-that would only be refused. An administrator needs no setting for them; `PERMISSION_FILTER=off` offers them to
+Elements Connect's configuration, SIL Engine, Power Scripts, and Default Values' schemes and templates, which answer
+system administrators only. Those read tools are offered only to the people the app answers, so nobody else is shown
+tools that would only be refused. An administrator needs no setting for them; `PERMISSION_FILTER=off` offers them to
 everyone.
 
 ### Checking which apps were found
@@ -1198,6 +1199,24 @@ public ones and the private and asynchronous ones you run or take part in, and o
 issue is named only when Jira's search finds it for you, and the others are counted. Relative and bucket sizing keep
 nothing of their own, as they save estimates straight to the issues.
 
+**Power Scripts for Jira** tools (Appfire), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `powerscripts_config`: Power Scripts for Jira: where SIL scripts run, in listeners, scheduled jobs, issue panels, Live Fields, startup and shutdown, and workflow conditions, validators and post functions | `powerscripts_getOverview`, `powerscripts_listListeners`, `powerscripts_listScheduledJobs`, `powerscripts_listIssuePanels`, `powerscripts_listLiveFields`, `powerscripts_getWorkflowScripts` |
+
+`powerscripts_getOverview` sums up how many listeners, scheduled jobs, issue panels and Live Fields Power Scripts has,
+and the scripts it runs when Jira starts and stops. `powerscripts_listListeners` lists the scripts it runs on Jira
+events, with the events, projects and issue types each keeps to; `powerscripts_listScheduledJobs` the scripts it runs
+on a schedule, with when each runs next, and one job's cron expression or interval; `powerscripts_listIssuePanels` the
+panels scripts fill in on the issue view; and `powerscripts_listLiveFields` the scripts that change fields on issue
+screens. `powerscripts_getWorkflowScripts` reads the workflow a project uses for an issue type, as Power Scripts'
+Workflow Viewer shows it: each transition's conditions, validators and post functions, with the script each SIL one
+runs. Scripts are named by their path on the Jira server, which `silengine_getScriptFile` reads. Power Scripts answers
+only Jira administrators and checks that itself, so only they are offered the tools. People are named by display name,
+and a job's arguments are counted but not shown, as they can hold passwords or tokens. Nothing is run, checked or
+changed.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -1227,7 +1246,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. On by default, it hides the tools you lack the permission for, including the [app tools an app keeps for Jira administrators](#jira-apps). |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements,agilepoker` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements,agilepoker,powerscripts` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

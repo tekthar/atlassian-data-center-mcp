@@ -1,6 +1,5 @@
-import { IssuetypeService } from '../../jira-client/services/IssuetypeService.js';
 import { ProjectService } from '../../jira-client/services/ProjectService.js';
-import { asArray, asRecord } from '../../tools/context.js';
+import { asRecord } from '../../tools/context.js';
 import { mayBrowse } from '../browse-access.js';
 
 /*
@@ -32,15 +31,4 @@ export async function browsableProjects(ids: Iterable<unknown>): Promise<Project
   const wanted = [...new Set([...ids].map(idOf).filter((id): id is string => id !== undefined))];
   const views = await Promise.all(wanted.map(viewOf));
   return new Map(views.filter((view): view is ProjectView => view !== undefined).map((view) => [view.id, view]));
-}
-
-/** Issue type names by id, when any are needed; none when Jira refuses. */
-export async function issueTypeNames(needed: boolean): Promise<ReadonlyMap<string, string>> {
-  if (!needed) return new Map();
-  try {
-    const types = asArray(await IssuetypeService.getIssueAllTypes()).map(asRecord);
-    return new Map(types.map((type) => [String(type.id), String(type.name)]));
-  } catch {
-    return new Map();
-  }
 }

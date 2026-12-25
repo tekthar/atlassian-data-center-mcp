@@ -347,6 +347,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   sessions the app shows you, on boards Jira shows you, and name an issue only when Jira's search finds it for you.
   Built from versions 6.1.2 and 5.7.2. See [Supported apps](docs/supported-apps.md#agile-poker-for-jira).
 
+* **jira:** Power Scripts for Jira, where it runs SIL scripts, read-only for now, in the `powerscripts_config` toolset
+  that the tool search offers Jira administrators when the app is installed: `powerscripts_getOverview` sums it up,
+  `powerscripts_listListeners`, `powerscripts_listScheduledJobs`, `powerscripts_listIssuePanels` and
+  `powerscripts_listLiveFields` list the scripts it runs on events, on a schedule, in issue panels and on issue
+  screens, and `powerscripts_getWorkflowScripts` reads a project's workflow for an issue type with each transition's
+  conditions, validators and post functions and the SIL scripts they run. A job's arguments are counted, not shown,
+  and people are named by display name. Built from version 8.2.1. See
+  [Supported apps](docs/supported-apps.md#power-scripts-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
