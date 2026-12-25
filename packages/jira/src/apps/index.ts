@@ -68,6 +68,9 @@ import { registerAgilePokerReadTools } from './agilepoker/read-tools.js';
 import { POWER_SCRIPTS_CATALOG } from './powerscripts/catalog.js';
 import { probePowerScripts } from './powerscripts/client.js';
 import { registerPowerScriptsReadTools } from './powerscripts/read-tools.js';
+import { SLACK_CATALOG } from './slack/catalog.js';
+import { probeSlack } from './slack/client.js';
+import { registerSlackReadTools } from './slack/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -750,6 +753,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET on the app's one POST route, which Jira answers 405 without running it while the app is installed.
     probe: probePowerScripts,
     register: registerPowerScriptsReadTools,
+  },
+  {
+    id: 'slack',
+    name: 'Slack for Jira Data Center',
+    catalog: SLACK_CATALOG,
+    pluginKeys: ['com.atlassian.jira.plugins.jira-slack-server-integration-plugin'],
+    // GET /rest/slack/1.0/info, the app's name and version, which it gives anyone; changes nothing.
+    probe: probeSlack,
+    register: registerSlackReadTools,
   },
 ];
 

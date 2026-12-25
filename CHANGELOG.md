@@ -356,6 +356,13 @@ in the administrator session you approve, as for workflows. The rules of an acti
   and people are named by display name. Built from version 8.2.1. See
   [Supported apps](docs/supported-apps.md#power-scripts-for-jira).
 
+* **jira:** Slack for Jira Data Center, read-only for now, in the `slack_issues` toolset that the tool search offers
+  when the app is installed: `slack_getIssueMentions` reads the Slack messages that mention an issue, with their
+  channel, author and text, `slack_getIssueChannel` an issue's dedicated Slack channel, and `slack_listWorkspaces` the
+  linked workspaces. Only issues you may browse are read, and only messages in the channels Slack shows your own linked
+  Slack account; a private channel's name is given only when your account can open it. Built from versions 5.0.4 and
+  6.0.0. See [Supported apps](docs/supported-apps.md#slack-for-jira-data-center).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

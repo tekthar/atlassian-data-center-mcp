@@ -65,6 +65,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [easeRequirements - Requirements Management for Jira](#easerequirements---requirements-management-for-jira), requirements trees, child requirements and baselines | Jira | 5 | Beta, read-only |
 | [Agile Poker for Jira](#agile-poker-for-jira), estimation sessions, rounds and votes | Jira | 5 and 6 | Beta, read-only |
 | [Power Scripts for Jira](#power-scripts-for-jira), where SIL scripts run: listeners, jobs, panels, Live Fields and workflows | Jira | 8 | Beta, read-only |
+| [Slack for Jira Data Center](#slack-for-jira-data-center), Slack messages that mention issues and issues' own channels | Jira | 5 and 6 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4779,6 +4780,86 @@ Management automation rules that run SIL, which Jira keeps in its own settings, 
 checked, and every write: creating, changing, reordering and deleting listeners, jobs, panels and Live Fields, and
 changing the startup and shutdown scripts. Running a script stays out, as for SIL Engine.
 
+## Slack for Jira Data Center
+
+Slack for Jira Data Center, by Atlassian, Marketplace key
+`com.atlassian.jira.plugins.jira-slack-server-integration-plugin`. It links Jira to Slack workspaces: it posts issue
+notifications to the channels each project chooses, unfurls issue links, takes slash commands, and lets a team give an
+issue its own Slack channel. It keeps in its own tables every Slack message that mentions an issue, with the channel
+and author, which it shows in an issue panel, and the channel dedicated to each issue. Added on 2026-12-25; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **5.0.4** for Data Center (Marketplace build 500000330), released 2026-10-14, for Jira 11.0.0 to 11.3.15, and checked against **6.0.0** (build 600000020), released 2026-12-23, for Jira 12.0.0 |
+| API used | The REST API the app's own pages call at `/rest/slack/1.0`, which Atlassian doesn't publish, and Jira's own issue API |
+| Tools | 3, all read-only, in the toolset `slack_issues` |
+| Detection | `GET /rest/slack/1.0/info` at startup, the app's version, which it gives anyone and which changes nothing. Only a 404 means the app isn't there. `JIRA_APPS` can name the apps to offer instead (`slack` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as one jar. Its `atlassian-plugin.xml` declares one REST module at
+`/rest/slack` over 15 resources, plus servlets for its configuration pages and Slack's events and slash commands.
+`javap` on the resources and the services behind them gave the routes, what each checks and the shape of the answers.
+Versions 5.0.4 and 6.0.0 have the same routes; 5 is built for Jira 11 and 6 for Jira 12. Each route takes the
+signed-in Jira user, so a personal access token works. Only the GET routes below are called. The others link and
+unlink workspaces and people, create channels, assign and unassign an issue's dedicated channel, delete a mention,
+change project and personal notifications, and take Slack's events and slash commands. The GETs that list a
+workspace's channels or read a person's Slack link aren't called either.
+
+| Tool | Request |
+|---|---|
+| `slack_getIssueMentions` | `GET /rest/api/2/issue/{key}` first, then `GET /issue-mentions/{key}` |
+| `slack_getIssueChannel` | `GET /rest/api/2/issue/{key}` first, then `GET /issuepanel/data/{key}`, the issue panel's data, and `GET /connection` to name the channel's workspace |
+| `slack_listWorkspaces` | `GET /connection` |
+
+The answers:
+- A **mention** gives the message, with its workspace and channel ids, its text, its author's Slack id and its Slack
+  timestamp; the channel, as Slack's `conversations.info` gives it to the caller's own Slack account, with the
+  workspace's name; and the author's Slack profile, with their Slack user name, display name and avatar. The tools
+  keep the workspace and channel names, whether the channel is private or a direct message, the author's Slack display
+  name and whether they are a bot, the time and the text. Slack's markup in the text becomes plain text: a link keeps
+  its label and address, a channel and a person their names, and a link to an email address or a phone number is given
+  without it.
+- The **issue panel's data** gives the issue's dedicated channel, with its workspace and channel ids, name, whether it
+  is private and the user key of whoever assigned it, whether the caller's own Slack account can open it, whether the
+  caller is a Jira or project administrator, and the workspaces where the caller hasn't linked their own Slack account.
+  The tools keep the workspace's name, the channel's name, whether it is private, whether the caller can open it, and
+  the names of those workspaces.
+- A **workspace** gives its name and id, the address of its Slack app's settings, the bot's Slack id and name, and any
+  error connecting to it; the tools keep the name and the error.
+
+Left out: every Slack and Jira id, Slack user names, avatars and profile pictures, the user key of whoever assigned a
+channel, email addresses and phone numbers in messages, the Slack app's settings address and the bot's identity.
+
+`GET /issue-mentions/{key}` and `GET /issuepanel/data/{key}` check that the caller may browse the issue, and the tools
+read the issue through Jira's issue API first, so an issue they may not browse is refused before the app is asked.
+Slack channels have their own members, so the app reads each mention's channel from Slack with the caller's own linked
+Slack account, and leaves out the mentions in channels Slack doesn't show them; someone who hasn't linked their Slack
+account in Jira sees none, which the tool descriptions say. The app gives the dedicated channel's name to anyone who
+may browse the issue, so the tools give a private channel's name only when the panel data says the caller's own Slack
+account can open it, and otherwise say that a private channel is assigned. `GET /connection` lists the linked
+workspaces to any signed-in Jira user, as the app's own pages do; the tools keep only their names and any error.
+Issue keys are checked against a strict pattern before any request.
+
+**How they were checked.** Unit tests cover:
+- the probe, and a 404 for a missing app;
+- an issue's mentions newest first, with workspace, channel, private channel, direct message, author by Slack display
+  name, bot, time and plain text, and no Slack id, Slack user name, avatar, Jira user key or email address given;
+- the newest mentions only, with the rest counted;
+- an issue Jira doesn't let the caller browse refused before the app is asked, for both issue tools;
+- a private dedicated channel named when the caller's Slack account can open it and not otherwise, a public one named,
+  and an issue with none;
+- the workspaces where the caller hasn't linked their Slack account, and the linked workspaces with only their names
+  and errors;
+- only GET requests sent to the app;
+- Slack's markup as plain text, and Slack timestamps as times.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the channels each project sends notifications to, and with which filters, which the app shows
+only on its project settings page, as HTML, and not through its REST API; a mention's permalink, which the app asks
+Slack for; and every write: posting, linking workspaces and people, assigning channels and changing notifications.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -6571,6 +6652,23 @@ Apps are added in this order, each step in its own release-ready change.
        panels, the Live Fields, and a project's workflow for an issue type with the SIL scripts its transitions run
      - [ ] Read: the SIL JQL limits per group, and version 7 for Jira 10, once checked
      - [ ] Write: create, change, reorder and delete listeners, jobs, panels and Live Fields (opt-in)
+   - **Slack for Jira Data Center** (`com.atlassian.jira.plugins.jira-slack-server-integration-plugin`), by
+     Atlassian, chosen on 2026-12-25. After Power Scripts, the most installed Data Center apps not yet supported or
+     passed over were Tricentis qTest Integration for Jira (1,671) and Slack for Jira Data Center (1,646). Tricentis
+     qTest Integration for Jira 2026.2.0 was checked: its plugin keeps no data of its own worth reading, only the
+     connection to qTest Manager, whose test runs it shows in an issue panel framed from qTest with a token signed by
+     the plugin, and a read-only field Jira's own API already reads; the test data lives in qTest. Slack for Jira keeps
+     its own data: every Slack message that mentions an issue, with its channel and author, and the channel dedicated to
+     each issue, which agents are asked about when they catch up on an issue or look for where it was discussed, and
+     which Jira's own API can't give. Its REST routes take the signed-in Jira user, so a personal access token works,
+     check that the caller may browse the issue, and read each mention's channel from Slack with the caller's own linked
+     Slack account. The tools read the issue through Jira first, and give a private dedicated channel's name only when
+     the caller's Slack account can open it. The next are Enterprise Mail Handler for Jira (JEMH) (1,657), Automated
+     Release Notes & Reports for Jira (1,641) and Project Configurator for Jira (1,638), not yet checked.
+     - [x] Read: the Slack messages that mention an issue, in the channels Slack shows the caller, an issue's dedicated
+       channel, and the linked workspaces
+     - [ ] Read: the channels each project notifies, once the app serves them other than as its settings page's HTML
+     - [ ] Write: assign an issue's channel and change notifications (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
