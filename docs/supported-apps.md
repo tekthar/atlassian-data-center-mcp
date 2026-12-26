@@ -66,6 +66,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Agile Poker for Jira](#agile-poker-for-jira), estimation sessions, rounds and votes | Jira | 5 and 6 | Beta, read-only |
 | [Power Scripts for Jira](#power-scripts-for-jira), where SIL scripts run: listeners, jobs, panels, Live Fields and workflows | Jira | 8 | Beta, read-only |
 | [Slack for Jira Data Center](#slack-for-jira-data-center), Slack messages that mention issues and issues' own channels | Jira | 5 and 6 | Beta, read-only |
+| [Enterprise Mail Handler for Jira (JEMH)](#enterprise-mail-handler-for-jira-jemh), mail turned into issues: status, profiles and each project's mail audit | Jira | 7 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4860,6 +4861,83 @@ Detection is tested with every Jira app installed, with only some of them, and w
 only on its project settings page, as HTML, and not through its REST API; a mention's permalink, which the app asks
 Slack for; and every write: posting, linking workspaces and people, assigning channels and changing notifications.
 
+## Enterprise Mail Handler for Jira (JEMH)
+
+Enterprise Mail Handler for Jira (JEMH), by The Plugin People, Marketplace key `com.javahollic.jira.jemh-ui`. It turns
+mail into issues and comments through profiles, each with its own project mappings, filters and field rules, and sends
+Jira's notifications as mail through its own templates. It keeps in its own tables an audit of each mail it received:
+when it arrived, which profile handled it, what it did with it and which issues it created, commented on or updated,
+with a copy of the mail. Added on 2026-12-26; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **7.0.2-dc** for Data Center (Marketplace build 700000200), released 2026-12-23, for Jira 11.0.0 to 11.3.15 |
+| API used | JEMH's public REST API and the REST API its own pages call, both at `/rest/jemh/1.0`, and Jira's own issue and search APIs |
+| Tools | 3, all read-only, in the toolset `jemh_mail`. `jemh_getStatus` and `jemh_listProfiles` are offered only to people `PERMISSION_FILTER` finds to be Jira administrators (`ADMINISTER` or `SYSTEM_ADMIN`), as JEMH answers no one else |
+| Detection | `GET /rest/jemh/1.0/api/auditing/search` at startup, a route that takes only `POST`, so Jira answers 405 without running it while the app is installed, and 404 when it isn't. Every GET route answers JEMH's administrators only. `JIRA_APPS` can name the apps to offer instead (`jemh` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as one jar with its own libraries inside. Its `atlassian-plugin.xml`
+declares one REST module at `/rest/jemh` over the public API's resources and the resources its pages call. `javap` on
+those resources, the base classes they extend and the beans they answer gave the routes, what each checks and the
+shape of the answers. Each route takes the signed-in Jira user, so a personal access token works. Only the GET routes
+below are called. The others import, change, copy and delete profiles, deliver mail to a profile, reprocess, export
+and delete audited mail, and build test cases and support files. The routes that give an audited mail's details,
+report or copy hold the mail itself and aren't called either.
+
+| Tool | Request |
+|---|---|
+| `jemh_getStatus` | `GET /public/status/processing` |
+| `jemh_listProfiles` | `GET /public/profile/list` |
+| `jemh_listIncomingMail` | `GET /rest/api/2/issue/{key}` first when an issue is named, then `GET /ui2/auditing/incomingmail/list/{projectKey}` and `GET /ui2/auditing/incomingmail/pages/{projectKey}` with `orderBy` (the search: `ID`, `ISSUE_KEY`, `OUTCOME`, `STATUS` or `PROFILE_ID`), `query`, `fromDate`, `toDate`, `sortBy=DESC`, `selectedPage` and `rowsPerPage`, and `POST /rest/api/2/search` for the issues it names |
+
+The answers:
+- The **processing status** gives when JEMH last received and last sent a mail, how many days, hours and minutes ago,
+  whether it received one in the last hour, the last error receiving and sending, whether its notification listener is
+  on, and whether Jira has an outgoing mail server and sends mail. The tools give all of it, with any mail address in
+  an error replaced by "an email address".
+- A **profile** gives its id, name and description; the tools give all three, with mail addresses in the description
+  replaced.
+- An **audited mail** gives its id, when it arrived (in the caller's format), its sender and subject, the issue it was
+  about, the issues it created, commented on and updated, its processing state (such as `PROCESSED` or `HOLD`) and
+  outcome (such as `SUCCESS` or `REJECTED`), whether it was preprocessed, forwarded, reprocessed or rejected, any
+  error, and its project. The tools give all of it but the sender and subject, with mail addresses in the error
+  replaced.
+
+Left out: senders, recipients, subjects and the mail itself; mail addresses in any text; the mail connections and
+their hosts and credentials, which no route the tools call gives; and the profiles' full configuration.
+
+The public routes and the routes the profile pages call check that the caller is a system administrator, or a Jira
+administrator on JEMH's own list of allowed administrators, and that JEMH is licensed; anyone else gets 401. So the
+status and profile tools are offered to Jira administrators only, and say when JEMH refuses one it doesn't allow. The
+project pages' audit routes also let the project's administrators read the mail JEMH filed under that project, keep
+to that project, and answer 423 while JEMH's audit of incoming mail is off; the mail audit tool is offered to
+everyone and JEMH checks. A mail's issues can lie in projects the caller may not browse, so the tool names only the
+issues Jira's search finds for them and counts the rest in `issuesHidden`. An issue to filter by is read through
+Jira's issue API first, so one the caller may not browse is refused before JEMH is asked. JEMH's search takes one
+filter at a time, so the tool refuses more than one. Project and issue keys and days are checked against strict
+patterns before any request.
+
+**How they were checked.** Unit tests cover:
+- the probe's 405 for an installed app and 404 for a missing one;
+- the status, with times since the last mail in and out and a mail address in an error replaced;
+- the profiles by id, name and description, with a mail address in a description replaced;
+- a refusal from JEMH explained;
+- a project's mail newest first, without sender or subject, naming only the issues the caller may browse and counting
+  the rest, with the request's search, sort and page;
+- one filter sent as JEMH's search, with days and a page;
+- an issue filter read through Jira first, and one the caller may not browse refused before JEMH is asked;
+- more than one filter refused before any request;
+- JEMH's audit turned off, and a project JEMH refuses;
+- only GET requests sent to the app.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** each profile's project mappings and rules, and the audit of all projects' mail at once, which
+JEMH serves only to its pages through routes marked as needing a secure administrator session, not yet confirmed to
+answer a personal access token; the mail JEMH sent, its templates and its notification history; and every write:
+importing, changing and deleting profiles, and delivering, reprocessing and deleting mail.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -6669,6 +6747,21 @@ Apps are added in this order, each step in its own release-ready change.
        channel, and the linked workspaces
      - [ ] Read: the channels each project notifies, once the app serves them other than as its settings page's HTML
      - [ ] Write: assign an issue's channel and change notifications (opt-in)
+   - **Enterprise Mail Handler for Jira (JEMH)** (`com.javahollic.jira.jemh-ui`), by The Plugin People, chosen on
+     2026-12-26. After Slack for Jira, it was the most installed Data Center app not yet supported or passed over
+     (1,645 installs). It keeps its own data: an audit of every mail it turned into issues and comments, with what it
+     did with each and why it held or rejected one, and the profiles that decide it, which agents are asked about when
+     a customer's mail never became an issue, and which Jira's own API can't give. Its REST routes take the signed-in
+     Jira user, so a personal access token works. Its status and profiles answer system administrators and the Jira
+     administrators it allows, so those tools are offered to administrators only; its project audit also answers the
+     project's administrators, and the tool names only the issues the caller may browse. Senders, subjects and the mail
+     itself are never given. The next are Automated Release Notes & Reports for Jira (1,641) and Project Configurator
+     for Jira (1,638), not yet checked.
+     - [x] Read: the processing status, the profiles, and a project's audited mail with its outcome and issues
+     - [ ] Read: each profile's project mappings and rules, and the audit of all projects' mail at once, once JEMH's
+       routes for them are confirmed to answer a personal access token
+     - [ ] Read: the mail JEMH sent and its notification history
+     - [ ] Write: reprocess held or rejected mail, and change profiles (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
