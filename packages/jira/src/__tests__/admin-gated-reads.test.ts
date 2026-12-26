@@ -45,6 +45,8 @@ const ADMIN_GATED_READ_TOOLS = [
   // administrator.
   'powerscripts_getOverview', 'powerscripts_listListeners', 'powerscripts_listScheduledJobs',
   'powerscripts_listIssuePanels', 'powerscripts_listLiveFields', 'powerscripts_getWorkflowScripts',
+  // JEMH: its public status and profile routes answer system administrators, and Jira administrators on its own list.
+  'jemh_getStatus', 'jemh_listProfiles',
   // Default Values: the configuration export answers system administrators only.
   'defaultvalues_getSchemes', 'defaultvalues_getTemplates',
 ];

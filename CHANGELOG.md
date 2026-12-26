@@ -363,6 +363,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   Slack account; a private channel's name is given only when your account can open it. Built from versions 5.0.4 and
   6.0.0. See [Supported apps](docs/supported-apps.md#slack-for-jira-data-center).
 
+* **jira:** Enterprise Mail Handler for Jira (JEMH), read-only for now, in the `jemh_mail` toolset that the tool search
+  offers when the app is installed: `jemh_getStatus` checks that JEMH is receiving and sending mail, with the last
+  error doing either, `jemh_listProfiles` lists its mail profiles, and `jemh_listIncomingMail` reads what it did with
+  each mail a project received: its state, outcome, the issues it created, commented on or updated, and any error. The
+  first two are offered to Jira administrators only, as JEMH answers no one else; the mail audit also answers the
+  project's administrators, and names only issues you may browse. Senders, subjects and the mail itself are never
+  given, and mail addresses in text are replaced. Built from version 7.0.2. See
+  [Supported apps](docs/supported-apps.md#enterprise-mail-handler-for-jira-jemh).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

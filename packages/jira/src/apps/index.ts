@@ -71,6 +71,9 @@ import { registerPowerScriptsReadTools } from './powerscripts/read-tools.js';
 import { SLACK_CATALOG } from './slack/catalog.js';
 import { probeSlack } from './slack/client.js';
 import { registerSlackReadTools } from './slack/read-tools.js';
+import { JEMH_CATALOG } from './jemh/catalog.js';
+import { probeJemh } from './jemh/client.js';
+import { registerJemhReadTools } from './jemh/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -762,6 +765,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/slack/1.0/info, the app's name and version, which it gives anyone; changes nothing.
     probe: probeSlack,
     register: registerSlackReadTools,
+  },
+  {
+    id: 'jemh',
+    name: 'Enterprise Mail Handler for Jira (JEMH)',
+    catalog: JEMH_CATALOG,
+    pluginKeys: ['com.javahollic.jira.jemh-ui'],
+    // GET on the app's POST /api/auditing/search, which Jira answers 405 without running it while the app is installed.
+    probe: probeJemh,
+    register: registerJemhReadTools,
   },
 ];
 
