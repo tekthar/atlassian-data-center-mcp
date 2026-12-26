@@ -67,6 +67,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Power Scripts for Jira](#power-scripts-for-jira), where SIL scripts run: listeners, jobs, panels, Live Fields and workflows | Jira | 8 | Beta, read-only |
 | [Slack for Jira Data Center](#slack-for-jira-data-center), Slack messages that mention issues and issues' own channels | Jira | 5 and 6 | Beta, read-only |
 | [Enterprise Mail Handler for Jira (JEMH)](#enterprise-mail-handler-for-jira-jemh), mail turned into issues: status, profiles and each project's mail audit | Jira | 7 | Beta, read-only |
+| [Automated Release Notes & Reports for Jira](#automated-release-notes--reports-for-jira), release note rules, templates and the log of their runs | Jira | 8 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -4938,6 +4939,99 @@ JEMH serves only to its pages through routes marked as needing a secure administ
 answer a personal access token; the mail JEMH sent, its templates and its notification history; and every write:
 importing, changing and deleting profiles, and delivering, reprocessing and deleting mail.
 
+## Automated Release Notes & Reports for Jira
+
+Automated Release Notes & Reports for Jira, by Amoeboids, Marketplace key `amoeboids.releasenotes`. It builds release
+notes from a version's or sprint's issues and sends or publishes them: by mail, to Confluence, Slack, Microsoft Teams,
+Zendesk, a service desk or a release page, to an endpoint, or as PDF, Word, Markdown, HTML or JSON files. It keeps in
+its own tables each project's rules, which say what triggers the notes (a release, a schedule, a sprint and so on) and
+what each of their actions does, the templates the notes are built from, and a log of each action's runs. Added on
+2026-12-26; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **8.5.3** for Data Center (Marketplace build 1008210), released 2026-12-02, for Jira 11.0.0 to 11.3.15 |
+| API used | The REST API the app's own pages call, at `/rest/arn/1.0`, and Jira's own permission, project, user and search APIs |
+| Tools | 5, all read-only, in the toolset `releasenotes_rules`, offered to everyone, as the app checks each project itself |
+| Detection | `GET /rest/arn/1.0/calendar/formatDate` at startup, a route that takes only `POST`, so Jira answers 405 without running it while the app is installed, and 404 when it isn't. `JIRA_APPS` can name the apps to offer instead (`releasenotes` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as one jar with its own libraries inside. Its `atlassian-plugin.xml`
+declares one REST module at `/rest/arn` and a project permission, "Manage Automated release notes and reports".
+`javap` on the REST resources, the services and serializers behind them and the app's permission check gave the
+routes, what each checks and the shape of the answers. Each route takes the signed-in Jira user, so a personal access
+token works. Only the GET routes below are called, and the services behind them only read. The others save, copy and
+delete rules and templates, run a rule (one of them over GET), build a template's files and previews, give the mail,
+files and pages a run made, change the app's settings and connections, and give a connection's API token.
+
+| Tool | Request |
+|---|---|
+| `releasenotes_listRules` | `GET /rest/api/2/mypermissions` and `GET /rest/api/2/project/{key}` first, then `GET /rule/list` with `projectId`, `isCrossProject=false`, `name`, `triggerIds`, `enableIds`, `pageNumber` and `pageSize`, and `GET /rest/api/2/user` for the people it names |
+| `releasenotes_getRule` | The same first, then `GET /rule/{ruleId}` with `projectId`, and `GET /rest/api/2/user` for the people it names |
+| `releasenotes_listTemplates` | The same first, then `GET /template/list` with `projectId`, `isCrossProject=false`, `name`, `types`, `pageNumber` and `pageSize`, and `GET /rest/api/2/user` for the people it names |
+| `releasenotes_getTemplate` | The same first, then `GET /template/{templateId}` with `projectId`, and `GET /rest/api/2/user` for the people it names |
+| `releasenotes_listExecutions` | The same first, then `GET /log/list` with `projectId`, `isCrossProject=false`, `sortBy=id`, `sortDirection=DESC`, `rule`, `triggers`, `actions` (the status), `pageNumber` and `pageSize`, and `POST /rest/api/2/search` for the issues it highlights |
+
+The answers:
+- A **rule** gives its id, project, name, whether it is on, its trigger and schedule (version name pattern, cron
+  expression, time, time zone, days before a release), whom it runs as and whom it tells about its runs, who last
+  changed it and when (people by user key), when it last ran, the URL that triggers it by webhook, with its token, and
+  its actions. The tools give all of it but the webhook URL, with display names for the user keys; a person Jira
+  doesn't show is counted in `notifiesNotShown`.
+- An **action** gives its type, order, template and attachments, and for its type: a mail's sender, reply-to address,
+  people, groups, project roles, issue roles and outside addresses; a Confluence connection, space and page; a Slack,
+  Microsoft Teams or Zendesk connection and channel; an endpoint's URL, user name, password, token and headers; and an
+  AI step's task, tone, length and language. The tools give the type, order, template, attachments, the groups, project
+  roles and issue roles, how many people and outside addresses, the connections by name, the space and page action, the
+  JQL, and the AI step's settings.
+- A **template** gives its id, project, level (one project's, global or cross-project), type, name, subject, body
+  (HTML, Markdown or JSON with the app's variables), whether it uses conditional JQL, who made and last changed it
+  (user keys), how many actions use it, and when it was last used and changed. The tools give all of it but who made
+  it, with the body as text, mail addresses replaced and cut at 8000 characters.
+- A **run** gives its rule, action, trigger, template, versions or sprints, release title, status and message, who
+  started it (a display name the app looks up, or their user key when Jira can't find them), when, which outputs it
+  made, links to them (Confluence and release pages, Slack and Teams messages, files) and an issue it highlights. The
+  tools give all of it but the links and a user key, with mail addresses in the message replaced.
+
+Left out: mail addresses (a rule's sender, reply-to and outside recipients, and any in a template, message or other
+text), endpoints, user names, passwords, tokens and headers, the webhook URL that triggers a rule, Slack and Teams
+channel ids, the links to what a run made, user keys, and the app's settings and connections, which no route the tools
+call gives.
+
+The app's routes check that the caller may browse the project, holds its "Manage Automated release notes and reports"
+project permission or Administer Projects there, and that the app is turned on for the project; anyone else gets 400
+with "You are not authorized", which the tools explain. A rule or template read by id must belong to the project, or
+be a global or cross-project template, which the app checks too. The tools also ask Jira first whether the caller may
+browse the project, so one they may not browse is refused before the app is asked; send the project's id and never
+ask for the app's cross-project view; keep only what belongs to the project, counting anything else in `rulesHidden`,
+`templatesHidden` or `runsHidden`; and refuse a rule or template by id unless the app's answer belongs to the project.
+A run's highlighted issue can lie in a project the caller may not browse, so it is named only when Jira's search finds
+it for them, and marked `spotlightIssueHidden` otherwise. Project keys are checked against a strict pattern and ids
+must be whole numbers before any request.
+
+**How they were checked.** Unit tests cover:
+- the probe's 405 for an installed app and 404 for a missing one;
+- a project's rules, sent with the project's id, keeping only that project's, with display names and without user
+  keys;
+- the rule filters and page sent;
+- a rule's schedule and actions without mail addresses, endpoints, tokens, channel ids or the webhook URL, people
+  counted, and a notified person Jira doesn't show left out;
+- a rule of another project or of the cross-project view refused;
+- a project the caller may not browse refused before the app is asked;
+- the app's refusal explained;
+- the templates a project can use, its own, global and cross-project, with another project's counted;
+- a template's subject and body as text, with mail addresses replaced and a long body cut;
+- the runs newest first with a status filter, a highlighted issue named only when Jira shows it, links and a user key
+  left out, and a mail address in a message replaced;
+- only GET requests sent to the app, never one that runs a rule or builds a file.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** cross-project rules and templates, which the app serves through its cross-project view under its
+own setting; the custom variables, release page, subscribers, dashboards and gadgets; the mail, files and pages a run
+made; and every write: changing, copying and deleting rules and templates. Building, running and sending release notes
+is left out on purpose.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -6762,6 +6856,21 @@ Apps are added in this order, each step in its own release-ready change.
        routes for them are confirmed to answer a personal access token
      - [ ] Read: the mail JEMH sent and its notification history
      - [ ] Write: reprocess held or rejected mail, and change profiles (opt-in)
+   - **Automated Release Notes & Reports for Jira** (`amoeboids.releasenotes`), by Amoeboids, chosen on 2026-12-26.
+     After JEMH, it was the next app on this roadmap (1,636 installs). It keeps its own data: each project's rules for
+     building and sending release notes, the templates they use, and a log of what each run built, sent or failed to
+     send, which agents are asked about when release notes didn't go out or went to the wrong place, and which Jira's
+     own API can't give. Its REST routes take the signed-in Jira user, so a personal access token works, and check the
+     project themselves: the caller must be able to browse it and hold the app's project permission or Administer
+     Projects. The tools ask Jira first whether the caller may browse the project, keep to that project, and name a
+     highlighted issue only when the caller may browse it. Mail addresses, endpoints, tokens, webhook URLs and channel
+     ids are never given, and nothing is built, sent or run. The next are Requirement Yogi for Confluence (1,638) and
+     Project Configurator for Jira (1,613), then Google Drive Connector in Jira (1,592), not yet checked.
+     - [x] Read: a project's rules with their triggers and actions, the templates it can use, and the log of its
+       rules' runs
+     - [ ] Read: cross-project rules and templates, and the custom variables and release page
+     - [ ] Write: change, copy and delete rules and templates (opt-in). Building, running and sending release notes
+       stay out
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

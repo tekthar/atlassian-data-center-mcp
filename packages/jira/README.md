@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map, easeRequirements, Agile Poker, Power Scripts, Slack for Jira, JEMH and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map, easeRequirements, Agile Poker, Power Scripts, Slack for Jira, JEMH, Automated Release Notes and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 364 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), requirements (easeRequirements), automation
+**Works with your Marketplace apps:** 369 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), requirements (easeRequirements), automation
 (ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine, Power Scripts), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map), code
-(Git Integration), notifications (Inbox), chat (Slack for Jira), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue, JEMH), reply templates (Canned Responses), progress roll-ups (ESU), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker, Agile Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration), notifications (Inbox), chat (Slack for Jira), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue, JEMH), reply templates (Canned Responses), progress roll-ups (ESU), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager), release notes (Automated Release Notes), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker, Agile Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -474,6 +474,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Power Scripts for Jira, where SIL scripts run: listeners, jobs, panels, Live Fields and workflows | 8 | Beta, read-only |
 | Slack for Jira Data Center, Slack messages that mention issues and issues' own channels | 5 and 6 | Beta, read-only |
 | Enterprise Mail Handler for Jira (JEMH), mail turned into issues: status, profiles and each project's mail audit | 7 | Beta, read-only |
+| Automated Release Notes & Reports for Jira, release note rules, templates and the log of their runs | 8 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -1249,6 +1250,23 @@ administrators and the project's administrators, while its audit of incoming mai
 issues you may browse. Senders, recipients, subjects and the mail itself are never given, mail addresses in text are
 replaced, and nothing is delivered, reprocessed or changed.
 
+**Automated Release Notes & Reports for Jira** tools (Amoeboids), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `releasenotes_rules`: Automated Release Notes & Reports for Jira: a project's release note rules and what triggers them, their templates, and the log of what each rule built and sent, without recipients or credentials | `releasenotes_listRules`, `releasenotes_getRule`, `releasenotes_listTemplates`, `releasenotes_getTemplate`, `releasenotes_listExecutions` |
+
+`releasenotes_listRules` lists a project's rules: whether each is on, what triggers it (a release, a schedule, a sprint
+and so on), the kinds of its actions, and when it last ran and was changed. `releasenotes_getRule` reads one rule's
+schedule, whom it runs as, and each action with its template, the people, groups and roles an email goes to (people and
+outside addresses counted, not named), and the Confluence space or Slack, Teams or Zendesk connection it publishes to,
+by name. `releasenotes_listTemplates` and `releasenotes_getTemplate` read the project's own templates and the global and
+cross-project ones it can use, the body as text. `releasenotes_listExecutions` reads what each run built, sent or
+failed to send, newest first, and names a highlighted issue only when you may browse it. The app answers people who
+may browse the project and hold its "Manage Automated release notes and reports" project permission or Administer
+Projects there, in projects it is turned on for. Mail addresses, endpoints, tokens, webhook URLs and channel ids are
+never given, and nothing is built, sent or run.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -1278,7 +1296,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. On by default, it hides the tools you lack the permission for, including the [app tools an app keeps for Jira administrators](#jira-apps). |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements,agilepoker,powerscripts,slack,jemh` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements,agilepoker,powerscripts,slack,jemh,releasenotes` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

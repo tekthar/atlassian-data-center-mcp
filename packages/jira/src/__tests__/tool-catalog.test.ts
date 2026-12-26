@@ -49,6 +49,7 @@ import { AGILE_POKER_CATALOG } from '../apps/agilepoker/catalog.js';
 import { POWER_SCRIPTS_CATALOG } from '../apps/powerscripts/catalog.js';
 import { SLACK_CATALOG } from '../apps/slack/catalog.js';
 import { JEMH_CATALOG } from '../apps/jemh/catalog.js';
+import { RELEASE_NOTES_CATALOG } from '../apps/releasenotes/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -324,6 +325,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Power Scripts', POWER_SCRIPTS_CATALOG, 'powerscripts_config', 'powerscripts_listListeners'],
     ['Slack for Jira', SLACK_CATALOG, 'slack_issues', 'slack_getIssueMentions'],
     ['Enterprise Mail Handler for Jira', JEMH_CATALOG, 'jemh_mail', 'jemh_listIncomingMail'],
+    ['Automated Release Notes', RELEASE_NOTES_CATALOG, 'releasenotes_rules', 'releasenotes_listRules'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 
