@@ -74,6 +74,9 @@ import { registerSlackReadTools } from './slack/read-tools.js';
 import { JEMH_CATALOG } from './jemh/catalog.js';
 import { probeJemh } from './jemh/client.js';
 import { registerJemhReadTools } from './jemh/read-tools.js';
+import { RELEASE_NOTES_CATALOG } from './releasenotes/catalog.js';
+import { probeReleaseNotes } from './releasenotes/client.js';
+import { registerReleaseNotesReadTools } from './releasenotes/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -774,6 +777,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET on the app's POST /api/auditing/search, which Jira answers 405 without running it while the app is installed.
     probe: probeJemh,
     register: registerJemhReadTools,
+  },
+  {
+    id: 'releasenotes',
+    name: 'Automated Release Notes & Reports for Jira',
+    catalog: RELEASE_NOTES_CATALOG,
+    pluginKeys: ['amoeboids.releasenotes'],
+    // GET on the app's POST /calendar/formatDate, which Jira answers 405 without running it while the app is installed.
+    probe: probeReleaseNotes,
+    register: registerReleaseNotesReadTools,
   },
 ];
 

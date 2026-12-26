@@ -372,6 +372,16 @@ in the administrator session you approve, as for workflows. The rules of an acti
   given, and mail addresses in text are replaced. Built from version 7.0.2. See
   [Supported apps](docs/supported-apps.md#enterprise-mail-handler-for-jira-jemh).
 
+* **jira:** Automated Release Notes & Reports for Jira, read-only for now, in the `releasenotes_rules` toolset that the
+  tool search offers when the app is installed: `releasenotes_listRules` and `releasenotes_getRule` show which rules
+  build a project's release notes, what triggers them, and where each action sends or publishes them, with the people,
+  groups and roles an email goes to counted or named; `releasenotes_listTemplates` and `releasenotes_getTemplate` read
+  the templates a project can use, the body as text; and `releasenotes_listExecutions` reads what each run built, sent
+  or failed to send, naming a highlighted issue only when you may browse it. The app answers people who may browse the
+  project and manage its release notes there. Mail addresses, endpoints, tokens, webhook URLs and channel ids are never
+  given, and nothing is built, sent or run. Built from version 8.5.3. See
+  [Supported apps](docs/supported-apps.md#automated-release-notes--reports-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
