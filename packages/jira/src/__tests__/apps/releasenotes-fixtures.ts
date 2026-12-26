@@ -24,8 +24,7 @@ export const TEMPLATE = `GET ${BASE}/template/{templateId}`;
 export const LOGS = `GET ${BASE}/log/list`;
 export const PERMISSIONS = 'GET /api/2/mypermissions';
 export const SEARCH = 'POST /api/2/search';
-export const PRIVATE_DATA = new RegExp(['@', 'example\\.com', 'JIRAUSER', 'hooks\\.', 'webhook/', 's3cret', 'Bearer',
-  'C0123', 'releases@', 'X-Api'].join('|'));
+export const PRIVATE_DATA = /@|example\.com|JIRAUSER|hooks\.|webhook\/|s3cret|Bearer|C0123|releases@|X-Api/;
 
 export const apiError = (status: number, body?: unknown) =>
   Object.assign(new Error(String(status)), { status, body });
