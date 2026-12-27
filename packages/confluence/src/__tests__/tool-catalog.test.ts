@@ -10,6 +10,7 @@ import { GLIFFY_CATALOG } from '../apps/gliffy/catalog.js';
 import { HANDY_MACROS_CATALOG } from '../apps/handymacros/catalog.js';
 import { OPEN_API_DOCS_CATALOG } from '../apps/openapidocs/catalog.js';
 import { QUESTIONS_CATALOG } from '../apps/questions/catalog.js';
+import { REQUIREMENT_YOGI_CATALOG } from '../apps/requirementyogi/catalog.js';
 import { SCROLL_CONTENT_CATALOG } from '../apps/scrollcontent/catalog.js';
 import { SCRIPTRUNNER_CATALOG } from '../apps/scriptrunner/catalog.js';
 import { VIEWTRACKER_CATALOG } from '../apps/viewtracker/catalog.js';
@@ -58,6 +59,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     ['ConfiForms for Confluence', CONFIFORMS_CATALOG, 'confiforms_forms'],
     ['Open API Documentation for Confluence', OPEN_API_DOCS_CATALOG, 'openapidocs_specs,openapidocs_edit'],
     ['Easy Dropdown Menu', EASY_DROPDOWN_CATALOG, 'easydropdown_menus'],
+    ['Requirement Yogi for Confluence', REQUIREMENT_YOGI_CATALOG, 'requirementyogi_requirements'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 
