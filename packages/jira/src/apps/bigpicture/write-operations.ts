@@ -1,5 +1,6 @@
 import { stripNoise } from '../../tools/context.js';
-import { callBigPicture } from './client.js';
+import type { AppRequest } from '../request.js';
+import { callBigPicture, notFoundOrTooOld } from './client.js';
 import { bigPictureTaskKey, notPlannedError } from './task-key.js';
 
 type Body = Record<string, unknown>;
@@ -11,8 +12,8 @@ export const DEFAULT_BOX_ICON = 'font-awesome-box-open@lightPurple';
 /** The body without the fields left out, so BigPicture keeps its own defaults. */
 const defined = (body: Body): Body => Object.fromEntries(Object.entries(body).filter(([, value]) => value !== undefined));
 
-const send = async (method: 'POST' | 'PUT', url: string, subject: string, body: Body, path?: Record<string, string | number>) =>
-  stripNoise(await callBigPicture({ method, url, path, body: defined(body) }, subject));
+const send = async (method: 'POST' | 'PUT', url: string, subject: string, body: Body) =>
+  stripNoise(await callBigPicture({ method, url, body: defined(body) }, subject));
 
 interface ScalarType {
   key: 'value' | 'number';
@@ -82,18 +83,22 @@ export interface MembershipInput extends Body {
 
 const MEMBERSHIPS = '/ppm/team/{teamId}/memberships';
 
+/** Sends a change to a team's members, which older BigPicture versions can't make through their API. */
+const changeMembers = async (teamId: number, request: Omit<AppRequest, 'path'>, individualId?: string) => {
+  const subject = `Team ${teamId}`;
+  const path = individualId === undefined ? { teamId } : { teamId, individualId };
+  return stripNoise(await callBigPicture({ ...request, path }, subject, notFoundOrTooOld(subject)));
+};
+
 /*
  * A membership is a series of periods, each starting on a date with an availability that lasts until
  * the next one; BigPicture ignores an end date when one is added.
  */
 export const addTeamMember = ({ teamId, boxId, ...membership }: MembershipInput) =>
-  send('POST', MEMBERSHIPS, `Team ${teamId}`, { boxId, membership: defined(membership) }, { teamId });
+  changeMembers(teamId, { method: 'POST', url: MEMBERSHIPS, body: defined({ boxId, membership: defined(membership) }) });
 
 export const updateTeamMember = ({ teamId, boxId, ...membership }: MembershipInput) =>
-  send('PUT', MEMBERSHIPS, `Team ${teamId}`, { boxId, membership: defined(membership) }, { teamId });
+  changeMembers(teamId, { method: 'PUT', url: MEMBERSHIPS, body: defined({ boxId, membership: defined(membership) }) });
 
-export async function removeTeamMember(teamId: number, individualId: string, boxId?: string) {
-  return stripNoise(await callBigPicture({
-    method: 'DELETE', url: `${MEMBERSHIPS}/{individualId}`, path: { teamId, individualId }, query: { boxId },
-  }, `Team ${teamId}`));
-}
+export const removeTeamMember = (teamId: number, individualId: string, boxId?: string) =>
+  changeMembers(teamId, { method: 'DELETE', url: `${MEMBERSHIPS}/{individualId}`, query: { boxId } }, individualId);

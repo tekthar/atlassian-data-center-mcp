@@ -12,10 +12,10 @@ export function startJmweRequest<T>(options: AppRequest): CancelablePromise<T> {
   return startAppRequest<T>(BASE_PATH, options);
 }
 
-/** Calls JMWE, explaining a 404 and a refusal in terms of the subject and JMWE itself. */
-export function callJmwe<T = unknown>(options: AppRequest, subject: string): Promise<T> {
+/** Calls JMWE, explaining a 404 and a refusal in terms of the subject and JMWE itself, or a 404 in the words of `notFound`. */
+export function callJmwe<T = unknown>(options: AppRequest, subject: string, notFound?: string): Promise<T> {
   return callApp<T>(BASE_PATH, options, {
-    notFound: `${subject} was not found (404). Check the name or id, and that JMWE is installed on this instance.`,
+    notFound: notFound ?? `${subject} was not found (404). Check the name or id, and that JMWE is installed on this instance.`,
     forbidden: (status) => `JMWE refused this (${status}). Most of JMWE's configuration is for Jira administrators.`,
   });
 }

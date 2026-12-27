@@ -1,6 +1,6 @@
 import { asArray, asRecord, stripNoise } from '../../tools/context.js';
 import type { PpmClient } from '../softwareplant.js';
-import { BIGPICTURE_PPM } from './client.js';
+import { BIGPICTURE_PPM, notFoundOrTooOld } from './client.js';
 import { BIGPICTURE_TASK_KEYS, TaskKeys } from './task-key.js';
 
 type Query = Record<string, string | string[] | number | undefined>;
@@ -63,15 +63,18 @@ export class PpmReads {
   }
 
   getGlobalTeams() {
-    return this.get('/ppm/global-teams', 'The global teams');
+    const subject = 'The list of global teams';
+    return this.get('/ppm/global-teams', subject, undefined, undefined, notFoundOrTooOld(subject));
   }
 
   getTeamMembers(teamId: number, boxId?: string) {
-    return this.get('/ppm/team/{teamId}/memberships', `Team ${teamId}`, { teamId }, { boxId });
+    const subject = `Team ${teamId}`;
+    const notFound = `${notFoundOrTooOld(subject)} bigpicture_getBoxTeams lists the members of a box's teams on older versions too.`;
+    return this.get('/ppm/team/{teamId}/memberships', subject, { teamId }, { boxId }, notFound);
   }
 
-  private async get(url: string, subject: string, path?: Record<string, string | number>, query?: Query) {
-    return stripNoise(await this.client.call({ method: 'GET', url, path, query }, subject));
+  private async get(url: string, subject: string, path?: Record<string, string | number>, query?: Query, notFound?: string) {
+    return stripNoise(await this.client.call({ method: 'GET', url, path, query }, subject, notFound));
   }
 
   /** Reads a route that names a task, given the issue's key, which the app takes only as its own task key. */

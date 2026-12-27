@@ -1,5 +1,5 @@
 import { stripNoise } from '../../tools/context.js';
-import { callBigPicture } from './client.js';
+import { callBigPicture, notFoundOrTooOld } from './client.js';
 
 /*
  * BigPicture's resource planning: the people it plans with (resources, named by individualId), their
@@ -10,6 +10,10 @@ import { callBigPicture } from './client.js';
 const get = async (url: string, subject: string, path?: Record<string, string | number>) =>
   stripNoise(await callBigPicture({ method: 'GET', url, path }, subject));
 
+/** Reads a holiday or workload plan route, which older BigPicture versions don't have. */
+const getPlans = async (url: string, subject: string, path?: Record<string, string | number>) =>
+  stripNoise(await callBigPicture({ method: 'GET', url, path }, subject, notFoundOrTooOld(subject)));
+
 export const getSkills = () => get('/ppm/skills', 'The skills');
 
 export const getPersonSkills = (individualId: string) =>
@@ -19,18 +23,18 @@ export const getPersonAbsences = (individualId: string) =>
   get('/ppm/resources/{individualId}/absences', `Person ${individualId}`, { individualId });
 
 export const getHolidayPlans = (holidayPlanId?: number) => (holidayPlanId === undefined
-  ? get('/ppm/holiday-plans', 'The holiday plans')
-  : get('/ppm/holiday-plans/{holidayPlanId}', `Holiday plan ${holidayPlanId}`, { holidayPlanId }));
+  ? getPlans('/ppm/holiday-plans', 'The list of holiday plans')
+  : getPlans('/ppm/holiday-plans/{holidayPlanId}', `Holiday plan ${holidayPlanId}`, { holidayPlanId }));
 
 export const getHolidayPlanPeople = (holidayPlanId: number) =>
-  get('/ppm/resources/holiday-plans/{holidayPlanId}/assigned-resources', `Holiday plan ${holidayPlanId}`, { holidayPlanId });
+  getPlans('/ppm/resources/holiday-plans/{holidayPlanId}/assigned-resources', `Holiday plan ${holidayPlanId}`, { holidayPlanId });
 
 export const getWorkloadPlans = (workloadPlanId?: number) => (workloadPlanId === undefined
-  ? get('/ppm/workload-plans', 'The workload plans')
-  : get('/ppm/workload-plans/{workloadPlanId}', `Workload plan ${workloadPlanId}`, { workloadPlanId }));
+  ? getPlans('/ppm/workload-plans', 'The list of workload plans')
+  : getPlans('/ppm/workload-plans/{workloadPlanId}', `Workload plan ${workloadPlanId}`, { workloadPlanId }));
 
 export const getWorkloadPlanPeople = (workloadPlanId: number) =>
-  get('/ppm/resources/workload-plans/{workloadPlanId}/assigned-resources', `Workload plan ${workloadPlanId}`, { workloadPlanId });
+  getPlans('/ppm/resources/workload-plans/{workloadPlanId}/assigned-resources', `Workload plan ${workloadPlanId}`, { workloadPlanId });
 
 interface PersonCapacity {
   userKey?: string;

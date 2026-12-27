@@ -395,6 +395,10 @@ in the administrator session you approve, as for workflows. The rules of an acti
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
   Jira Service Management's workflows): Jira's rule pages answered 404 without a step, and the tools now send one.
+* **jira:** tools that need a newer version of an app now say so, where they said "not found". BigPicture's global team,
+  team member, holiday plan and workload plan tools name the version that added them: 8.70.1.3 on Jira 10, 8.70.11.3 on
+  Jira 11. `jmwe_getWorkflowExtensions` says that JMWE 9.3.6 has no configuration export to read, and points to
+  `jira_getWorkflowDefinition` instead.
 * **docs:** the app tables gave OKR in Jira's and Elements Connect's tool counts as their versions; they now say 10, and
   7 and 8.
 

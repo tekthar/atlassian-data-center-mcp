@@ -5,13 +5,18 @@ import { configurationArgs } from './shape.js';
 /*
  * JMWE's own "Workflow extensions" page renders server-side, and its /workflows routes answer with every
  * workflow and only its transitions. The one REST route that lists the extensions on workflows is the
- * configuration export; javap -c on it found nothing that saves or changes anything.
+ * configuration export; javap -c on it found nothing that saves or changes anything. JMWE 9.3.6, for Jira 10, has no
+ * export, and none of its other routes lists the extensions, so there the tool points to Jira's own workflow export.
  */
+const EXPORT = 'JMWE\'s configuration export';
+const NO_EXPORT = `${EXPORT} was not found (404). JMWE 10.1.3, for Jira 11, has it; 9.3.6, for Jira 10, doesn't. `
+  + 'Read one workflow with all its rules, JMWE\'s included, with jira_getWorkflowDefinition instead: it needs a Jira '
+  + 'administrator\'s approval in their browser, and jira_getProjectWorkflowScheme gives the names of a project\'s workflows.';
 
 type Extension = Record<string, unknown>;
 
 async function exportedExtensions(): Promise<Extension[]> {
-  const exported = await callJmwe({ method: 'GET', url: '/configurations/export' }, 'JMWE\'s configuration export');
+  const exported = await callJmwe({ method: 'GET', url: '/configurations/export' }, EXPORT, NO_EXPORT);
   return asArray(asRecord(exported).workflowExtensions).map(asRecord);
 }
 
