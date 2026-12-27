@@ -20,7 +20,7 @@ const sent = () => mockedRequest.mock.calls.map((call) => call[1] as RequestOpti
 const sentTo = (url: string) => sent().filter((options) => options.url === url);
 const sentToApp = () => sent().filter((options) => options.url.startsWith(BASE));
 
-const LEAKS = [/aoSql|kept by the app/, /ff80808199aa77bb/, /Secret summary/, /b7c1a0e2-applink/, /jira\.example\.com/,
+const LEAKS = [/aoSql|kept by the app/, /ff80808199aa77bb/, /Secret summary/, /b7c1a0e2-applink/, 'jira.example.com',
   /storageData|structured-macro/, /formattingCss|color: red/, /genericUrl|viewpage\.action/, /authorKey|history/];
 
 function setup() {
