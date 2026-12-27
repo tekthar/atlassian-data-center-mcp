@@ -145,14 +145,18 @@ describe('BigPicture write tools', () => {
     });
   });
 
-  it('explains a 404 in terms of the team and BigPicture', async () => {
+  it.each([
+    ['bigpicture_addTeamMember', { startDate: '2026-12-01' }],
+    ['bigpicture_updateTeamMember', { startDate: '2026-12-01', newStartDate: '2026-12-08' }],
+    ['bigpicture_removeTeamMember', {}],
+  ])('explains a 404 from %s in terms of the team and the BigPicture version it needs', async (tool, args) => {
     mockedRequest.mockImplementation(async (_config: unknown, options: RequestOptions) => {
       if (options.url in SESSION_ROUTES) return SESSION_ROUTES[options.url];
       throw Object.assign(new Error('Not Found'), { status: 404 });
     });
 
-    const result = await setup().callJson('bigpicture_addTeamMember', { teamId: 99, individualId: 'EXT_USER@1@JIRAUSER10000', startDate: '2026-12-01' });
+    const result = await setup().callJson(tool, { teamId: 99, individualId: 'EXT_USER@1@JIRAUSER10000', ...args });
 
-    expect(result.error).toContain('Team 99 was not found (404)');
+    expect(result.error).toContain('Team 99 was not found (404). This needs BigPicture 8.70.1.3 or later on Jira 10');
   });
 });

@@ -94,6 +94,15 @@ describe('JMWE tools', () => {
     expect(result.error).toContain('No workflow named "jira" has JMWE extensions');
   });
 
+  it('says which versions have the export, and what to use instead, when JMWE has none', async () => {
+    routeRequests({ [`${BASE}/configurations/export`]: Object.assign(new Error('Not Found'), { status: 404 }) });
+
+    const result = await setup().callJson('jmwe_getWorkflowExtensions', { workflowName: 'jira' });
+
+    expect(result.error).toContain('JMWE 10.1.3, for Jira 11, has it; 9.3.6, for Jira 10, doesn\'t');
+    expect(result.error).toContain('jira_getWorkflowDefinition');
+  });
+
   it('lists shared items without their content unless asked, gets one by id, and lists scripts whole', async () => {
     routeRequests({ [`${BASE}/shared-conditions`]: [], [`${BASE}/shared-actions/{id}`]: {}, [`${BASE}/shared-scripts`]: [] });
     const tools = setup();

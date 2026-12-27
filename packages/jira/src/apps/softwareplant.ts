@@ -76,11 +76,12 @@ export class SoftwarePlantApi {
 
   /**
    * Calls the app under `basePath` with its token, and answers with what it wraps. A 404, or a 410 for a box, says
-   * what wasn't found. If the app refuses the token, a new one is fetched and the call made once more.
+   * what wasn't found, in the words of `notFound` when given. If the app refuses the token, a new one is fetched and
+   * the call made once more.
    */
-  async call<T>(basePath: string, options: AppRequest, subject: string): Promise<T> {
+  async call<T>(basePath: string, options: AppRequest, subject: string, notFound?: string): Promise<T> {
     const messages = {
-      notFound: `${subject} was not found (404). Check the id or key and your access, and that ${this.appName} is installed on this instance.`,
+      notFound: notFound ?? `${subject} was not found (404). Check the id or key and your access, and that ${this.appName} is installed on this instance.`,
     };
     try {
       try {
@@ -122,8 +123,8 @@ export class SoftwarePlantApi {
  */
 export interface PpmClient {
   appName: string;
-  /** Calls a route under <app>/public. */
-  call<T = unknown>(options: AppRequest, subject: string): Promise<T>;
+  /** Calls a route under <app>/public. `notFound` replaces the usual words for a 404. */
+  call<T = unknown>(options: AppRequest, subject: string, notFound?: string): Promise<T>;
   /** Calls a route under <app> outside the public API, such as /extplatform. */
   callApp<T = unknown>(options: AppRequest, subject: string): Promise<T>;
 }
@@ -131,7 +132,7 @@ export interface PpmClient {
 export function ppmClient(api: SoftwarePlantApi, appPath: string): PpmClient {
   return {
     appName: api.appName,
-    call: <T>(options: AppRequest, subject: string) => api.call<T>(`${appPath}/public`, options, subject),
+    call: <T>(options: AppRequest, subject: string, notFound?: string) => api.call<T>(`${appPath}/public`, options, subject, notFound),
     callApp: <T>(options: AppRequest, subject: string) => api.call<T>(appPath, options, subject),
   };
 }

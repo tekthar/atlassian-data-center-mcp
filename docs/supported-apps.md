@@ -597,6 +597,14 @@ permissions itself, so those writes aren't gated on a Jira permission.
 
 These read tools are in the `bigpicture_resources` toolset. BigPicture checks a person's resource access itself.
 
+**Older versions.** BigPicture added the public API for global teams, team members, and holiday and workload plans in
+8.70.1.3, for Jira 10, and 8.70.11.3, for Jira 11, as those releases' notes say. On an older version the nine tools that
+use it get a 404 whatever they ask for, so their message for a 404 names the version they need:
+`bigpicture_getGlobalTeams`, `bigpicture_getTeamMembers`, `bigpicture_addTeamMember`, `bigpicture_updateTeamMember`,
+`bigpicture_removeTeamMember`, and the four holiday and workload plan reads. `bigpicture_getBoxTeams` lists the members
+of a box's teams on older versions too. All 18 read tools were run against BigPicture 8.64.3 on Jira 10.3 on 2026-12-27:
+the six reads of that API answered 404, and the other 12 worked.
+
 **How they were checked.** Unit tests check each tool's URL, path, query and body, the archived-box pruning, the
 combined types and statuses read, and the 404 message. For the writes they also check how each field type's value is
 sent, that values of the wrong kind and badly formatted dates, icons and availabilities are refused before any
@@ -772,6 +780,14 @@ only setters fill in the objects they answer with. One route needs care: `GET /s
 scheduled action although it is a `GET`, so no read tool calls it, and a test checks the scheduled action read tools
 stay on their list, get and status routes. Some handlers check Jira's global permissions themselves; none of the routes has a
 resource filter. `javap -c` on `ConfigurationsExportApi` and its service found no call that saves anything either.
+
+**Older versions.** JMWE 9.3.6, for Jira 10, has the same routes as 10.1.3 apart from the configuration export and three
+migration readiness downloads, which it doesn't have, and `javap -p` shows the same methods on the resources the tools
+use. None of its other routes lists the extensions on workflows, so there `jmwe_getWorkflowExtensions` says that this
+version has no export and points to `jira_getWorkflowDefinition`, which reads a workflow with all its rules from Jira's
+own XML export, in an approved administrator session. The other seven tools' routes are there. On Jira 10.3 on
+2026-12-27, the lists of shared items, actions and logs answered on 9.3.6, with nothing set up in JMWE to list. Newer
+9.x versions weren't checked for the export.
 
 **Who may use them.** JMWE refuses its workflow, shared item, action and export routes to anyone but Jira
 administrators, and decides itself who may read logs (`LogsApi.userCannotAccessLogs`). So `PERMISSION_FILTER` hides the

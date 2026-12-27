@@ -317,11 +317,35 @@ describe('BigPicture tools', () => {
     expect(appCalls()).toHaveLength(0);
   });
 
+  it.each([
+    ['bigpicture_getGlobalTeams', {}, '/ppm/global-teams', 'The list of global teams'],
+    ['bigpicture_getTeamMembers', { teamId: 7 }, '/ppm/team/{teamId}/memberships', 'Team 7'],
+    ['bigpicture_getHolidayPlans', {}, '/ppm/holiday-plans', 'The list of holiday plans'],
+    ['bigpicture_getHolidayPlans', { holidayPlanId: 3 }, '/ppm/holiday-plans/{holidayPlanId}', 'Holiday plan 3'],
+    ['bigpicture_getHolidayPlanPeople', { holidayPlanId: 3 }, '/ppm/resources/holiday-plans/{holidayPlanId}/assigned-resources', 'Holiday plan 3'],
+    ['bigpicture_getWorkloadPlans', {}, '/ppm/workload-plans', 'The list of workload plans'],
+    ['bigpicture_getWorkloadPlans', { workloadPlanId: 4 }, '/ppm/workload-plans/{workloadPlanId}', 'Workload plan 4'],
+    ['bigpicture_getWorkloadPlanPeople', { workloadPlanId: 4 }, '/ppm/resources/workload-plans/{workloadPlanId}/assigned-resources', 'Workload plan 4'],
+  ])('says which BigPicture version %s needs when %j answers 404', async (tool, args, route, subject) => {
+    routeRequests({ [`${BASE}${route}`]: Object.assign(new Error('Not Found'), { status: 404 }) });
+
+    const result = await setup().callJson(tool, args);
+
+    expect(result.error).toContain(`${subject} was not found (404). This needs BigPicture 8.70.1.3 or later on Jira 10, or 8.70.11.3 or later on Jira 11`);
+  });
+
+  it('points to the box teams for team members on older versions', async () => {
+    routeRequests({ [`${BASE}/ppm/team/{teamId}/memberships`]: Object.assign(new Error('Not Found'), { status: 404 }) });
+
+    expect((await setup().callJson('bigpicture_getTeamMembers', { teamId: 7 })).error).toContain('bigpicture_getBoxTeams lists the members');
+  });
+
   it('explains a 404 in terms of the subject and BigPicture', async () => {
     routeRequests({ [`${BASE}/ppm/box/boxes/{boxId}`]: Object.assign(new Error('Not Found'), { status: 404 }) });
 
     const result = await setup().callJson('bigpicture_getBox', { boxId: '99' });
 
     expect(result.error).toContain('Box 99 was not found (404)');
+    expect(result.error).not.toContain('8.70');
   });
 });
