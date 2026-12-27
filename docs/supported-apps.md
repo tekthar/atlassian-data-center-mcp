@@ -68,6 +68,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Slack for Jira Data Center](#slack-for-jira-data-center), Slack messages that mention issues and issues' own channels | Jira | 5 and 6 | Beta, read-only |
 | [Enterprise Mail Handler for Jira (JEMH)](#enterprise-mail-handler-for-jira-jemh), mail turned into issues: status, profiles and each project's mail audit | Jira | 7 | Beta, read-only |
 | [Automated Release Notes & Reports for Jira](#automated-release-notes--reports-for-jira), release note rules, templates and the log of their runs | Jira | 8 | Beta, read-only |
+| [Project Configurator for Jira](#project-configurator-for-jira), the history of configuration exports and imports and their saved settings | Jira | 5 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -5049,6 +5050,85 @@ own setting; the custom variables, release page, subscribers, dashboards and gad
 made; and every write: changing, copying and deleting rules and templates. Building, running and sending release notes
 is left out on purpose.
 
+## Project Configurator for Jira
+
+Project Configurator for Jira, by Appfire, Marketplace key `com.awnaba.projectconfigurator.projectconfigurator`. It
+exports projects' configuration (schemes, workflows, custom fields, screens and the rest), and with a complete export
+their issues and attachments too, to a file, and imports that file into another Jira, optionally as a simulation first.
+It keeps in its own tables a history of every export and import it ran, with who ran it, when, its result and the files
+it kept, and the export and import settings saved for reuse. Added on 2026-12-27; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **5.2.1** for Data Center (Marketplace build 204945), released 2026-12-09, for Jira 11.0.0 to 11.3.15 |
+| API used | The REST API the app's own pages call, at `/rest/projectconfigurator/1.0`, and Jira's own project and user APIs |
+| Tools | 3, all read-only, in the toolset `projectconfigurator_history`, offered to Jira system administrators only, as the app answers no one else |
+| Detection | `GET /rest/projectconfigurator/1.0/history-log/total/1` at startup, a count of the history's pages that changes nothing. The app's filter answers 403 there to anyone but a system administrator, which still means the app is installed; Jira answers 404 when it isn't. `JIRA_APPS` can name the apps to offer instead (`projectconfigurator` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app comes as one jar with its own libraries inside. Its `atlassian-plugin.xml`
+declares REST modules at `/rest/projectconfigurator`, `/rest/projectconfigurator-internal` and `/rest/taskInfo`, and
+servlet filters in front of the first two and of the app's pages: one that lets only system administrators through,
+answering 403 to everyone else, signed in or not, and a CSRF check that GET requests skip. `javap` on the REST
+resources, the objects they answer and the filters gave the routes, what each checks and the shape of the answers. The
+routes take the signed-in Jira user, so a personal access token works. Only the GET routes below are called, and the
+services behind them only read. The others save and delete settings, upload a file, list the files waiting in the
+server's import folder, read and change an import's tree of objects and apply it, give a running task's progress, and
+handle the app's notifications. The tools never call them, and never start an export, an import or a simulation, which
+the app runs only from its own pages.
+
+| Tool | Request |
+|---|---|
+| `projectconfigurator_listHistory` | `GET /history-log/{page}/{rowsPerPage}`, newest first from page 1, and `GET /history-log/total/{rowsPerPage}` for the number of pages, then `GET /rest/api/2/user` with `username` for the people it names |
+| `projectconfigurator_listExportSettings` | `GET /setting/export`, then `GET /rest/api/2/project` for the projects Jira lists for the caller |
+| `projectconfigurator_listImportSettings` | `GET /setting/import` |
+
+The answers:
+- A **run** gives its id, its task's UUID, when it ran as `dd/MM/yyyy HH:mm:ss` in the server's time zone, the
+  username of whoever ran it, what it was (a configuration or complete export or import) and its result in words, and
+  the files it kept, each with its kind (a summary, the exported zip or XML file, a category tree, the import result or
+  trace) and its absolute path on the Jira server. The tools give all of it but the paths and the username: the time
+  year first, still the server's, and the person by display name, looked up by username alone (never as a user key,
+  which a renamed user's can equal), and left out when Jira doesn't show them.
+- An **export setting** gives its id, name, the project keys it exports, its scope, the file name it exports to, and
+  how it treats unused custom fields, attachments, users, groups, filters, dashboards and agile boards. An **import
+  setting** gives its id, name, import mode, upload type, the server folder attachments are read from, and whether it
+  only simulates, creates extra projects, uses smart custom field contexts, publishes workflow drafts, skips loading
+  some objects or accepts data from another Jira version. The app keeps every value as text, HTML-encoded when it was
+  saved. The tools give them as plain text, "true" and "false" as flags, the export's file name without its
+  directories, and only whether an attachments folder is set.
+
+Left out: paths on the Jira server (each kept file's, the folder attachments are imported from, and the directories
+before an export's file name), usernames, the kept files themselves, the list of files in the server's import folder,
+running tasks' progress, and import trees and simulation results.
+
+Every route the tools call passes the app's filter, which lets through system administrators only, so the tools are
+offered to them only, and the app's 403 is explained. A system administrator may still lack Browse Projects in some
+projects, and an export setting names the projects it exports, so a project is named only when Jira's project list for
+the caller has it; the rest are counted in `projectsHidden`. The history names people but no projects. The page and
+page size are whole numbers checked against limits before any request, and nothing else the caller sends goes into a
+path.
+
+**How they were checked.** Unit tests cover:
+- the probe's answer, the filter's 403 as installed and a 404 as missing;
+- the history newest first, with people by display name, times year first and the kinds of kept files, without paths or
+  usernames, and a person Jira doesn't show left out;
+- the default page and page size, and the history without its page count;
+- export settings as plain text, with only the projects Jira lists for the caller, the rest counted, and the file name
+  without its directories;
+- the name filter, with Jira's project list not asked for when nothing matches;
+- import settings without the attachments folder;
+- the app's refusal and a missing app explained;
+- a page or page size out of range refused before any request;
+- only GET requests sent to the app, and only to the four routes above.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`, and offering the tools
+to system administrators only with the other reads that answer administrators only.
+
+**Not covered yet:** the summaries and traces a run kept, which hold paths on the server; the import trees and
+simulation results the app shows during an import; and every write: saving and deleting settings. Exports, imports and
+simulations are left out on purpose.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -6991,6 +7071,18 @@ Apps are added in this order, each step in its own release-ready change.
        properties, referring pages, Jira issue keys and dependencies, and a space's baselines
      - [ ] Read: test results, a requirement's history, baseline comparisons and traceability reports
      - [ ] Write: create and change requirements, and freeze baselines (opt-in)
+   - **Project Configurator for Jira** (`com.awnaba.projectconfigurator.projectconfigurator`), by Appfire, chosen on
+     2026-12-27. After Requirement Yogi, it was the next app on this roadmap (1,579 installs). It keeps its own data: a
+     history of every configuration export and import it ran, with who ran it, when and with what result, and the
+     export and import settings saved for reuse, which agents are asked about when a project's configuration changed
+     after a migration or an import failed, and which Jira's own API can't give. Its REST routes take the signed-in Jira
+     user, so a personal access token works, and its filter answers system administrators only, so the tools are
+     offered to them only. A project an export setting names is given only when Jira lists it for the caller. Paths on
+     the server and usernames are never given, and nothing is exported, imported or simulated. The next is Google
+     Drive Connector in Jira (1,592), not yet checked.
+     - [x] Read: the history of exports and imports, and the saved export and import settings
+     - [ ] Read: the summary and trace a run kept, once they can be read without the paths on the server they hold
+     - [ ] Write: save and delete export and import settings (opt-in). Exports, imports and simulations stay out
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

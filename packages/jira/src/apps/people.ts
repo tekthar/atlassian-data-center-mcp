@@ -22,9 +22,15 @@ async function lookUp(key: string | undefined, username: string | undefined): Pr
 /** The display name for a user key, or else for a username, as Jira shows it to the caller. */
 const displayNameOf = async (ref: string) => (await lookUp(ref, undefined)) ?? lookUp(undefined, ref);
 
-/** Display names for the people named, each looked up once; those Jira doesn't show are left out. */
-export async function displayNames(refs: Iterable<string>): Promise<People> {
+async function namesOf(refs: Iterable<string>, nameOf: (ref: string) => Promise<string | undefined>): Promise<People> {
   const wanted = [...new Set([...refs].filter((ref) => ref.length > 0))];
-  const names = await Promise.all(wanted.map(async (ref) => [ref, await displayNameOf(ref)] as const));
+  const names = await Promise.all(wanted.map(async (ref) => [ref, await nameOf(ref)] as const));
   return new Map(names.filter((entry): entry is readonly [string, string] => entry[1] !== undefined));
 }
+
+/** Display names for the people named, each looked up once; those Jira doesn't show are left out. */
+export const displayNames = (refs: Iterable<string>): Promise<People> => namesOf(refs, displayNameOf);
+
+/** Display names for usernames, never read as user keys: a renamed user's key can equal another user's username. */
+export const displayNamesOfUsernames = (usernames: Iterable<string>): Promise<People> =>
+  namesOf(usernames, (username) => lookUp(undefined, username));

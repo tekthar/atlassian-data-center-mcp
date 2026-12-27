@@ -77,6 +77,9 @@ import { registerJemhReadTools } from './jemh/read-tools.js';
 import { RELEASE_NOTES_CATALOG } from './releasenotes/catalog.js';
 import { probeReleaseNotes } from './releasenotes/client.js';
 import { registerReleaseNotesReadTools } from './releasenotes/read-tools.js';
+import { PROJECT_CONFIGURATOR_CATALOG } from './projectconfigurator/catalog.js';
+import { probeProjectConfigurator } from './projectconfigurator/client.js';
+import { registerProjectConfiguratorReadTools } from './projectconfigurator/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -786,6 +789,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET on the app's POST /calendar/formatDate, which Jira answers 405 without running it while the app is installed.
     probe: probeReleaseNotes,
     register: registerReleaseNotesReadTools,
+  },
+  {
+    id: 'projectconfigurator',
+    name: 'Project Configurator for Jira',
+    catalog: PROJECT_CONFIGURATOR_CATALOG,
+    pluginKeys: ['com.awnaba.projectconfigurator.projectconfigurator'],
+    // GET /history-log/total/1, a count that changes nothing; the app's filter answers 403 to all but system admins.
+    probe: probeProjectConfigurator,
+    register: registerProjectConfiguratorReadTools,
   },
 ];
 
