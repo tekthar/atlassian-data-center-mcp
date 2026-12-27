@@ -49,7 +49,12 @@ const ADMIN_GATED_READ_TOOLS = [
   'jemh_getStatus', 'jemh_listProfiles',
   // Default Values: the configuration export answers system administrators only.
   'defaultvalues_getSchemes', 'defaultvalues_getTemplates',
+  // Project Configurator: `AdministratorAuthorizationFilter` on its REST API lets through system administrators only.
+  'projectconfigurator_listHistory', 'projectconfigurator_listExportSettings', 'projectconfigurator_listImportSettings',
 ];
+
+/** The reads an app answers system administrators only, so a Jira administrator isn't offered them. */
+const SYSTEM_ADMIN_ONLY = ['defaultvalues_', 'projectconfigurator_'];
 
 const ADMIN_KEYS = new Set(['ADMINISTER', 'SYSTEM_ADMIN']);
 const KEYS = ['ADMINISTER', 'SYSTEM_ADMIN', 'BROWSE_PROJECTS', 'CREATE_ISSUES'];
@@ -98,7 +103,8 @@ describe('app reads the app keeps for Jira administrators', () => {
     getPermissions.mockImplementation(granting(['ADMINISTER', 'SYSTEM_ADMIN']));
     const systemAdministrator = await offeredWith({});
 
-    expect(listed(administrator)).toEqual(ADMIN_GATED_READ_TOOLS.filter((name) => !name.startsWith('defaultvalues_')));
+    expect(listed(administrator)).toEqual(ADMIN_GATED_READ_TOOLS
+      .filter((name) => !SYSTEM_ADMIN_ONLY.some((prefix) => name.startsWith(prefix))));
     expect(listed(systemAdministrator)).toEqual(ADMIN_GATED_READ_TOOLS);
   });
 

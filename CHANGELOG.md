@@ -391,6 +391,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   a referring page or a dependency only when Confluence's search finds its page for you. Jira issues are given by key
   only. Built from version 4.7.3. See [Supported apps](docs/supported-apps.md#requirement-yogi-for-confluence).
 
+* **jira:** Project Configurator for Jira, read-only for now, in the `projectconfigurator_history` toolset that the
+  tool search offers when the app is installed: `projectconfigurator_listHistory` reads the configuration exports and
+  imports it ran, newest first, with when, the result, who ran them by display name and the kinds of files they kept,
+  and `projectconfigurator_listExportSettings` and `projectconfigurator_listImportSettings` list the settings saved
+  for reuse. The app answers system administrators only, so the tools are offered to no one else. An export setting's
+  projects are named only when Jira lists them for you. Paths on the server and usernames are never given, and nothing
+  is exported, imported or simulated. Built from version 5.2.1. See
+  [Supported apps](docs/supported-apps.md#project-configurator-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
