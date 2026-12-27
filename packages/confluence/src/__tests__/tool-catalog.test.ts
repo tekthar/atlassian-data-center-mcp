@@ -1,8 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { isGatewayTool, isToolAllowed, resolveToolPolicy } from '@mcp-dc/common';
+import { COMALA_CATALOG } from '../apps/comala/catalog.js';
+import { CONFIFORMS_CATALOG } from '../apps/confiforms/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
+import { EASY_DROPDOWN_CATALOG } from '../apps/easydropdown/catalog.js';
+import { ELEMENTS_SPREADSHEET_CATALOG } from '../apps/elementsspreadsheet/catalog.js';
 import { GLIFFY_CATALOG } from '../apps/gliffy/catalog.js';
+import { HANDY_MACROS_CATALOG } from '../apps/handymacros/catalog.js';
+import { OPEN_API_DOCS_CATALOG } from '../apps/openapidocs/catalog.js';
+import { QUESTIONS_CATALOG } from '../apps/questions/catalog.js';
+import { REQUIREMENT_YOGI_CATALOG } from '../apps/requirementyogi/catalog.js';
+import { SCROLL_CONTENT_CATALOG } from '../apps/scrollcontent/catalog.js';
+import { SCRIPTRUNNER_CATALOG } from '../apps/scriptrunner/catalog.js';
+import { VIEWTRACKER_CATALOG } from '../apps/viewtracker/catalog.js';
 import { CONFLUENCE_CORE_CATALOG, CONFLUENCE_TOOL_CATALOG } from '../tool-catalog.js';
 
 const SOURCE_DIR = path.join(__dirname, '..');
@@ -38,6 +49,17 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
   it.each([
     ['draw.io', DRAWIO_CATALOG, 'drawio_diagrams'],
     ['Gliffy', GLIFFY_CATALOG, 'gliffy_diagrams'],
+    ['Comala Document Management', COMALA_CATALOG, 'comala_workflows'],
+    ['ScriptRunner for Confluence', SCRIPTRUNNER_CATALOG, 'scriptrunner_script_editor,scriptrunner_builtin_scripts,scriptrunner_features'],
+    ['Questions for Confluence', QUESTIONS_CATALOG, 'questions_qa'],
+    ['Scroll Content Manager', SCROLL_CONTENT_CATALOG, 'scrollcontent_documents'],
+    ['Viewtracker', VIEWTRACKER_CATALOG, 'viewtracker_analytics'],
+    ['Elements Spreadsheet', ELEMENTS_SPREADSHEET_CATALOG, 'elementsspreadsheet_sheets'],
+    ['Handy Macros for Confluence', HANDY_MACROS_CATALOG, 'handymacros_statuses'],
+    ['ConfiForms for Confluence', CONFIFORMS_CATALOG, 'confiforms_forms'],
+    ['Open API Documentation for Confluence', OPEN_API_DOCS_CATALOG, 'openapidocs_specs,openapidocs_edit'],
+    ['Easy Dropdown Menu', EASY_DROPDOWN_CATALOG, 'easydropdown_menus'],
+    ['Requirement Yogi for Confluence', REQUIREMENT_YOGI_CATALOG, 'requirementyogi_requirements'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 
@@ -65,5 +87,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     for (const name of allowedBy({ TOOLSETS: 'all', READ_ONLY_MODE: 'true' })) {
       expect(CONFLUENCE_TOOL_CATALOG.tools[name].access).toBe('read');
     }
+    expect(allowedBy({ TOOLSETS: 'all', READ_ONLY_MODE: 'true' })).not.toContain('openapidocs_updateSpec');
+    expect(allowedBy({ TOOLSETS: 'all' })).toContain('openapidocs_updateSpec');
   });
 });

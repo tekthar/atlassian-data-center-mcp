@@ -16,6 +16,9 @@ import { ASSETS_CATALOG } from './assets/catalog.js';
 import { startAssetsRequest } from './assets/client.js';
 import { registerAssetsReadTools } from './assets/read-tools.js';
 import { registerAssetsWriteTools } from './assets/write-tools.js';
+import { BACKBONE_CATALOG } from './backbone/catalog.js';
+import { probeBackbone } from './backbone/client.js';
+import { registerBackboneReadTools } from './backbone/read-tools.js';
 import { BIGGANTT_CATALOG } from './biggantt/catalog.js';
 import { startBigGanttAuth } from './biggantt/client.js';
 import { registerBigGanttReadTools } from './biggantt/read-tools.js';
@@ -26,6 +29,72 @@ import { registerBigPictureWriteTools } from './bigpicture/write-tools.js';
 import { BIGTEMPLATE_CATALOG } from './bigtemplate/catalog.js';
 import { startBigTemplateAuth } from './bigtemplate/client.js';
 import { registerBigTemplateReadTools } from './bigtemplate/read-tools.js';
+import { CALENDAR_FOR_JIRA_CATALOG } from './calendarforjira/catalog.js';
+import { probeCalendarForJira } from './calendarforjira/client.js';
+import { registerCalendarForJiraReadTools } from './calendarforjira/read-tools.js';
+import { CAPTURE_CATALOG } from './capture/catalog.js';
+import { probeCapture } from './capture/client.js';
+import { registerCaptureReadTools } from './capture/read-tools.js';
+import { EVENT_CALENDAR_CATALOG } from './eventcalendar/catalog.js';
+import { probeEventCalendar } from './eventcalendar/client.js';
+import { registerEventCalendarReadTools } from './eventcalendar/read-tools.js';
+import { QMETRY_CATALOG } from './qmetry/catalog.js';
+import { probeQmetry } from './qmetry/client.js';
+import { registerQmetryReadTools } from './qmetry/read-tools.js';
+import { EASY_TEMPLATES_CATALOG } from './easytemplates/catalog.js';
+import { probeEasyTemplates } from './easytemplates/client.js';
+import { registerEasyTemplatesReadTools } from './easytemplates/read-tools.js';
+import { SIL_ENGINE_CATALOG } from './silengine/catalog.js';
+import { probeSilEngine } from './silengine/client.js';
+import { registerSilEngineReadTools } from './silengine/read-tools.js';
+import { RTM_CATALOG } from './rtm/catalog.js';
+import { probeRtm } from './rtm/client.js';
+import { registerRtmReadTools } from './rtm/read-tools.js';
+import { CANNED_RESPONSES_CATALOG } from './cannedresponses/catalog.js';
+import { probeCannedResponses } from './cannedresponses/client.js';
+import { registerCannedResponsesReadTools } from './cannedresponses/read-tools.js';
+import { ESU_CATALOG } from './esu/catalog.js';
+import { probeEsu } from './esu/client.js';
+import { registerEsuReadTools } from './esu/read-tools.js';
+import { STORY_MAP_CATALOG } from './storymap/catalog.js';
+import { probeStoryMap } from './storymap/client.js';
+import { registerStoryMapReadTools } from './storymap/read-tools.js';
+import { EASE_REQUIREMENTS_CATALOG } from './easerequirements/catalog.js';
+import { probeEaseRequirements } from './easerequirements/client.js';
+import { registerEaseRequirementsReadTools } from './easerequirements/read-tools.js';
+import { AGILE_POKER_CATALOG } from './agilepoker/catalog.js';
+import { probeAgilePoker } from './agilepoker/client.js';
+import { registerAgilePokerReadTools } from './agilepoker/read-tools.js';
+import { POWER_SCRIPTS_CATALOG } from './powerscripts/catalog.js';
+import { probePowerScripts } from './powerscripts/client.js';
+import { registerPowerScriptsReadTools } from './powerscripts/read-tools.js';
+import { SLACK_CATALOG } from './slack/catalog.js';
+import { probeSlack } from './slack/client.js';
+import { registerSlackReadTools } from './slack/read-tools.js';
+import { JEMH_CATALOG } from './jemh/catalog.js';
+import { probeJemh } from './jemh/client.js';
+import { registerJemhReadTools } from './jemh/read-tools.js';
+import { RELEASE_NOTES_CATALOG } from './releasenotes/catalog.js';
+import { probeReleaseNotes } from './releasenotes/client.js';
+import { registerReleaseNotesReadTools } from './releasenotes/read-tools.js';
+import { PROJECT_CONFIGURATOR_CATALOG } from './projectconfigurator/catalog.js';
+import { probeProjectConfigurator } from './projectconfigurator/client.js';
+import { registerProjectConfiguratorReadTools } from './projectconfigurator/read-tools.js';
+import { OBOARD_CATALOG } from './oboard/catalog.js';
+import { probeOboard } from './oboard/client.js';
+import { registerOboardReadTools } from './oboard/read-tools.js';
+import { ELEMENTS_CONNECT_CATALOG } from './elementsconnect/catalog.js';
+import { probeElementsConnect } from './elementsconnect/client.js';
+import { registerElementsConnectReadTools } from './elementsconnect/read-tools.js';
+import { DEFAULT_VALUES_CATALOG } from './defaultvalues/catalog.js';
+import { probeDefaultValues } from './defaultvalues/client.js';
+import { registerDefaultValuesReadTools } from './defaultvalues/read-tools.js';
+import { DYNAMIC_FORMS_CATALOG } from './dynamicforms/catalog.js';
+import { probeDynamicForms } from './dynamicforms/client.js';
+import { registerDynamicFormsReadTools } from './dynamicforms/read-tools.js';
+import { COPY_SYNC_CATALOG } from './elementscopysync/catalog.js';
+import { probeCopySync } from './elementscopysync/client.js';
+import { registerCopySyncReadTools } from './elementscopysync/read-tools.js';
 import { CMJ_CATALOG } from './cmj/catalog.js';
 import { probeCmj } from './cmj/client.js';
 import { registerCmjReadTools } from './cmj/read-tools.js';
@@ -68,9 +137,21 @@ import { registerPlanningPokerReadTools } from './planningpoker/read-tools.js';
 import { REFINED_CATALOG } from './refined/catalog.js';
 import { startRefinedRequest } from './refined/client.js';
 import { registerRefinedReadTools } from './refined/read-tools.js';
+import { RESOURCE_PLANNING_CATALOG } from './resourceplanning/catalog.js';
+import { probeResourcePlanning } from './resourceplanning/client.js';
+import { registerResourcePlanningReadTools } from './resourceplanning/read-tools.js';
 import { RICH_FILTERS_CATALOG } from './richfilters/catalog.js';
 import { startRichFiltersRequest } from './richfilters/client.js';
 import { registerRichFiltersReadTools } from './richfilters/read-tools.js';
+import { RISK_REGISTER_CATALOG } from './riskregister/catalog.js';
+import { probeRiskRegister } from './riskregister/client.js';
+import { registerRiskRegisterReadTools } from './riskregister/read-tools.js';
+import { TIMETRACKER_CATALOG } from './timetracker/catalog.js';
+import { probeTimetracker } from './timetracker/client.js';
+import { registerTimetrackerReadTools } from './timetracker/read-tools.js';
+import { REPORTS_TIMESHEETS_CATALOG } from './reportstimesheets/catalog.js';
+import { probeReportsTimesheets } from './reportstimesheets/client.js';
+import { registerReportsTimesheetsReadTools } from './reportstimesheets/read-tools.js';
 import { ROADMAPS_CATALOG } from './roadmaps/catalog.js';
 import { startRoadmapsRequest } from './roadmaps/client.js';
 import { registerRoadmapsReadTools } from './roadmaps/read-tools.js';
@@ -475,6 +556,248 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /rest/thescheduler/1.0/users/user-timezone, the signed-in user's time zone, which changes nothing.
     probe: probeTheScheduler,
     register: registerTheSchedulerReadTools,
+  },
+  {
+    id: 'resourceplanning',
+    name: 'DevSamurai Resource Planning',
+    catalog: RESOURCE_PLANNING_CATALOG,
+    pluginKeys: ['com.devsamurai.plugin.jira.team-board'],
+    // GET /rest/tbps/1.0/site/dateformat, Jira's date picker format, which changes nothing.
+    probe: probeResourcePlanning,
+    register: registerResourcePlanningReadTools,
+  },
+  {
+    id: 'backbone',
+    name: 'Backbone Work Sync',
+    catalog: BACKBONE_CATALOG,
+    pluginKeys: ['com.k15t.backbone.backbone-issue-sync'],
+    // GET /plugins/servlet/backbone-issue-sync/api/1/backboneInfo, Backbone's name and version, which changes nothing.
+    probe: probeBackbone,
+    register: registerBackboneReadTools,
+  },
+  {
+    id: 'calendarforjira',
+    name: 'Calendar for Jira',
+    catalog: CALENDAR_FOR_JIRA_CATALOG,
+    pluginKeys: ['doitbetter.calendar'],
+    // GET /rest/doitbetter-calendar/1.0/timeZone/regions, the time zone regions it offers, which changes nothing.
+    probe: probeCalendarForJira,
+    register: registerCalendarForJiraReadTools,
+  },
+  {
+    id: 'oboard',
+    name: 'OKR in Jira',
+    catalog: OBOARD_CATALOG,
+    pluginKeys: ['okrplugin_prod'],
+    // GET /rest/oboard/1.0/getPluginInfo, the app's version, which changes nothing.
+    probe: probeOboard,
+    register: registerOboardReadTools,
+  },
+  {
+    id: 'elementsconnect',
+    name: 'Elements Connect',
+    catalog: ELEMENTS_CONNECT_CATALOG,
+    pluginKeys: ['com.valiantys.jira.plugins.SQLFeed'],
+    // GET /rest/elements-connect/3.0/nFeed/field/input/configuration with no field ids, an empty list, which changes nothing.
+    probe: probeElementsConnect,
+    register: registerElementsConnectReadTools,
+  },
+  {
+    id: 'defaultvalues',
+    name: 'Default Values for \'Create Issue\' screen',
+    catalog: DEFAULT_VALUES_CATALOG,
+    pluginKeys: ['com.gebsun.plugins.jira.defaultvalues'],
+    // GET on the app's one POST route, which Jira answers 405 without running it while the app is installed.
+    probe: probeDefaultValues,
+    register: registerDefaultValuesReadTools,
+  },
+  {
+    id: 'dynamicforms',
+    name: 'Dynamic Forms for Jira',
+    catalog: DYNAMIC_FORMS_CATALOG,
+    pluginKeys: ['com.intenso.jira.plugin.dynamic-forms'],
+    probe: probeDynamicForms,
+    register: registerDynamicFormsReadTools,
+  },
+  {
+    id: 'elementscopysync',
+    name: 'Elements Copy & Sync',
+    catalog: COPY_SYNC_CATALOG,
+    pluginKeys: ['com.valiantys.jira.plugins.exocet.jira-plugin-exocet-pro'],
+    // GET /rest/exocet/1.0/exocet/admin/models/labels, the labels its configuration is filtered by; changes nothing.
+    probe: probeCopySync,
+    register: registerCopySyncReadTools,
+  },
+  {
+    id: 'riskregister',
+    name: 'Risk Register',
+    catalog: RISK_REGISTER_CATALOG,
+    pluginKeys: ['com.projectbalm.riskregister.riskregister-jira'],
+    // GET /rest/projectbalm/riskregister/1.0/models, the risk models, open to any signed-in user; changes nothing.
+    probe: probeRiskRegister,
+    register: registerRiskRegisterReadTools,
+  },
+  {
+    id: 'timetracker',
+    name: 'Timetracker',
+    catalog: TIMETRACKER_CATALOG,
+    pluginKeys: ['org.everit.jira.timetracker.plugin'],
+    // GET /rest/jttp-rest/latest/worklog-category/getEnabledCategories, the worklog attributes; changes nothing.
+    probe: probeTimetracker,
+    register: registerTimetrackerReadTools,
+  },
+  {
+    id: 'reportstimesheets',
+    name: 'Reports and Timesheets for Jira',
+    catalog: REPORTS_TIMESHEETS_CATALOG,
+    pluginKeys: ['com.kaanha.reports'],
+    // GET /rest/aio-jr/1.0/public/ping, which answers UP without making the app's profile of anyone; changes nothing.
+    probe: probeReportsTimesheets,
+    register: registerReportsTimesheetsReadTools,
+  },
+  {
+    id: 'capture',
+    name: 'Capture for Jira',
+    catalog: CAPTURE_CATALOG,
+    pluginKeys: ['com.atlassian.bonfire.plugin'],
+    // GET /rest/bonfire/1.0/plugin/details, the app's version and build; changes nothing.
+    probe: probeCapture,
+    register: registerCaptureReadTools,
+  },
+  {
+    id: 'eventcalendar',
+    name: 'Event Calendar for Jira',
+    catalog: EVENT_CALENDAR_CATALOG,
+    pluginKeys: ['aldeva.app.jira.team.calendar'],
+    // GET /secure/EventTypesGetAction.jspa, the app's fixed list of event types, which reads no table; changes nothing.
+    probe: probeEventCalendar,
+    register: registerEventCalendarReadTools,
+  },
+  {
+    id: 'qmetry',
+    name: 'QMetry Test Management for Jira',
+    catalog: QMETRY_CATALOG,
+    pluginKeys: ['com.infostretch.QmetryTestManager'],
+    // GET /rest/qtm4j/ui/latest/projects with one result, a page of the projects QMetry is on for; changes nothing.
+    probe: probeQmetry,
+    register: registerQmetryReadTools,
+  },
+  {
+    id: 'easytemplates',
+    name: 'Easy Templates for Jira',
+    catalog: EASY_TEMPLATES_CATALOG,
+    pluginKeys: ['com.appliger.jira.templates'],
+    // GET /rest/et/api/1.0/platform/context, whether Jira Software is installed; reads no template, changes nothing.
+    probe: probeEasyTemplates,
+    register: registerEasyTemplatesReadTools,
+  },
+  {
+    id: 'silengine',
+    name: 'SIL Engine',
+    catalog: SIL_ENGINE_CATALOG,
+    pluginKeys: ['com.keplerrominfo.jira.plugins.commons'],
+    // GET /rest/keplerrominfo/commons/latest/common/issuetype/expand without ids: an empty list for anyone signed in.
+    probe: probeSilEngine,
+    register: registerSilEngineReadTools,
+  },
+  {
+    id: 'rtm',
+    name: 'Requirements & Test Management for Jira',
+    catalog: RTM_CATALOG,
+    pluginKeys: ['com.deviniti.atlassian.apps.rtm'],
+    // GET /rest/rtm/1.0/testkey/mcp-dc-probe, whether a test key no item has is free: true; changes nothing.
+    probe: probeRtm,
+    register: registerRtmReadTools,
+  },
+  {
+    id: 'cannedresponses',
+    name: 'Canned Responses Pro Templates for Jira',
+    catalog: CANNED_RESPONSES_CATALOG,
+    pluginKeys: ['com.spartez.jira.plugins.commenttemplates'],
+    // GET /rest/comment-templates/1.0/license, whether the app's licence is valid; answers anyone, changes nothing.
+    probe: probeCannedResponses,
+    register: registerCannedResponsesReadTools,
+  },
+  {
+    id: 'esu',
+    name: 'ESU - Progress Bars, Budget & Hierarchy Sum-Up',
+    catalog: ESU_CATALOG,
+    pluginKeys: ['aptis.plugins.epicSumUp'],
+    // GET /rest/aptis/plugins/epicSumUp/1.0/licenseValidator, whether the app's licence is valid; changes nothing.
+    probe: probeEsu,
+    register: registerEsuReadTools,
+  },
+  {
+    id: 'storymap',
+    name: 'Agile User Story Map, Portfolio Roadmaps & Persona for Jira',
+    catalog: STORY_MAP_CATALOG,
+    pluginKeys: ['com.devsamurai.plugin.jira.story-mapping'],
+    // GET /plugins/servlet/smb/app, the app's version, which reads none of its tables; changes nothing.
+    probe: probeStoryMap,
+    register: registerStoryMapReadTools,
+  },
+  {
+    id: 'easerequirements',
+    name: 'easeRequirements - Requirements Management for Jira',
+    catalog: EASE_REQUIREMENTS_CATALOG,
+    pluginKeys: ['com.easesolutions.jira.plugins.requirements'],
+    // GET /rest/com.easesolutions.jira.plugins.requirements/1.0/version, the app's version; changes nothing.
+    probe: probeEaseRequirements,
+    register: registerEaseRequirementsReadTools,
+  },
+  {
+    id: 'agilepoker',
+    name: 'Agile Poker for Jira',
+    catalog: AGILE_POKER_CATALOG,
+    pluginKeys: ['com.spartez.jira.plugins.jiraplanningpoker'],
+    // GET /rest/pokerng/1.0/global-settings, how the app's pages connect for live updates; changes nothing.
+    probe: probeAgilePoker,
+    register: registerAgilePokerReadTools,
+  },
+  {
+    id: 'powerscripts',
+    name: 'Power Scripts for Jira',
+    catalog: POWER_SCRIPTS_CATALOG,
+    pluginKeys: ['com.keplerrominfo.jira.plugins.jjupin'],
+    // GET on the app's one POST route, which Jira answers 405 without running it while the app is installed.
+    probe: probePowerScripts,
+    register: registerPowerScriptsReadTools,
+  },
+  {
+    id: 'slack',
+    name: 'Slack for Jira Data Center',
+    catalog: SLACK_CATALOG,
+    pluginKeys: ['com.atlassian.jira.plugins.jira-slack-server-integration-plugin'],
+    // GET /rest/slack/1.0/info, the app's name and version, which it gives anyone; changes nothing.
+    probe: probeSlack,
+    register: registerSlackReadTools,
+  },
+  {
+    id: 'jemh',
+    name: 'Enterprise Mail Handler for Jira (JEMH)',
+    catalog: JEMH_CATALOG,
+    pluginKeys: ['com.javahollic.jira.jemh-ui'],
+    // GET on the app's POST /api/auditing/search, which Jira answers 405 without running it while the app is installed.
+    probe: probeJemh,
+    register: registerJemhReadTools,
+  },
+  {
+    id: 'releasenotes',
+    name: 'Automated Release Notes & Reports for Jira',
+    catalog: RELEASE_NOTES_CATALOG,
+    pluginKeys: ['amoeboids.releasenotes'],
+    // GET on the app's POST /calendar/formatDate, which Jira answers 405 without running it while the app is installed.
+    probe: probeReleaseNotes,
+    register: registerReleaseNotesReadTools,
+  },
+  {
+    id: 'projectconfigurator',
+    name: 'Project Configurator for Jira',
+    catalog: PROJECT_CONFIGURATOR_CATALOG,
+    pluginKeys: ['com.awnaba.projectconfigurator.projectconfigurator'],
+    // GET /history-log/total/1, a count that changes nothing; the app's filter answers 403 to all but system admins.
+    probe: probeProjectConfigurator,
+    register: registerProjectConfiguratorReadTools,
   },
 ];
 

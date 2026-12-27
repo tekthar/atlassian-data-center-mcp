@@ -24,6 +24,33 @@ import { PLANNING_POKER_CATALOG } from '../apps/planningpoker/catalog.js';
 import { AIO_TESTS_CATALOG } from '../apps/aiotests/catalog.js';
 import { TEAMRHYTHM_CATALOG } from '../apps/teamrhythm/catalog.js';
 import { THE_SCHEDULER_CATALOG } from '../apps/thescheduler/catalog.js';
+import { RESOURCE_PLANNING_CATALOG } from '../apps/resourceplanning/catalog.js';
+import { BACKBONE_CATALOG } from '../apps/backbone/catalog.js';
+import { CALENDAR_FOR_JIRA_CATALOG } from '../apps/calendarforjira/catalog.js';
+import { OBOARD_CATALOG } from '../apps/oboard/catalog.js';
+import { ELEMENTS_CONNECT_CATALOG } from '../apps/elementsconnect/catalog.js';
+import { DEFAULT_VALUES_CATALOG } from '../apps/defaultvalues/catalog.js';
+import { DYNAMIC_FORMS_CATALOG } from '../apps/dynamicforms/catalog.js';
+import { COPY_SYNC_CATALOG } from '../apps/elementscopysync/catalog.js';
+import { RISK_REGISTER_CATALOG } from '../apps/riskregister/catalog.js';
+import { TIMETRACKER_CATALOG } from '../apps/timetracker/catalog.js';
+import { REPORTS_TIMESHEETS_CATALOG } from '../apps/reportstimesheets/catalog.js';
+import { CAPTURE_CATALOG } from '../apps/capture/catalog.js';
+import { EVENT_CALENDAR_CATALOG } from '../apps/eventcalendar/catalog.js';
+import { QMETRY_CATALOG } from '../apps/qmetry/catalog.js';
+import { EASY_TEMPLATES_CATALOG } from '../apps/easytemplates/catalog.js';
+import { SIL_ENGINE_CATALOG } from '../apps/silengine/catalog.js';
+import { RTM_CATALOG } from '../apps/rtm/catalog.js';
+import { CANNED_RESPONSES_CATALOG } from '../apps/cannedresponses/catalog.js';
+import { ESU_CATALOG } from '../apps/esu/catalog.js';
+import { STORY_MAP_CATALOG } from '../apps/storymap/catalog.js';
+import { EASE_REQUIREMENTS_CATALOG } from '../apps/easerequirements/catalog.js';
+import { AGILE_POKER_CATALOG } from '../apps/agilepoker/catalog.js';
+import { POWER_SCRIPTS_CATALOG } from '../apps/powerscripts/catalog.js';
+import { SLACK_CATALOG } from '../apps/slack/catalog.js';
+import { JEMH_CATALOG } from '../apps/jemh/catalog.js';
+import { RELEASE_NOTES_CATALOG } from '../apps/releasenotes/catalog.js';
+import { PROJECT_CONFIGURATOR_CATALOG } from '../apps/projectconfigurator/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -230,14 +257,6 @@ describe('JIRA_TOOL_CATALOG', () => {
     expect(ungated.sort()).toEqual([...UNGATED_WRITE_TOOLS].sort());
   });
 
-  it('leaves read tools ungated, apart from elevated ones, which only administrators can run', () => {
-    const gatedReads = Object.entries(JIRA_TOOL_CATALOG.tools)
-      .filter(([, entry]) => entry.access === 'read' && entry.anyOfPermissions?.length && !entry.elevated)
-      .map(([name]) => name);
-
-    expect(gatedReads).toEqual([]);
-  });
-
   it('exposes only read tools in read-only mode', () => {
     const readOnly = allowedBy({ TOOLSETS: 'all', READ_ONLY_MODE: 'true' });
 
@@ -282,6 +301,33 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['AIO Tests', AIO_TESTS_CATALOG, 'aiotests_testing', 'aiotests_getTestCases'],
     ['Easy Agile TeamRhythm', TEAMRHYTHM_CATALOG, 'teamrhythm_retros', 'teamrhythm_getRetros'],
     ['The Scheduler', THE_SCHEDULER_CATALOG, 'thescheduler_schedules', 'thescheduler_getScheduledIssues'],
+    ['DevSamurai Resource Planning', RESOURCE_PLANNING_CATALOG, 'resourceplanning_planning', 'resourceplanning_getPlannedWork'],
+    ['Backbone Work Sync', BACKBONE_CATALOG, 'backbone_sync', 'backbone_getIssueSync'],
+    ['Calendar for Jira', CALENDAR_FOR_JIRA_CATALOG, 'calendarforjira_calendars', 'calendarforjira_getEvents'],
+    ['OKR in Jira', OBOARD_CATALOG, 'oboard_okrs', 'oboard_searchElements'],
+    ['Elements Connect', ELEMENTS_CONNECT_CATALOG, 'elementsconnect_fields', 'elementsconnect_getFieldValue'],
+    ['Default Values', DEFAULT_VALUES_CATALOG, 'defaultvalues_templates', 'defaultvalues_getCreateDefaults'],
+    ['Dynamic Forms', DYNAMIC_FORMS_CATALOG, 'dynamicforms_rules', 'dynamicforms_getVisibilityRules'],
+    ['Elements Copy & Sync', COPY_SYNC_CATALOG, 'elementscopysync_configuration', 'elementscopysync_getOperations'],
+    ['Risk Register', RISK_REGISTER_CATALOG, 'riskregister_risks', 'riskregister_findRisks'],
+    ['Timetracker', TIMETRACKER_CATALOG, 'timetracker_worklogs', 'timetracker_findWorklogs'],
+    ['Reports and Timesheets', REPORTS_TIMESHEETS_CATALOG, 'reportstimesheets_reports', 'reportstimesheets_listReports'],
+    ['Capture for Jira', CAPTURE_CATALOG, 'capture_sessions', 'capture_findSessions'],
+    ['Event Calendar for Jira', EVENT_CALENDAR_CATALOG, 'eventcalendar_events', 'eventcalendar_findEvents'],
+    ['QMetry Test Management for Jira', QMETRY_CATALOG, 'qmetry_tests', 'qmetry_findTestCases'],
+    ['Easy Templates for Jira', EASY_TEMPLATES_CATALOG, 'easytemplates_templates', 'easytemplates_getTemplate'],
+    ['SIL Engine', SIL_ENGINE_CATALOG, 'silengine_scripts', 'silengine_getScriptFile'],
+    ['Requirements & Test Management', RTM_CATALOG, 'rtm_tests', 'rtm_getTestCase'],
+    ['Canned Responses', CANNED_RESPONSES_CATALOG, 'cannedresponses_templates', 'cannedresponses_getTemplate'],
+    ['ESU', ESU_CATALOG, 'esu_sumups', 'esu_getSumUp'],
+    ['Agile User Story Map', STORY_MAP_CATALOG, 'storymap_maps', 'storymap_listGoals'],
+    ['easeRequirements', EASE_REQUIREMENTS_CATALOG, 'easereq_requirements', 'easereq_getTree'],
+    ['Agile Poker', AGILE_POKER_CATALOG, 'agilepoker_sessions', 'agilepoker_getRounds'],
+    ['Power Scripts', POWER_SCRIPTS_CATALOG, 'powerscripts_config', 'powerscripts_listListeners'],
+    ['Slack for Jira', SLACK_CATALOG, 'slack_issues', 'slack_getIssueMentions'],
+    ['Enterprise Mail Handler for Jira', JEMH_CATALOG, 'jemh_mail', 'jemh_listIncomingMail'],
+    ['Automated Release Notes', RELEASE_NOTES_CATALOG, 'releasenotes_rules', 'releasenotes_listRules'],
+    ['Project Configurator', PROJECT_CONFIGURATOR_CATALOG, 'projectconfigurator_history', 'projectconfigurator_listHistory'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map, easeRequirements, Agile Poker, Power Scripts, Slack for Jira, JEMH, Automated Release Notes, Project Configurator and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 258 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests), automation
-(ScriptRunner, JMWE, Jira Workflow Toolbox), time tracking (Tempo Timesheets, Timesheet Tracking), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt), code
-(Git Integration), notifications (Inbox), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue), issue templates (Issue Templates), configuration management (Configuration Manager), issue sync (Exalate), estimation (Planning Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+**Works with your Marketplace apps:** 372 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management), requirements (easeRequirements), automation
+(ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine, Power Scripts), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map), code
+(Git Integration), notifications (Inbox), chat (Slack for Jira), IT assets (Assets), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue, JEMH), reply templates (Canned Responses), progress roll-ups (ESU), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager, Project Configurator), release notes (Automated Release Notes), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker, Agile Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -449,12 +449,47 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | AIO Tests, test cases, cycles and runs | 4 | Beta, read-only |
 | Easy Agile TeamRhythm, retrospectives and story maps | 16 | Beta, read-only |
 | The Scheduler, recurring scheduled issues | 6 | Beta, read-only |
+| DevSamurai Resource Planning, resource planning and Gantt charts | 10 | Beta, read-only |
+| Backbone Work Sync, issue sync between Jira projects | 5 | Beta, read-only |
+| Calendar for Jira, team calendars of issues and events | 4 | Beta, read-only |
+| OKR in Jira, objectives, key results and check-ins | 10 | Beta, read-only |
+| Elements Connect, fields from external data sources | 7 and 8 | Beta, read-only |
+| Default Values for 'Create Issue' screen, create screen defaults | 7 | Beta, read-only |
+| Dynamic Forms for Jira, field and tab visibility rules | 8 | Beta, read-only |
+| Elements Copy & Sync, issue copy and sync between projects, Jira instances and Confluence | 4 and 5 | Beta, read-only |
+| Risk Register, risks scored by probability and impact | 9 | Beta, read-only |
+| Timetracker, worklog reports and attributes | 7 | Beta, read-only |
+| Reports and Timesheets for Jira, saved reports, teams and timesheet approvals | 8 | Beta, read-only |
+| Capture for Jira, exploratory test sessions, their notes and raised issues | 11 | Beta, read-only |
+| Event Calendar for Jira, team and personal calendars of events | 1 | Beta, read-only |
+| QMetry Test Management for Jira, test cases, cycles and their results | 4 | Beta, read-only |
+| Easy Templates for Jira, templates that create trees of issues | 3 | Beta, read-only |
+| SIL Engine, the SIL scripting language behind Power Scripts | 8 | Beta, read-only |
+| Requirements & Test Management for Jira, requirements, test cases, plans and executions | 11 | Beta, read-only |
+| Canned Responses Pro Templates for Jira, reply templates for comments | 4 | Beta, read-only |
+| ESU - Progress Bars, Budget & Hierarchy Sum-Up, sums rolled up an issue hierarchy | 4 | Beta, read-only |
+| Agile User Story Map, Portfolio Roadmaps & Persona for Jira, story map goals, personas, milestones and notes | 8 | Beta, read-only |
+| easeRequirements - Requirements Management for Jira, requirements trees, child requirements and baselines | 5 | Beta, read-only |
+| Agile Poker for Jira, estimation sessions, rounds and votes | 5 and 6 | Beta, read-only |
+| Power Scripts for Jira, where SIL scripts run: listeners, jobs, panels, Live Fields and workflows | 8 | Beta, read-only |
+| Slack for Jira Data Center, Slack messages that mention issues and issues' own channels | 5 and 6 | Beta, read-only |
+| Enterprise Mail Handler for Jira (JEMH), mail turned into issues: status, profiles and each project's mail audit | 7 | Beta, read-only |
+| Automated Release Notes & Reports for Jira, release note rules, templates and the log of their runs | 8 | Beta, read-only |
+| Project Configurator for Jira, the history of configuration exports and imports and their saved settings | 5 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
 checked, but not yet run against a live instance of the app. [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists the
 exact versions each app's tools were built from and how they were checked.
+
+Some apps answer their configuration to Jira administrators only, whatever their own settings say: ScriptRunner's
+script editor, built-in scripts and features, JMWE's workflow extensions and actions, Jira Workflow Toolbox,
+Configuration Manager, Exalate's connections, errors, queue and triggers, Dynamic Forms' rules, Elements Copy & Sync,
+Elements Connect's configuration, SIL Engine, Power Scripts, JEMH's status and profiles, and Default Values' schemes
+and templates and Project Configurator, which answer system administrators only. Those read tools are offered only to the people the app answers, so nobody else is shown
+tools that would only be refused. An administrator needs no setting for them; `PERMISSION_FILTER=off` offers them to
+everyone.
 
 ### Checking which apps were found
 
@@ -503,8 +538,9 @@ from an execution deletes its results.
 | `scriptrunner_behaviours`: behaviours and where they apply | `scriptrunner_getBehaviours`, `scriptrunner_saveBehaviour`, `scriptrunner_setBehaviourEnabled`, `scriptrunner_mapBehaviour`, `scriptrunner_unmapBehaviour` (all four destructive, opt-in) |
 | `scriptrunner_console`: run Groovy on the Jira server | `scriptrunner_runConsoleScript` (destructive, opt-in) |
 
-ScriptRunner decides who may use these: mostly Jira administrators, or the users its own permission settings allow.
-Anyone else gets a 403 that says so. Only the JQL function docs are open to every user.
+ScriptRunner lets only Jira administrators use these, and its own permission settings can narrow that further, so
+only they are offered them. Only the JQL function docs are open to every user. With `PERMISSION_FILTER=off`, anyone
+else gets a 403 that says so.
 
 Running Groovy, running a built-in script, saving a script file and changing behaviours can change anything on your
 Jira, or everyone's screens, and nothing undoes them. Each of those tools is off until its own setting in [Turning on risky tools](#settings) is `true`,
@@ -566,9 +602,9 @@ permissions decide who may submit and review timesheets.
 | `jmwe_actions`: event-based and scheduled actions | `jmwe_getEventBasedActions`, `jmwe_getScheduledActions`, `jmwe_getScheduledActionStatus`, `jmwe_runScheduledAction` (destructive, opt-in) |
 | `jmwe_logs`: execution logs | `jmwe_getLogs`, `jmwe_getLogDetails` |
 
-JMWE lets only Jira administrators read its workflow extensions, shared items and actions, and decides itself who
-may read its logs. `jmwe_runScheduledAction` is off
-unless `JIRA_JMWE_SCHEDULED_ACTION_RUN_ENABLED` is `true`, like ScriptRunner's tools that run code.
+JMWE lets only Jira administrators read its workflow extensions, shared items and actions, so only they are offered
+those tools, and decides itself who may read its logs. `jmwe_runScheduledAction` is off unless
+`JIRA_JMWE_SCHEDULED_ACTION_RUN_ENABLED` is `true`, like ScriptRunner's tools that run code.
 
 **Structure** tools:
 
@@ -769,8 +805,9 @@ settings; Extension for JSM checks no permission of its own on these routes.
 | `jwt_automation`: the audit log of its post-functions, conditions and validators, its automation rules, and the web service connections and remote actions they call | `jwt_searchAuditLog`, `jwt_getAutomationRules`, `jwt_getAutomationRule`, `jwt_getConnections`, `jwt_getRemoteActions` |
 
 `jwt_searchAuditLog` answers why a Jira Workflow Toolbox post-function, condition or validator failed or did something
-on an issue, with the expressions it ran when asked. Jira Workflow Toolbox answers all five to Jira administrators
-only. Connections are listed without their tokens or header values, and remote actions without their request bodies.
+on an issue, with the expressions it ran when asked. Jira Workflow Toolbox answers all five to Jira administrators only,
+so only they are offered them. Connections are listed without their tokens or header values, and remote actions without
+their request bodies.
 
 **Smart Checklists for Jira** tools, all read-only for now:
 
@@ -807,9 +844,9 @@ with `cmj_getAuditLog` to see what was deployed, when and by whom, then read an 
 |---|---|
 | `exalate_sync`: sync connections and their health, sync errors, the outgoing and incoming sync queue, triggers, and an issue's sync status with its twin on the other side | `exalate_getConnections`, `exalate_getErrors`, `exalate_getError`, `exalate_getSyncQueue`, `exalate_getIssueSyncStatus`, `exalate_getTriggers` |
 
-Anyone who may browse an issue can check its sync status with `exalate_getIssueSyncStatus`. Exalate answers the
-others to Jira administrators only. To find out why a change didn't arrive on the other side, start with
-`exalate_getErrors` for the issue, then `exalate_getSyncQueue`.
+Anyone who may browse an issue can check its sync status with `exalate_getIssueSyncStatus`. Exalate answers the others
+to Jira administrators only, so only they are offered them. To find out why a change didn't arrive on the other side,
+start with `exalate_getErrors` for the issue, then `exalate_getSyncQueue`.
 
 **Planning Poker** tools, all read-only for now:
 
@@ -853,6 +890,399 @@ access to it and may browse the project. Every project's scheduled issues and ru
 administrator. People come back as usernames with their display names. To find out why a recurring issue wasn't
 created, start with `thescheduler_getRunHistory` and `failedOnly`.
 
+**DevSamurai Resource Planning** tools (Project Management, Resource Planning & Gantt Chart for Jira), all read-only
+for now:
+
+| Toolset | Tools |
+|---|---|
+| `resourceplanning_planning`: teams, the work planned for people and issues day by day, an issue's planning history and task notes, time off, holiday calendars and capacity profiles | `resourceplanning_getTeams`, `resourceplanning_getPlannedWork`, `resourceplanning_getIssuePlan`, `resourceplanning_getTaskNotes`, `resourceplanning_getTimeOff`, `resourceplanning_getHolidayCalendars`, `resourceplanning_getCapacityProfiles` |
+
+Projects and issues go by key and people by Jira username. Planned work is read only in projects you may browse, an
+issue's plan needs permission to browse the issue, and a task's notes permission to schedule, assign or edit its issue.
+Teams, time off, holiday calendars and capacity profiles are the app's own and any Jira user can read them, as in the
+app. The notes people add to their time off are left out. To see who is planned on what next week, start with `resourceplanning_getPlannedWork` and the people or projects.
+
+**Backbone Work Sync** tools, all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `backbone_sync`: synchronizations between Jira projects, their status, sync errors and configuration conflicts, and which issue each synced issue is paired with | `backbone_getSynchronizations`, `backbone_getSynchronization`, `backbone_getConflicts`, `backbone_getIssueSync`, `backbone_getSyncedIssues` |
+
+Backbone answers Jira administrators, and administrators of a synchronized project when its settings let their group
+use it; project administrators list synchronizations by naming their project. An issue's twin is read only for an
+issue you may browse, and a synchronization's issue pairs leave out those whose issue you may not browse. The
+connection's sync user, proxy and message queues, and the people its notifications go to, are left out. To find the
+issue on the other side, start with `backbone_getIssueSync`.
+
+**Calendar for Jira** tools (Doitbetter), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `calendarforjira_calendars`: the calendars you may see, and the issues, events, sprints and versions on them in a date range or for one issue | `calendarforjira_getCalendars`, `calendarforjira_getCalendar`, `calendarforjira_getEvents`, `calendarforjira_getIssueEvents` |
+
+Calendar for Jira needs the Calendar Users global permission, and a calendar answers only the people it is shared
+with and Jira administrators. Issues, sprints and versions come from Jira as you, so only those you may see appear; an
+issue linked to an event that you may not browse is counted as hidden. An imported event's attendees, the colours and
+each calendar's export link are left out. Events are read up to 366 days at a time. To see what's on next month, start
+with `calendarforjira_getCalendars`, then `calendarforjira_getEvents`.
+
+**OKR in Jira** tools (Oboard), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `oboard_okrs`: your OKR workspaces and their intervals, and the objectives and key results in them with progress, status, owners, check-ins and comments | `oboard_getWorkspaces`, `oboard_getIntervals`, `oboard_searchElements`, `oboard_getElement`, `oboard_getCheckins`, `oboard_getComments` |
+
+The tools need the app's OBoard access global permission, the one that shows its menu item: each call first asks
+Jira whether you have it, and reads nothing from the app without it. OKR in Jira then shows what your workspace roles
+let you read: a private objective only to the people it is shared with, and an objective or key result linked to a
+Jira issue only when you may browse the issue. People's email addresses and avatars, colours and custom field values
+are left out. The app signs you in to its own accounts on every call, which the first time adds you to its public
+workspaces, as opening its pages does. To report on this quarter's goals, start
+with `oboard_getWorkspaces`, then `oboard_getIntervals` and `oboard_searchElements`.
+
+**Elements Connect** tools (Elements), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `elementsconnect_fields`: the fields connected to external data sources, their values on an issue and the options they offer, and, for administrators, each field's data source, query, templates and dependencies | `elementsconnect_getConnectedFields`, `elementsconnect_getFieldValue`, `elementsconnect_searchFieldOptions`, `elementsconnect_getFieldConfigurations`, `elementsconnect_getFieldConfiguration`, `elementsconnect_getDataSources` |
+
+Jira's issue tools give a connected field's stored keys; `elementsconnect_getFieldValue` runs the field's query and
+gives what people see, as plain text, to those who may browse the issue. `elementsconnect_searchFieldOptions` lists the
+values the field offers, with the key to set through the issue tools, to those who may edit the issue or browse the
+project an issue is being created in; it only reads. The configuration and data source tools answer Jira administrators
+only, and only they are offered them. A data source's password, headers, certificate and OAuth tokens are never read,
+and a password in a URL or a secret query parameter, such as `token` or `api_key`, is masked. To find why a connected
+field is empty, start with `elementsconnect_getConnectedFields`, then `elementsconnect_getFieldConfigurations`.
+
+**Default Values for 'Create Issue' screen** tools (Big Fig Tree), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `defaultvalues_templates`: what the create screen fills in for a project and issue type, and, for system administrators, the schemes and templates behind it | `defaultvalues_getCreateDefaults`, `defaultvalues_getSchemes`, `defaultvalues_getTemplates` |
+
+`defaultvalues_getCreateDefaults` gives what the create screen fills in for a project and issue type, with dates worked
+out, to those who may create issues in the project: Default Values doesn't check the project itself, so the tool asks
+Jira first. The assignee comes without an email address. `defaultvalues_getSchemes` and `defaultvalues_getTemplates`,
+offered to Jira system administrators only, read the app's configuration export, which answers no one else: which
+template each project's scheme gives each issue type, and each template's values as stored. To find why a new issue's
+field was pre-filled, start with `defaultvalues_getCreateDefaults`.
+
+**Dynamic Forms for Jira** tools (Deviniti), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `dynamicforms_rules`: Dynamic Forms for Jira: its fields, and, for administrators, the rules that show, hide and require fields and tabs when an option is picked | `dynamicforms_getFields`, `dynamicforms_getVisibilityRules`, `dynamicforms_getTabRules`, `dynamicforms_getRuleGraph`, `dynamicforms_getRuleProblems` |
+
+`dynamicforms_getFields` lists the app's fields from Jira's own field list, which anyone may read. The other tools,
+offered to Jira administrators only, read the rules shown on the app's administration pages: the app's API doesn't check
+who asks, so each tool asks Jira first, and reads nothing for anyone else. For a select field, which fields each option
+shows and makes required, with their tooltips and messages; for a Tabs Visibility Control, which tabs each option shows;
+how the rules chain; and the rules the app's own check finds broken. They read up to ten of a field's contexts at a
+time. To find why a field appeared or became required, start with `dynamicforms_getFields`, then
+`dynamicforms_getVisibilityRules`.
+
+**Elements Copy & Sync** tools (Elements), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `elementscopysync_configuration`: Elements Copy & Sync, for administrators: the operations that copy issues to other projects, Jira instances or Confluence pages, the synchronisations that keep linked issues alike, their field mappings, and the data panels | `elementscopysync_getOperations`, `elementscopysync_getOperation`, `elementscopysync_getSynchronisations`, `elementscopysync_getFieldMappings`, `elementscopysync_getDataPanels` |
+
+The tools read the configuration shown on the app's administration pages, which are for Jira administrators, so only
+they are offered them: each tool asks Jira first whether you are one, and reads nothing for anyone else. They read the
+operations offered on issues, with what each creates, where, how it is linked, and where and to whom it is offered; one
+operation in full, with what it copies and its field or page mapping; the synchronisations, with the link types they
+follow, their JQL, and what they copy; the field and page mappings; and the data panels. Jira's ids are named from
+Jira's own lists; another Jira's or Confluence's ids, reached through an application link, stay as they are. They never
+run an operation or a synchronisation. To find why an issue was copied or a field changed on a linked issue, start with
+`elementscopysync_getOperations` or `elementscopysync_getSynchronisations`.
+
+**Risk Register** tools (ProjectBalm), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `riskregister_risks`: Risk Register: the risk models (probability and impact scales, levels of risk and the matrix) and the risks in a project or issue, with their inherent and residual level of risk | `riskregister_getRiskModels`, `riskregister_getRiskModel`, `riskregister_getRisk`, `riskregister_findRisks` |
+
+A risk is an issue whose Risk Register Impact and Probability fields are set. `riskregister_findRisks` lists a
+project's risks and `riskregister_getRisk` reads one, with its inherent and residual probability, impact and level of
+risk, worked out from the project's risk model as the app does, and its treatment and plans. Risks are read through
+Jira's own issue and search APIs, so only issues you may browse. `riskregister_getRiskModels` and
+`riskregister_getRiskModel` read the models: their scales, levels of risk and matrix. A model is shown only when it is
+the default, applies to a project you may browse, or you are a Jira administrator, and only the projects you may browse
+are named.
+
+**Timetracker** tools (STAGIL by catworkx), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `timetracker_worklogs`: Timetracker: the work logged in a date range, by person, group, project or issue, with the attributes the app adds to each worklog, and the attributes people may pick | `timetracker_findWorklogs`, `timetracker_getWorklog`, `timetracker_getWorklogAttributes` |
+
+`timetracker_findWorklogs` finds the work logged between two days with Timetracker's reports, by person, group, project
+or issue, with the attributes (such as Billable) people picked for each worklog; `timetracker_getWorklog` reads one
+worklog by id, and `timetracker_getWorklogAttributes` lists the attributes. The reports are open to the groups the app's
+settings name, and show other people's work only when those settings let you see it. A worklog is returned only once
+Jira shows it to you, so one limited to a group or role you're not in is left out, and its author, start, time spent
+and comment are Jira's. Costs and cost rates are left out.
+
+**Reports and Timesheets** tools (Appfire), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `reportstimesheets_reports`: Reports and Timesheets: your saved reports and those shared with you, your teams, and the timesheets waiting for your approval | `reportstimesheets_listReports`, `reportstimesheets_listTeams`, `reportstimesheets_listTimesheetApprovals` |
+
+`reportstimesheets_listReports` lists the reports you saved and those shared with you, with their category, owner,
+pages, and whether they are published or emailed on a schedule; `reportstimesheets_listTeams` lists your teams and
+those shared with you, with their members; and `reportstimesheets_listTimesheetApprovals` lists the timesheets the
+people you approve for submitted, waiting for your approval or already decided. The tools answer only Jira
+administrators and the groups the app's settings open it to, as its menu does. People are named by username and
+display name, without email; a report's published link and access code, and a timesheet's time data, are left out.
+
+**Capture for Jira** tools (Atlassian), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `capture_sessions`: Capture for Jira: exploratory test sessions, with their status, assignee, notes, participants and the issues raised in them | `capture_findSessions`, `capture_getSession` |
+
+`capture_findSessions` finds test sessions a page at a time by project, assignee, status or name, with the app's own
+search, which keeps to the projects you may browse; `capture_getSession` reads one session by id, with its additional
+information, time spent, the issues it tests and those raised in it, its participants and its notes as text, a page at
+a time. A session is shown only once Jira finds its project for you, as the app's own search does.
+Raised issues are those Jira's search finds for you. People are named by username and display name, without avatars.
+
+**Event Calendar for Jira** tools (Aldeva Digital), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `eventcalendar_events`: Event Calendar for Jira: team and personal calendars, and their events with their type, dates, owner and participants | `eventcalendar_listCalendars`, `eventcalendar_findEvents`, `eventcalendar_getEvent` |
+
+`eventcalendar_listCalendars` lists the calendars the app shows you: your personal calendar, the team calendars you
+restricted to yourself and the open ones, with who may see each. `eventcalendar_findEvents` finds their events between
+two days (from today for a month by default), by calendar, type such as Out of office or Vacations, or title, a page at
+a time in order of start, with the events you're invited to; `eventcalendar_getEvent` reads one by uuid. The app's
+actions that read events check nothing, so the tools keep to the calendars it lists for you, and show an event from
+another calendar only when you're among its participants. People are named by display name only: participants from
+outside Jira are counted without their email addresses, and avatars and reminders are left out.
+
+**QMetry Test Management for Jira** tools (QMetry), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `qmetry_tests`: QMetry Test Management: the projects it is on for, test cases with their steps, and test cycles with their test cases' results | `qmetry_listProjects`, `qmetry_findTestCases`, `qmetry_getTestCase`, `qmetry_findTestCycles`, `qmetry_getTestCycle` |
+
+`qmetry_listProjects` lists the projects QMetry is switched on for. `qmetry_findTestCases` and `qmetry_findTestCycles`
+search one project's test cases or test cycles, optionally by text, a page at a time. `qmetry_getTestCase` reads a test
+case by key or id, at its latest version or the one you name, with its steps, test data and expected results as text,
+including those of shared test cases it links. `qmetry_getTestCycle` reads a test cycle with its test cases and their
+latest result, who ran them, environment, build and comment. QMetry checks its own permissions only in projects where
+they're switched on, so the tools show a project, and anything in it, only when Jira gives you Browse projects there. A
+cycle's test cases and a shared test case's steps can come from other projects; those from projects you may not browse
+are left out and only counted. People are named by display name only; custom fields and attachment file names are left
+out. The tools call the API QMetry's own pages use, which takes your Jira sign-in; QMetry's documented Open API also
+needs an API key QMetry issues, which the tools don't use.
+
+**Easy Templates for Jira** tools (AppLiger), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `easytemplates_templates`: Easy Templates: issue templates, the issues each creates with their field values, and the variables it asks for | `easytemplates_listTemplates`, `easytemplates_getTemplate` |
+
+`easytemplates_listTemplates` lists the templates, optionally those offered in one project or by name, with the
+projects they're offered in, the issue types they're the default for and their variables. `easytemplates_getTemplate`
+reads one with the variables it asks for and the tree of issues it creates, a page at a time, each with its summary,
+issue type, project and the values it fills in, named as Jira names the fields. Easy Templates shows every template to
+anyone signed in, so the tools show one only when it is open to all projects or kept to a project Jira lets you browse.
+An issue created in a project you may not browse is left out and counted, as are fields that point at other issues or
+projects. People are named by display name only.
+
+**SIL Engine** tools (Appfire), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `silengine_scripts`: SIL Engine (Power Scripts): the SIL Manager's script files, the SIL documentation of each routine, and custom field aliases with where scripts use them | `silengine_listScriptFiles`, `silengine_getScriptFile`, `silengine_searchHelp`, `silengine_getHelpArticle`, `silengine_getFieldAliases`, `silengine_findFieldUsage` |
+
+`silengine_listScriptFiles` lists the SIL Manager's trees, such as `kepler.home`, and the directories and files in one,
+a page at a time, each by its path on the Jira server, and `silengine_getScriptFile` reads a file's text as stored.
+`silengine_searchHelp` looks up the SIL documentation by one word, such as a routine's name, and
+`silengine_getHelpArticle` reads an article with a routine's syntax, parameters, return type and example.
+`silengine_getFieldAliases` lists the aliases scripts can name custom fields by, and `silengine_findFieldUsage` finds
+where scripts use a field, by file and line or by integration point. SIL Engine answers only Jira administrators and
+checks that itself, so only they are offered the tools, and its own SIL security settings can keep a file even from
+them. The tools send a path only when it is in the tree it names, checked against the tree's top directories, so a path
+elsewhere on the Jira server is refused. Nothing is run, checked or saved.
+
+**Requirements & Test Management for Jira** tools (Deviniti), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `rtm_tests`: Requirements & Test Management for Jira: the folder trees of a project, requirements with the test cases covering them, test cases with their steps, test plans, and test executions with their results | `rtm_getTree`, `rtm_getRequirement`, `rtm_getTestCase`, `rtm_getTestPlan`, `rtm_getTestExecution`, `rtm_getTestCaseExecution` |
+
+`rtm_getTree` reads one of a project's trees, of requirements, test cases, test plans, test executions or defects, with
+its folders, a page at a time, and gives each item's test key, which the other tools take; it is usually the issue's
+key. `rtm_getRequirement` reads a requirement with the test cases that cover it, and `rtm_getTestCase` a test case with
+its steps and the requirements it covers. `rtm_getTestPlan` reads a test plan with its test cases and the test
+executions made from it, and `rtm_getTestExecution` a test execution with its test case executions, a page at a time.
+`rtm_getTestCaseExecution` reads one with each step's status, actual result and defects. The app lets Jira check the
+item read, but not the issues it links to it, a test case execution's test case and test execution, or a project's
+tree, so the tools ask for a tree only in a project Jira lets you browse, show a test case execution only when Jira
+shows you both its test case and its test execution, and show each linked issue only when Jira's search finds it for
+you, counting the others. Step groups shared from another test case are left out and counted, since the app doesn't
+say which test case they come from. People are named by display name only.
+
+**Canned Responses Pro Templates for Jira** tools (Appfire), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `cannedresponses_templates`: Canned Responses Pro Templates for Jira: the reply templates offered to you, your own, the global ones and a project's, and their text | `cannedresponses_listTemplates`, `cannedresponses_getTemplate` |
+
+`cannedresponses_listTemplates` lists the reply templates the app's comment editor offers you: your own personal
+templates, and with a project, the global templates and the project's own, by name, a page at a time. Each is named by
+its scope and id, such as `USER:4`, `GENERAL:7` or `PROJECT:SUP:12`, which `cannedresponses_getTemplate` takes to read
+its text, unfilled, with the macros the app fills in when it is used, such as `$reporterName$`, as written. A project
+is asked about only once Jira says you may browse it, and only templates the list gives you are read, so a global
+template is read in a project and a project's template in its own project. Templates of other scopes in the app's
+answer are counted, not named, and no template's owner is given.
+
+**ESU - Progress Bars, Budget & Hierarchy Sum-Up** tools (APTIS), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `esu_sumups`: ESU - Progress Bars, Budget & Hierarchy Sum-Up: the time, estimates, story points, progress and budgets summed up an issue's hierarchy, and the issues in it | `esu_getSumUp`, `esu_listHierarchy` |
+
+`esu_getSumUp` reads what the app sums up an issue's hierarchy, such as an epic's, for each field its panel shows for
+the issue's type: time spent and estimated, number fields such as story points split into resolved and unresolved
+issues, budgets, issues counted by status category or fix version, progress bars, and counts of attachments, comments
+and links. `esu_listHierarchy` lists the issues below the issue that those sums cover, at every level and in rank order,
+with each one's parents, a page at a time. The app doesn't check that you may see the issue you name, so the tools ask
+Jira first and ask the app only about an issue Jira shows you. The app finds the issues below it with Jira's search, as
+you, and the tools also name an issue of the hierarchy only when Jira's search finds it for you, counting the others.
+
+**Agile User Story Map, Portfolio Roadmaps & Persona for Jira** tools (DevSamurai), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `storymap_maps`: Agile User Story Map, Portfolio Roadmaps & Persona for Jira: a project's story map goals and the issues on them, its personas, milestones and notes | `storymap_listGoals`, `storymap_listGoalIssues`, `storymap_listPersonas`, `storymap_listMilestones`, `storymap_listNotes` |
+
+`storymap_listGoals` lists the goals on a project's story map in the map's order, with each one's description as plain
+text, status, labels, dates, lead and related members by display name, the ids of its personas and its linked issue.
+`storymap_listGoalIssues` lists the epics and stories placed on a goal, found with Jira's search as you.
+`storymap_listPersonas` reads the project's personas and the shared ones, with their properties and the text of their
+text, paragraph and tag modules; `storymap_listMilestones` and `storymap_listNotes` read the map's milestones and the
+notes left on it, with their authors by display name. The app lists goals and personas without checking that you may
+browse the project, so every tool asks Jira first and asks the app only about a project you may browse; a goal's
+issues are listed only once Jira says you may browse its project, and a linked issue is named only when Jira's search
+finds it for you. Listing goals can save new ranks for goals that share one, and listing personas can move a persona
+tied to a portfolio board off the project, as the app's own story map does when it opens.
+
+**easeRequirements - Requirements Management for Jira** tools (ease solutions), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `easereq_requirements`: easeRequirements - Requirements Management for Jira (R4J): the projects it is on for, a project's requirements tree of folders and issues, child requirements, where an issue sits in the trees, and baselines | `easereq_listProjects`, `easereq_getTree`, `easereq_listChildRequirements`, `easereq_getRequirementPaths`, `easereq_listBaselines`, `easereq_getBaseline` |
+
+`easereq_listProjects` lists the projects the app is on for that you may browse. `easereq_getTree` reads a project's
+requirements tree, or one folder's part of it, depth first a page at a time: its folders with their descriptions as
+plain text, and the issues filed in them, which may be in other projects, each with the path of folders above it.
+`easereq_listChildRequirements` lists the child requirements below an issue at every level, and
+`easereq_getRequirementPaths` finds where an issue is filed in the trees of the projects you may browse.
+`easereq_listBaselines` lists a project's baselines with who took each by display name, and `easereq_getBaseline`
+reads the issues a baseline froze with the values their fields had then. Every tool asks Jira first that you may
+browse the project, and names an issue only when Jira's search finds it for you; the others are counted. A baseline's
+fields that can name people, such as the reporter, the assignee and custom fields, are left out and listed by name.
+
+**Agile Poker for Jira** tools (Appfire), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `agilepoker_sessions`: Agile Poker for Jira: a board's estimation sessions (interactive, scoped and asynchronous), a session's participants and reference issues, its rounds with the votes cast once each round has ended, and a board's deck and estimation settings | `agilepoker_listSessions`, `agilepoker_getSession`, `agilepoker_getRounds`, `agilepoker_getBoardSettings` |
+
+`agilepoker_listSessions` lists a board's estimation sessions with their kind, state and scrum masters, and
+`agilepoker_getSession` reads one with its participants by display name and its reference issues.
+`agilepoker_getRounds` reads a session's most recent rounds: for each issue, how many voted and whether its estimate
+was saved, and once the round has ended, each vote and comment by display name. `agilepoker_getBoardSettings` reads a
+board's deck and the fields estimates go to. The tools read only the sessions Agile Poker shows you, which are the
+public ones and the private and asynchronous ones you run or take part in, and only on a board Jira shows you; an
+issue is named only when Jira's search finds it for you, and the others are counted. Relative and bucket sizing keep
+nothing of their own, as they save estimates straight to the issues.
+
+**Power Scripts for Jira** tools (Appfire), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `powerscripts_config`: Power Scripts for Jira: where SIL scripts run, in listeners, scheduled jobs, issue panels, Live Fields, startup and shutdown, and workflow conditions, validators and post functions | `powerscripts_getOverview`, `powerscripts_listListeners`, `powerscripts_listScheduledJobs`, `powerscripts_listIssuePanels`, `powerscripts_listLiveFields`, `powerscripts_getWorkflowScripts` |
+
+`powerscripts_getOverview` sums up how many listeners, scheduled jobs, issue panels and Live Fields Power Scripts has,
+and the scripts it runs when Jira starts and stops. `powerscripts_listListeners` lists the scripts it runs on Jira
+events, with the events, projects and issue types each keeps to; `powerscripts_listScheduledJobs` the scripts it runs
+on a schedule, with when each runs next, and one job's cron expression or interval; `powerscripts_listIssuePanels` the
+panels scripts fill in on the issue view; and `powerscripts_listLiveFields` the scripts that change fields on issue
+screens. `powerscripts_getWorkflowScripts` reads the workflow a project uses for an issue type, as Power Scripts'
+Workflow Viewer shows it: each transition's conditions, validators and post functions, with the script each SIL one
+runs. Scripts are named by their path on the Jira server, which `silengine_getScriptFile` reads. Power Scripts answers
+only Jira administrators and checks that itself, so only they are offered the tools. People are named by display name,
+and a job's arguments are counted but not shown, as they can hold passwords or tokens. Nothing is run, checked or
+changed.
+
+**Slack for Jira Data Center** tools (Atlassian), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `slack_issues`: Slack for Jira Data Center: the Slack messages that mention an issue, in the channels Slack shows you, an issue's dedicated Slack channel, and the Slack workspaces linked to Jira | `slack_getIssueMentions`, `slack_getIssueChannel`, `slack_listWorkspaces` |
+
+`slack_getIssueMentions` reads the Slack messages that mention an issue, newest first, with each one's workspace and
+channel, its author by Slack display name, when it was posted and its text, with Slack's markup turned into plain text.
+The app reads each message's channel from Slack with your own linked Slack account, so you see only the messages in
+channels Slack shows you, and none until you link your Slack account in Jira. `slack_getIssueChannel` reads the Slack
+channel dedicated to an issue, giving a private channel's name only when your Slack account can open it, and names the
+linked workspaces where you haven't linked your account. `slack_listWorkspaces` lists the linked workspaces with any
+error connecting to them. Both issue tools read only issues you may browse. Slack ids, user names, avatars, email
+addresses and phone numbers in messages are left out, and nothing is posted or changed.
+
+**Enterprise Mail Handler for Jira (JEMH)** tools (The Plugin People), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `jemh_mail`: Enterprise Mail Handler for Jira (JEMH): whether mail is coming in and going out, its mail profiles, and what it did with each mail a project received, without senders, subjects or content | `jemh_getStatus`, `jemh_listProfiles`, `jemh_listIncomingMail` |
+
+`jemh_getStatus` checks that JEMH is handling mail: when it last received and sent one, the last error doing either,
+and whether Jira can send mail at all. `jemh_listProfiles` lists the mail profiles by id, name and description. JEMH
+answers both to system administrators and the Jira administrators it allows, so only Jira administrators are offered
+them. `jemh_listIncomingMail` reads what JEMH did with each mail a project received, newest first: when it arrived, its
+state and outcome, the issues it created, commented on or updated, and any error. JEMH answers it to its own
+administrators and the project's administrators, while its audit of incoming mail is on, and the tool names only the
+issues you may browse. Senders, recipients, subjects and the mail itself are never given, mail addresses in text are
+replaced, and nothing is delivered, reprocessed or changed.
+
+**Automated Release Notes & Reports for Jira** tools (Amoeboids), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `releasenotes_rules`: Automated Release Notes & Reports for Jira: a project's release note rules and what triggers them, their templates, and the log of what each rule built and sent, without recipients or credentials | `releasenotes_listRules`, `releasenotes_getRule`, `releasenotes_listTemplates`, `releasenotes_getTemplate`, `releasenotes_listExecutions` |
+
+`releasenotes_listRules` lists a project's rules: whether each is on, what triggers it (a release, a schedule, a sprint
+and so on), the kinds of its actions, and when it last ran and was changed. `releasenotes_getRule` reads one rule's
+schedule, whom it runs as, and each action with its template, the people, groups and roles an email goes to (people and
+outside addresses counted, not named), and the Confluence space or Slack, Teams or Zendesk connection it publishes to,
+by name. `releasenotes_listTemplates` and `releasenotes_getTemplate` read the project's own templates and the global and
+cross-project ones it can use, the body as text. `releasenotes_listExecutions` reads what each run built, sent or
+failed to send, newest first, and names a highlighted issue only when you may browse it. The app answers people who
+may browse the project and hold its "Manage Automated release notes and reports" project permission or Administer
+Projects there, in projects it is turned on for. Mail addresses, endpoints, tokens, webhook URLs and channel ids are
+never given, and nothing is built, sent or run.
+
+**Project Configurator for Jira** tools (Appfire), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `projectconfigurator_history`: Project Configurator for Jira: the history of the configuration exports and imports run, and the export and import settings saved for reuse | `projectconfigurator_listHistory`, `projectconfigurator_listExportSettings`, `projectconfigurator_listImportSettings` |
+
+`projectconfigurator_listHistory` reads the exports and imports Project Configurator ran, newest first, a page at a
+time: what each was, when it ran (server time), its result, who ran it, by display name, and the kinds of files it kept,
+such as a summary or an import trace. `projectconfigurator_listExportSettings` lists the export settings saved for reuse:
+the projects each exports, its scope, file name and how it treats custom fields, attachments, users, groups, filters,
+dashboards and boards; a project Jira doesn't list for you is counted, not named. `projectconfigurator_listImportSettings`
+lists the import settings: mode, whether it only simulates, and its other options. The app answers system administrators
+only, so the tools are offered to no one else. Files' paths on the server, the folder attachments are imported from and
+usernames are never given, and nothing is exported, imported or simulated.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -880,9 +1310,9 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `jira_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
-| `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. |
+| `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. On by default, it hides the tools you lack the permission for, including the [app tools an app keeps for Jira administrators](#jira-apps). |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements,agilepoker,powerscripts,slack,jemh,releasenotes,projectconfigurator` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 

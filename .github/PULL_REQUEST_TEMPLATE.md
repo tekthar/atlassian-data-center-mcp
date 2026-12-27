@@ -18,7 +18,7 @@ Commands a reviewer can paste, and what they should see. For example:
 
 ## Checklist
 
-- [ ] `npm run build` and `npm test` pass.
+- [ ] `npm run build`, `npm test` and `npm run docs:check` pass.
 - [ ] Tests cover the change. A bug fix includes a test that would have caught the bug.
 - [ ] [`CHANGELOG.md`](../CHANGELOG.md) has an entry under **Unreleased** for anything a user would notice.
 - [ ] Code follows [CLAUDE.md](../CLAUDE.md): functions up to 35 lines, classes up to 300, errors through `handleApiOperation`.

@@ -1,4 +1,4 @@
-import { unwrapCdata, xmlTags } from '../xml-tags.js';
+import { elementText, unwrapCdata, xmlTags } from '../xml-tags.js';
 
 const names = (xml: string) => [...xmlTags(xml)].map((tag) => `${tag.closing ? '/' : ''}${tag.name}${tag.selfClosing ? '/' : ''}`);
 
@@ -22,5 +22,11 @@ describe('xmlTags', () => {
   it('unwraps a CDATA section and leaves other text alone', () => {
     expect(unwrapCdata(' <![CDATA[a <b>]]> ')).toBe('a <b>');
     expect(unwrapCdata(' plain ')).toBe('plain');
+  });
+
+  it('reads an element\'s text: CDATA sections joined where a writer split them, entities decoded around them', () => {
+    expect(elementText('<![CDATA[{"a": "x ]]]]><![CDATA[> <b>"}]]>')).toBe('{"a": "x ]]> <b>"}');
+    expect(elementText(' &lt;p&gt; &amp; <![CDATA[&lt;]]>')).toBe(' <p> & &lt;');
+    expect(elementText('<![CDATA[unterminated')).toBe('unterminated');
   });
 });

@@ -27,8 +27,8 @@ npx -y mcp-jira-dc setup                    # ← saves your Jira address and to
 claude mcp add jira -- npx -y mcp-jira-dc   # ← connects Claude Code
 ```
 
-Claude now sees 14 Jira tools: the everyday ones for issues, comments and transitions, plus a search that reaches 67
-more when it needs them, and a sandbox where it can combine many reads into one answer.
+Claude now sees 17 Jira tools: the everyday ones for issues, comments, transitions and attachments, plus a search that
+reaches 134 more when it needs them, and a sandbox where it can combine many reads into one answer.
 
 > A community project. Not affiliated with or endorsed by Atlassian. Jira, Confluence and Bitbucket are trademarks of
 > Atlassian.
@@ -36,14 +36,14 @@ more when it needs them, and a sandbox where it can combine many reads into one 
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  265 of them for 35 apps: test management, automation, time tracking, planning, code, notifications, IT assets,
-  service portals, service levels, tables and checklists, dashboards, customer email, issue templates, configuration
-  management, issue sync, estimation, retrospectives, recurring issues and diagrams. See
+  434 of them for 73 apps: test management, requirements, automation, time tracking, planning, story maps, code,
+  notifications, Slack conversations, IT assets, service portals, service levels, tables and checklists, dashboards,
+  customer email, reply templates, progress roll-ups, issue templates, configuration management, release notes, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, spreadsheets on pages, page statuses, dropdown menus, forms, API descriptions, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's hosted MCP server doesn't cover.
 - **A small tool list, with nothing out of reach**: every listed tool costs tokens in every request, so the everyday
-  tools are listed and the rest wait behind a search. The agent sees 14 Jira tools instead of 147, and can still use all
+  tools are listed and the rest wait behind a search. The agent sees 17 Jira tools instead of 147, and can still use all
   of them.
 - **Answers, not pages of JSON**: for a question that takes many calls, the agent writes a short script that makes the
   calls in a sandbox and returns only the answer. One example below returns 226 characters instead of 1,215.
@@ -80,8 +80,8 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 258 tools for 34 apps when they're installed. |
-| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 26 tools in 11 toolsets, plus draw.io and Gliffy diagrams when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 372 tools for 61 apps when they're installed. |
+| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, Easy Dropdown Menu option sets, ConfiForms forms, Open API Documentation descriptions and Requirement Yogi requirements when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
 Install only the ones you use. They share one configuration format, so a single settings file can serve all three.
@@ -95,24 +95,42 @@ it, and every write or delete is marked as one.
 
 | What your teams use | Apps | What the agent can do |
 |---|---|---|
-| **Test management** | Xray, Zephyr, Zephyr Essential, AIO Tests | Find tests, runs and executions with JQL, ZQL or filters, read steps and results, check which tests cover a story, record results, and create test cases, cycles and plans |
-| **Automation** | ScriptRunner, JMWE, Jira Workflow Toolbox | Read script files, built-in scripts, listeners, jobs, REST endpoints, behaviours, workflow extensions and automation rules, and why they did or didn't run. Running or saving code is off unless you turn it on |
-| **Time tracking** | Tempo Timesheets, Timesheet Tracking | Search worklogs with totals, log and change time, submit and review timesheets, and read planned work and running timers |
-| **Planning** | Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts for Structure, WBS Gantt-Chart for Jira, BigTemplate, BigGantt | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals; read teams and their members' hours, people's absences, and what is in a plan; read a Gantt chart's schedule, critical path, slack and scheduling errors, and how it moved against a baseline; read a WBS Gantt-Chart's work breakdown with dates, baselines, progress, alerts and dependencies, and its working calendar; list the Word, Excel and MS Project templates BigPicture exports with; read BigGantt's boxes and the start and end dates of the issues they plan or that fall in a date range |
+| **Test management** | Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry Test Management, Requirements & Test Management, easeRequirements | Find tests, runs and executions with JQL, ZQL or filters, read steps and results, check which tests cover a story or requirement, record results, create test cases, cycles and plans, read exploratory test sessions with their notes and the issues raised in them, and read requirements trees, child requirements and baselines |
+| **Automation** | ScriptRunner (Jira and Confluence), JMWE, Jira Workflow Toolbox, SIL Engine, Power Scripts for Jira | Read script files, built-in scripts, listeners, jobs, REST endpoints, behaviours, workflow extensions and automation rules, and why they did or didn't run, the SIL language's documentation, where scripts use a custom field, and where Power Scripts runs SIL scripts, down to a workflow's transitions. Running or saving code is off unless you turn it on |
+| **Time tracking** | Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets for Jira | Search worklogs with totals, log and change time, submit and review timesheets, read planned work and running timers, and find work logged by person or project with the attributes people picked |
+| **Planning** | Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts for Structure, WBS Gantt-Chart for Jira, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals; read teams and their members' hours, people's absences, and what is in a plan; read a Gantt chart's schedule, critical path, slack and scheduling errors, and how it moved against a baseline; read a WBS Gantt-Chart's work breakdown with dates, baselines, progress, alerts and dependencies, and its working calendar; list the Word, Excel and MS Project templates BigPicture exports with; read BigGantt's boxes and the start and end dates of the issues they plan or that fall in a date range; read DevSamurai's teams, who is planned on which issue and for how many hours, an issue's planning history, time off, holiday calendars and capacity profiles; read a project's story map: its goals and the issues on each, its personas, milestones and notes |
 | **Code** | Git Integration for Jira | Read the commits, branches, pull requests, tags, builds and deployments linked to an issue, a commit's changed files, and the connected repositories and their branches |
 | **Notifications** | Inbox for Jira | Count and read your in-app notifications, mark them read, and set reminders on issues |
+| **Chat** | Slack for Jira Data Center | Read the Slack messages that mention an issue, in the channels Slack shows you, the Slack channel dedicated to an issue, and the linked workspaces |
 | **IT assets** | Assets (Jira Service Management) | Search configuration items such as servers, laptops and services with AQL, read an object's attributes, what it references and what references it, its linked issues and history, and the schemas, types and attributes behind them |
 | **Service portals** | Refined for Jira Service Management, Extension for Jira Service Management | Read the portal's sites and categories, and find where customers raise a request type, a service desk or a project; see who sees each portal, request type and field, and what dynamic forms show |
 | **Service levels** | Time to SLA | Check whether an issue is about to breach its SLA, report breached and at-risk SLAs across a JQL search, explain an SLA's timeline, and read SLA goals and business calendars |
 | **Tables and checklists** | STAGIL Tables and Checklists, Smart Checklists for Jira | Read the tables and checklists on an issue with their sums and history, add, change and copy rows, and tick checklist items; read whether an issue's checklists are done, who owns the open items, and their templates |
-| **Issue templates** | Issue Templates for Jira | See which templates are offered when creating an issue of a type in a project, each project's default templates and the transitions they run, and the templates by category |
+| **Reply templates** | Canned Responses Pro Templates for Jira | List the reply templates offered to you in a project, your own, the global ones and the project's, and read one's text with the macros it fills in when used |
+| **Progress roll-ups** | ESU - Progress Bars, Budget & Hierarchy Sum-Up | Read the time, estimates, story points, progress and budgets summed up an epic's or other issue's hierarchy, and list the issues those sums cover |
+| **Issue templates** | Issue Templates for Jira, Default Values for 'Create Issue' screen, Easy Templates | See which templates are offered when creating an issue of a type in a project, each project's default templates and the transitions they run, and the templates by category; read the tree of issues a template creates, the values it fills in and the variables it asks for; see what the create screen fills in for a project and issue type, and the schemes and templates behind it |
 | **Dashboards** | Rich Filters for Jira Dashboards | Explain a dashboard number: read the rich filter behind a gadget, with the JQL of its saved, static and smart filters, the dashboards that use it, and check JQL |
-| **Customer email** | Email This Issue | Read the emails sent from and received on an issue, to see whether a customer was emailed and what they replied, and the templates and sender addresses that apply to the issue |
-| **Configuration management** | Configuration Manager for Jira | See which configuration snapshots exist, read the audit log of what was deployed, when and by whom, and what a deployment changed or warned about |
-| **Issue sync** | Exalate | Check whether an issue is synced with another tracker and where its twin is, find out why a change didn't arrive from the sync errors and queue, and see each connection's health and triggers |
-| **Estimation** | Planning Poker | Find how an issue was estimated, with every player's vote and the estimate the team accepted, and see which issues a game still has to estimate and who has voted in the current round |
+| **Customer email** | Email This Issue, Enterprise Mail Handler for Jira (JEMH) | Read the emails sent from and received on an issue, to see whether a customer was emailed and what they replied, and the templates and sender addresses that apply to the issue; check that incoming mail is being turned into issues, list the mail profiles, and see what happened to each mail a project received |
+| **Configuration management** | Configuration Manager for Jira, Project Configurator for Jira | See which configuration snapshots exist, read the audit log of what was deployed, when and by whom, and what a deployment changed or warned about, and the history of configuration exports and imports with their saved settings |
+| **Release notes** | Automated Release Notes & Reports for Jira | See which rules build a project's release notes and what triggers them, where each one sends or publishes them, read the templates they use, and check what each run built, sent or failed to send |
+| **Issue sync** | Exalate, Backbone Work Sync, Elements Copy & Sync | Check whether an issue is synced with another tracker or Jira and where its twin is, find out why a change didn't arrive from the sync errors and queue, and see each connection's or synchronization's health, settings and configuration conflicts; for administrators, read which copy operations, synchronisations and field mappings copy issues to other projects, Jira instances or Confluence pages |
+| **Estimation** | Planning Poker, Agile Poker for Jira | Find how an issue was estimated, with every player's vote and the estimate the team accepted, and see which issues a game still has to estimate and who has voted in the current round; read a board's estimation sessions, their participants and reference issues, and each round's votes once it has ended |
 | **Retrospectives** | Easy Agile TeamRhythm | Read a board's retrospectives with their cards, votes, comments and mood, follow up on the action items they raised, and see how its story map is set up |
 | **Recurring issues** | The Scheduler | See which issues a project creates on a schedule and with what fields, when each will next be created, and which runs created what or failed and why |
+| **Calendars** | Calendar for Jira, Event Calendar for Jira | List the calendars shared with you and read what one shows between two days: issues by their dates, the team's own events with who takes part, events from subscribed calendars, sprints and versions; find where an issue is on the calendars; and read who is out of office and what's planned on team and personal calendars of events |
+| **OKRs** | OKR in Jira | Find the objectives and key results in your OKR workspaces by interval, name, owner, group or label, with their progress, status, values and owners, and read their check-ins and comments |
+| **External data fields** | Elements Connect | Read a connected field's values on an issue as people see them, and the options it offers from its database, REST API or directory; for administrators, find why a field is empty from its state, data source, query, templates and dependencies |
+| **Form rules** | Dynamic Forms for Jira | Find out why a field or tab appeared, disappeared or became required on an issue screen: list the app's fields, and, for administrators, read which fields each option shows and requires, with their tooltips and messages, which tabs each option shows, how the rules chain, and the rules the app finds broken |
+| **Risk registers** | Risk Register | List a project's risks with each one's inherent and residual probability, impact and level of risk, read one risk with its treatment and plans, and read the risk models that score them, with their scales and matrix |
+| **Document approval** | Comala Document Management | Find the pages waiting in a workflow state or on an approver, read where a page stands with every approver's vote and comment, its tasks and read confirmations, and the history of who approved, rejected or moved it and when |
+| **Document versions** | Scroll Content Manager | List a space's documents with the versions, variants and languages they are kept in, read where a page stands in its workflow and who must approve it, and see who was asked to read a version and who hasn't confirmed |
+| **Page analytics** | Viewtracker | Count how often a page was viewed and by how many people, its edits, comments, likes and watches, and read a space's status, its busiest pages and how it grew, without naming viewers |
+| **Spreadsheets on pages** | Elements Spreadsheet | Find the pages that show a spreadsheet and read a sheet's rows as the page shows them, with formulas worked out, or its stored cells and formulas |
+| **Page statuses** | Handy Macros for Confluence | Find pages by their status or a Handy Status value on them, read a page's status and the current value of each Handy Status on it, and who changed them and when |
+| **Dropdown menus** | Easy Dropdown Menu | Find pages by the option chosen in a dropdown or status menu on them, and read the option sets the menus choose from, their options, and who changed them and when |
+| **Forms** | ConfiForms for Confluence | Find the pages that hold a form, read a form's fields and who may read its entries, and search and read its entries as the form shows them to you, with people by display name |
+| **API descriptions** | Open API Documentation for Confluence | Find the pages that show an OpenAPI or Swagger description, and read one's operations, an operation's parameters, request body and responses, and its schemas, without fetching anything, and replace one to keep a page in step with its API |
+| **Requirements on pages** | Requirement Yogi for Confluence | Search the requirements written on pages with the app's own syntax, now or as frozen in a baseline, read one with its properties, the pages that refer to it, the keys of its Jira issues and the requirements it depends on, and list a space's baselines |
 | **Diagrams** | draw.io (Jira and Confluence), Gliffy | Find diagrams and read them as shapes and connections an agent can explain, with their history |
 
 Every app's version and status:
@@ -155,7 +173,45 @@ Every app's version and status:
 | AIO Tests, test cases, cycles and runs | Jira | 4 | Beta, read-only |
 | Easy Agile TeamRhythm, retrospectives and story maps | Jira | 16 | Beta, read-only |
 | The Scheduler, recurring scheduled issues | Jira | 6 | Beta, read-only |
+| DevSamurai Resource Planning, resource planning and Gantt charts | Jira | 10 | Beta, read-only |
+| Backbone Work Sync, issue sync between Jira projects | Jira | 5 | Beta, read-only |
+| Calendar for Jira, team calendars of issues and events | Jira | 4 | Beta, read-only |
+| OKR in Jira, objectives, key results and check-ins | Jira | 10 | Beta, read-only |
+| Elements Connect, fields from external data sources | Jira | 7 and 8 | Beta, read-only |
+| Default Values for 'Create Issue' screen, create screen defaults | Jira | 7 | Beta, read-only |
+| Dynamic Forms for Jira, field and tab visibility rules | Jira | 8 | Beta, read-only |
+| Elements Copy & Sync, issue copy and sync between projects, Jira instances and Confluence | Jira | 4 and 5 | Beta, read-only |
+| Risk Register, risks scored by probability and impact | Jira | 9 | Beta, read-only |
+| Timetracker, worklog reports and attributes | Jira | 7 | Beta, read-only |
+| Reports and Timesheets for Jira, saved reports, teams and timesheet approvals | Jira | 8 | Beta, read-only |
+| Capture for Jira, exploratory test sessions, their notes and raised issues | Jira | 11 | Beta, read-only |
+| Event Calendar for Jira, team and personal calendars of events | Jira | 1 | Beta, read-only |
+| QMetry Test Management for Jira, test cases, cycles and their results | Jira | 4 | Beta, read-only |
+| Easy Templates for Jira, templates that create trees of issues | Jira | 3 | Beta, read-only |
+| SIL Engine, the SIL scripting language behind Power Scripts | Jira | 8 | Beta, read-only |
+| Requirements & Test Management for Jira, requirements, test cases, plans and executions | Jira | 11 | Beta, read-only |
+| Canned Responses Pro Templates for Jira, reply templates for comments | Jira | 4 | Beta, read-only |
+| ESU - Progress Bars, Budget & Hierarchy Sum-Up, sums rolled up an issue hierarchy | Jira | 4 | Beta, read-only |
+| Agile User Story Map, Portfolio Roadmaps & Persona for Jira, story map goals, personas, milestones and notes | Jira | 8 | Beta, read-only |
+| easeRequirements - Requirements Management for Jira, requirements trees, child requirements and baselines | Jira | 5 | Beta, read-only |
+| Agile Poker for Jira, estimation sessions, rounds and votes | Jira | 5 and 6 | Beta, read-only |
+| Power Scripts for Jira, where SIL scripts run: listeners, jobs, panels, Live Fields and workflows | Jira | 8 | Beta, read-only |
+| Slack for Jira Data Center, Slack messages that mention issues and issues' own channels | Jira | 5 and 6 | Beta, read-only |
+| Enterprise Mail Handler for Jira (JEMH), mail turned into issues: status, profiles and each project's mail audit | Jira | 7 | Beta, read-only |
+| Automated Release Notes & Reports for Jira, release note rules, templates and the log of their runs | Jira | 8 | Beta, read-only |
+| Project Configurator for Jira, the history of configuration exports and imports and their saved settings | Jira | 5 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
+| Comala Document Management, page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
+| ScriptRunner for Confluence, scripting and automation | Confluence | 10 | Beta, read-only |
+| Questions for Confluence, questions and answers | Confluence | 9 | Beta, read-only |
+| Scroll Content Manager, document versions, variants, translations and read requests | Confluence | 4 | Beta, read-only |
+| Viewtracker, page and space analytics | Confluence | 11 | Beta, read-only |
+| Elements Spreadsheet, spreadsheets on pages | Confluence | 5 | Beta, read-only |
+| Handy Macros for Confluence, page statuses and Handy Status values | Confluence | 6 | Beta, read-only |
+| ConfiForms for Confluence, forms on pages and their entries | Confluence | 3 | Beta, read-only |
+| Open API Documentation for Confluence, OpenAPI descriptions on pages | Confluence | 5 | Beta |
+| Easy Dropdown Menu, dropdown and status menus on pages and their option sets | Confluence | 8 | Beta, read-only |
+| Requirement Yogi for Confluence, requirements on pages, their links, dependencies and baselines | Confluence | 4 | Beta, read-only |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
 checked, but not yet run against a live instance of the app. [Supported apps](docs/supported-apps.md) lists the
@@ -218,7 +274,7 @@ Every setting is optional. Unset, Jira and Confluence list their everyday tools 
 | `ENABLED_TOOLS` | An exact allowlist of tool names, for locked-down setups. |
 | `TOOL_GATEWAY=off` | Turns the search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION=off` | Removes the code sandbox. |
-| `PERMISSION_FILTER=off` | Lists Jira tools without checking your permissions first. |
+| `PERMISSION_FILTER=off` | Lists Jira tools without checking your permissions first. Left on, tools you can't use are hidden, including app tools the app answers only to Jira administrators. |
 | `MCP_DC_AUDIT=1` | Keeps an audit log: one line per tool call, with the tool, outcome and duration, never the arguments or results. Tools run through the search or from code are recorded too. |
 
 Each server's README lists its toolsets and the settings that turn on risky tools:
@@ -417,11 +473,12 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 
 ## Status and roadmap
 
-This is **0.51**: users with their last sign-in, screens, field configurations, statuses and project schemes, on top of
-0.50's files you attach with your OK and workflow administration, and tools for 34 apps in the Jira server, plus draw.io
-and Gliffy in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
-running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
-1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
+This is **0.51**: users with their last sign-in, screens, field configurations, statuses and project schemes, and
+tools for 38 more apps, on top of 0.50's files you attach with your OK and workflow administration. That makes
+tools for 61 apps in the Jira server and 13 in the Confluence server, all listed in
+[Supported apps](docs/supported-apps.md). 11 apps, and Jira Service Management's service desk tools, are **Stable**
+after running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading.
+Until 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
 
 - more apps, one at a time, chosen from the Marketplace's most popular Data Center apps;
   [Supported apps](docs/supported-apps.md#roadmap) records each choice and why

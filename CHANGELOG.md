@@ -3,15 +3,28 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-08)
+## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-27)
 
-**Users with their last sign-in, and the rest of Jira's issue configuration.** `jira_listUsers` answers "who are our
-active users, and when did they last log in?" with your own token. Screens, screen schemes, issue type screen schemes,
-field configurations and their schemes, statuses, resolutions, priorities, custom field contexts, options and defaults,
-and the schemes a project uses can now be read and changed: with your token where Jira's REST API allows it, otherwise
-in the administrator session you approve, as for workflows. The rules of an active workflow now change in its draft.
+**Users with their last sign-in, the rest of Jira's issue configuration, and 38 more apps.** `jira_listUsers`
+answers "who are our active users, and when did they last log in?" with your own token. Screens, screen schemes, issue
+type screen schemes, field configurations and their schemes, statuses, resolutions, priorities, custom field contexts,
+options and defaults, and the schemes a project uses can now be read and changed: with your token where Jira's REST API
+allows it, otherwise in the administrator session you approve, as for workflows. The rules of an active workflow now
+change in its draft.
+
+Tools for 27 more Jira apps and 11 more Confluence apps, all in beta: they were built from the apps' own code and
+haven't been run against a live instance of them yet. They only read, apart from `openapidocs_updateSpec`, which is off
+by default. As before, an app's tools are offered only when the app is installed.
 
 ### Features
+
+* **jira:** app read tools that the app answers only to Jira administrators, whatever its own settings say, are offered
+  only to Jira administrators, so nobody else is shown tools that would only be refused: ScriptRunner's (apart from
+  the JQL functions), JMWE's workflow and action reads, Jira Workflow Toolbox's, Configuration Manager's, Exalate's
+  (apart from an issue's sync status), Dynamic Forms' rules, Elements Copy & Sync's, Elements Connect's configuration,
+  SIL Engine's, and Default Values' schemes and templates (system administrators only). An administrator needs no
+  setting for them; `PERMISSION_FILTER=off` offers them to everyone.
+  ([#106](https://github.com/tekthar/atlassian-data-center-mcp/issues/106))
 
 * **jira:** `jira_listUsers` in `jira_users` lists users with when each last signed in, newest first: active ones by
   default, deactivated ones on request, and those who did or didn't sign in within a number of days. It reads up to
@@ -50,10 +63,358 @@ in the administrator session you approve, as for workflows. The rules of an acti
   at a time on Jira's options page, so option ids stay and issues keep their values, unlike
   `jira_replaceCustomFieldOptions`.
 
+* **confluence:** Comala Document Management, read-only for now, in a `comala_workflows` toolset that the tool search
+  offers when Comala is installed:
+  * `comala_searchDocuments` finds pages by workflow state, workflow, space, who must approve them, or more CQL, with
+    each page's state, approvals, last approved version and read confirmations;
+  * `comala_getDocumentStatus` reads where a page stands: its state and due date, each approval with every approver's
+    vote and comment, its tasks and parameters, what you may do next, and the workflow's states and transitions;
+  * `comala_getDocumentActivity` reads who approved, rejected, assigned or moved a page and when, or every page in a
+    space for space administrators;
+  * `comala_getReadConfirmations` lists who must confirm they read a page, who has and when;
+  * `comala_getSpaceWorkflows` lists a space's workflows with their states, approvals and transitions, for space
+    administrators.
+
+  Reading a page's read confirmations sets them up when its workflow asks for them and they weren't set up yet, as
+  opening the page does. See [Supported apps](docs/supported-apps.md#comala-document-management).
+
+* **confluence:** ScriptRunner for Confluence, read-only for now, in three toolsets that the tool search offers when
+  ScriptRunner is installed:
+  * `scriptrunner_script_editor`: `scriptrunner_listScriptFiles` lists the script roots and their files, and
+    `scriptrunner_getScriptFile` reads one;
+  * `scriptrunner_builtin_scripts`: `scriptrunner_listBuiltInScripts` lists the built-in scripts, or with
+    `forSpaceAdmins` those space administrators may run, and `scriptrunner_getBuiltInScriptParams` gives the
+    parameters one asks for;
+  * `scriptrunner_features`: `scriptrunner_getListeners`, `scriptrunner_getScheduledJobs`,
+    `scriptrunner_getRestEndpoints`, `scriptrunner_getFragments`, `scriptrunner_getScriptMacros` and
+    `scriptrunner_getCqlFunctions` read what is configured, with its scripts.
+
+  ScriptRunner decides who may use them, mostly Confluence administrators. Built from ScriptRunner for Confluence
+  10.22.0; the tools share their shaping and input checks with ScriptRunner for Jira's. See
+  [Supported apps](docs/supported-apps.md#scriptrunner-for-confluence).
+
+* **confluence:** Questions for Confluence, read-only for now, in the `questions_qa` toolset that the tool search
+  offers when Questions is installed: `questions_listQuestions` and `questions_searchQuestions` find questions,
+  `questions_getQuestion` reads one with every answer and comment, `questions_getAnswers` pages through a question's
+  answers or one person's, `questions_getTopics` and `questions_getTopic` read topics with their counts and watchers,
+  and `questions_getExperts` ranks who answers most. People's email addresses and phone numbers are left out. Built
+  from Questions for Confluence 9.0.0; see [Supported apps](docs/supported-apps.md#questions-for-confluence).
+
+* **jira:** DevSamurai's Project Management, Resource Planning & Gantt Chart for Jira, read-only for now, in the
+  `resourceplanning_planning` toolset that the tool search offers when the app is installed:
+  `resourceplanning_getPlannedWork` reads who is planned on which issue, on which days and for how many hours, for
+  projects, people or issues; `resourceplanning_getIssuePlan` reads an issue's plan with its latest changes and who
+  made them; `resourceplanning_getTaskNotes` reads a planned task's notes; `resourceplanning_getTeams` lists teams with
+  their members; `resourceplanning_getTimeOff` reads time off by day with its leave type; and
+  `resourceplanning_getHolidayCalendars` and `resourceplanning_getCapacityProfiles` read holiday calendars and how many
+  hours a day people and teams can work. Planned work is read only in projects you may browse. Built from version
+  10.3.3-j11. See [Supported apps](docs/supported-apps.md#devsamurai-resource-planning).
+
+* **jira:** Backbone Work Sync, K15t's two-way issue sync between Jira projects, read-only for now, in the
+  `backbone_sync` toolset that the tool search offers when Backbone is installed: `backbone_getSynchronizations`
+  lists synchronizations with each side's project and Jira; `backbone_getSynchronization` reads one with its state,
+  each side's routes and error count, the JQL choosing the issues it sends, and its issue type and field mappings;
+  `backbone_getConflicts` lists what is wrong with its configuration; `backbone_getIssueSync` finds the issue an issue
+  is synced with; and `backbone_getSyncedIssues` pages through a synchronization's issue pairs. Issues you may not
+  browse are left out, and so are the connection's sync user, proxy and queues and the people notified. Backbone
+  serves its API from a plugin servlet, so app requests can now go outside `/rest`. Built from version 5.23.3. See
+  [Supported apps](docs/supported-apps.md#backbone-work-sync).
+
+* **jira:** Calendar for Jira, Doitbetter's team calendars, read-only for now, in the `calendarforjira_calendars`
+  toolset that the tool search offers when the app is installed: `calendarforjira_getCalendars` lists the calendars
+  shared with you; `calendarforjira_getCalendar` reads one with your role on it; `calendarforjira_getEvents` lists
+  what a calendar shows between two days, from issues by their dates and the team's own events with who takes part
+  to imported events, sprints and versions; and `calendarforjira_getIssueEvents` finds where an issue is on the
+  calendars. Issues you may not browse are left out, and so are imported events' attendees and each calendar's
+  export link. Built from version 4.8.5-jira11. See [Supported apps](docs/supported-apps.md#calendar-for-jira).
+
+* **jira:** OKR in Jira, Oboard's objectives and key results (formerly OKR Board for Jira), read-only for now, in the
+  `oboard_okrs` toolset that the tool search offers when the app is installed: `oboard_getWorkspaces` lists your OKR
+  workspaces; `oboard_getIntervals` lists a workspace's quarters and other intervals; `oboard_searchElements` finds
+  objectives and key results by interval, name, owner, group, level or label, with their progress, status, values
+  and owners; `oboard_getElement` reads one; and `oboard_getCheckins` and `oboard_getComments` read its check-ins and
+  comments. They need the app's OBoard access global permission, which each call checks with Jira first. Private
+  objectives you aren't shared on, and those linked to Jira issues you may not browse, are left out, and so are
+  people's email addresses. Built from version 10.0.13. See
+  [Supported apps](docs/supported-apps.md#okr-in-jira).
+
+* **jira:** Elements Connect, Elements' fields from external data sources (formerly nFeed), read-only for now, in the
+  `elementsconnect_fields` toolset that the tool search offers when the app is installed:
+  `elementsconnect_getConnectedFields` lists the connected fields; `elementsconnect_getFieldValue` gives a field's
+  values on an issue as people see them; `elementsconnect_searchFieldOptions` lists the options it offers, with the key
+  to set; and, for Jira administrators, `elementsconnect_getFieldConfigurations`, `elementsconnect_getFieldConfiguration`
+  and `elementsconnect_getDataSources` read each field's state, data source, query, templates and dependencies, and the
+  data sources. Data source credentials are never read, and a secret written into a URL or query is masked. Built from
+  version 8.0.12, and checked against 7.4.9. See [Supported apps](docs/supported-apps.md#elements-connect).
+
+* **confluence:** Scroll Content Manager, K15t's document versions, variants and translations (formerly Scroll
+  Documents), read-only for now, in the `scrollcontent_documents` toolset that the tool search offers when the app is
+  installed: `scrollcontent_getDocuments` lists a space's documents with their versions, variants, languages, owners
+  and workflow; `scrollcontent_getPageStatus` reads a page's workflow state and approvers; and
+  `scrollcontent_getReadRequests` and `scrollcontent_getReadConfirmations` show who was asked to read a document, who
+  confirmed and who hasn't. People are named by display name and username; email addresses are never read. Built from
+  version 4.9.3. See [Supported apps](docs/supported-apps.md#scroll-content-manager).
+
+* **jira:** Default Values for 'Create Issue' screen, Big Fig Tree's create screen defaults, read-only for now, in the
+  `defaultvalues_templates` toolset that the tool search offers when the app is installed:
+  `defaultvalues_getCreateDefaults` gives what the create screen fills in for a project and issue type, to those who
+  may create issues in the project, which the tool checks because the app doesn't; and, for Jira system
+  administrators, `defaultvalues_getSchemes` and `defaultvalues_getTemplates` read which template each project's scheme
+  gives each issue type, and each template's values. Email addresses are left out. Built from version 7.4.0. See
+  [Supported apps](docs/supported-apps.md#default-values-for-create-issue-screen).
+
+* **jira:** Dynamic Forms for Jira, Deviniti's fields that show, hide and require other fields and tabs, read-only for
+  now, in the `dynamicforms_rules` toolset that the tool search offers when the app is installed:
+  `dynamicforms_getFields` lists the app's fields; and, for Jira administrators, `dynamicforms_getVisibilityRules`
+  reads which fields each option of a select field shows and makes required, `dynamicforms_getTabRules` which tabs each
+  option shows, `dynamicforms_getRuleGraph` how the rules chain, and `dynamicforms_getRuleProblems` the rules the app's
+  own check finds broken. The app's rules routes don't check who asks, so the tools ask Jira first. Built from version
+  8.2.9, and checked against 8.2.9-j10 for Jira 10. See [Supported apps](docs/supported-apps.md#dynamic-forms-for-jira).
+
+* **jira:** Elements Copy & Sync, Elements' operations that copy an issue into another issue, in this Jira or another,
+  or into a Confluence page, and synchronisations that keep linked issues alike, read-only for now, in the
+  `elementscopysync_configuration` toolset that the tool search offers when the app is installed. For Jira
+  administrators, as on the app's administration pages: `elementscopysync_getOperations` lists the operations with
+  what each creates, where, how it is linked, and where and to whom it is offered; `elementscopysync_getOperation` reads
+  one in full with what it copies and its field or page mapping; `elementscopysync_getSynchronisations` lists the
+  synchronisations with the link types they follow, their JQL and what they copy; `elementscopysync_getFieldMappings`
+  reads the field and page mappings with their Velocity templates; and `elementscopysync_getDataPanels` the data
+  panels. Built from version 5.2.0, and checked against
+  4.2.1 for Jira 10. See [Supported apps](docs/supported-apps.md#elements-copy--sync).
+
+* **confluence:** Viewtracker, bitvoodoo's page and space analytics, read-only for now, in the `viewtracker_analytics`
+  toolset that the tool search offers when the app is installed: `viewtracker_getPageAnalytics` counts a page's views
+  and unique viewers, edits and contributors, comments, likes and watches in a period, with when it was first viewed and
+  the average time spent on it; and `viewtracker_getSpaceStatus`, `viewtracker_getSpaceTopPages` and
+  `viewtracker_getSpaceTimeline` read a space's status and activity, its ten busiest pages and how it changed, for those
+  with Viewtracker's space report permission. Counts only: no tool names viewers. The tools check with Confluence that
+  you may see a page before asking Viewtracker about it, and leave out busiest pages you may not see. Built from version
+  11.2.0. See [Supported apps](docs/supported-apps.md#viewtracker).
+
+* **jira:** Risk Register, ProjectBalm's risks scored by probability and impact, read-only for now, in the
+  `riskregister_risks` toolset that the tool search offers when the app is installed: `riskregister_findRisks` lists a
+  project's risks, and `riskregister_getRisk` reads one, with its inherent and residual probability, impact and level of
+  risk, worked out from the project's risk model as the app does, and its treatment and plans; risks are read through
+  Jira, so only issues you may browse. `riskregister_getRiskModels` and `riskregister_getRiskModel` read the risk
+  models with their scales, levels of risk and matrix; a model is shown when it is the default, applies to a project
+  you may browse, or you are a Jira administrator. Built from version 9.0.1. See
+  [Supported apps](docs/supported-apps.md#risk-register).
+
+* **jira:** Timetracker, STAGIL by catworkx's worklog reports, read-only for now, in the `timetracker_worklogs` toolset
+  that the tool search offers when the app is installed: `timetracker_findWorklogs` finds the work logged between two
+  days by person, group, project or issue, with the attributes people picked for each worklog;
+  `timetracker_getWorklog` reads one worklog by id; and `timetracker_getWorklogAttributes` lists the attributes. A
+  worklog is returned only once Jira shows it to you, with Jira's author, start, time spent and comment; costs are left
+  out. Built from version 7.0.2. See [Supported apps](docs/supported-apps.md#timetracker).
+
+* **jira:** Reports and Timesheets for Jira, Appfire's reports and timesheet approvals, read-only for now, in the
+  `reportstimesheets_reports` toolset that the tool search offers when the app is installed:
+  `reportstimesheets_listReports` lists the reports you saved and those shared with you;
+  `reportstimesheets_listTeams` your teams; and `reportstimesheets_listTimesheetApprovals` the timesheets waiting for
+  your approval or already decided. The app's REST API doesn't check the groups its settings open it to, so the tools
+  do. People are named without email; published links, access codes and timesheet time data are left out. Built from
+  version 8.1.4. See [Supported apps](docs/supported-apps.md#reports-and-timesheets-for-jira).
+
+* **jira:** Capture for Jira, Atlassian's exploratory test sessions, read-only for now, in the `capture_sessions`
+  toolset that the tool search offers when the app is installed: `capture_findSessions` finds sessions by project,
+  assignee, status or name; and `capture_getSession` reads one session with its notes as text, participants, the
+  issues it tests and the issues raised in it. Sessions are shown only in projects Jira lets you browse, and people
+  are named without avatars. Built from version 11.0.0. See
+  [Supported apps](docs/supported-apps.md#capture-for-jira).
+
+* **jira:** Event Calendar for Jira, Aldeva Digital's team and personal calendars, read-only for now, in the
+  `eventcalendar_events` toolset that the tool search offers when the app is installed: `eventcalendar_listCalendars`
+  lists the calendars you can see; `eventcalendar_findEvents` finds their events between two days by calendar, type
+  (such as Out of office or Vacations) or title, with the events you're invited to; and `eventcalendar_getEvent` reads
+  one event with its participants and their answers. The app's actions that read events check nothing, so the tools
+  keep to the calendars it shows you. People are named by display name only, without email addresses, avatars or
+  reminders. Built from version 1.0.6. See [Supported apps](docs/supported-apps.md#event-calendar-for-jira).
+
+* **jira:** QMetry Test Management for Jira, read-only for now, in the `qmetry_tests` toolset that the tool search
+  offers when the app is installed: `qmetry_listProjects` lists the projects QMetry is on for; `qmetry_findTestCases`
+  and `qmetry_findTestCycles` search a project's test cases and test cycles; `qmetry_getTestCase` reads a test case
+  with its steps; and `qmetry_getTestCycle` reads a test cycle with its test cases' latest results. Everything is
+  shown only in projects Jira lets you browse, and people are named by display name only. Your Jira token is enough;
+  QMetry's own API key isn't needed. Built from version 4.14.7.4. See
+  [Supported apps](docs/supported-apps.md#qmetry-test-management-for-jira).
+
+* **jira:** Easy Templates for Jira, read-only for now, in the `easytemplates_templates` toolset that the tool search
+  offers when the app is installed: `easytemplates_listTemplates` lists the issue templates, optionally those offered
+  in one project, and `easytemplates_getTemplate` reads one with the variables it asks for and the tree of issues it
+  creates with the values it fills in. A template is shown only when it is open to all projects or kept to a project
+  Jira lets you browse, and people are named by display name only. Built from version 3.0.2. See
+  [Supported apps](docs/supported-apps.md#easy-templates-for-jira).
+
+* **jira:** SIL Engine, the SIL language behind Power Scripts, read-only for now, in the `silengine_scripts` toolset
+  that the tool search offers when the app is installed: `silengine_listScriptFiles` and `silengine_getScriptFile`
+  list and read the SIL Manager's script files; `silengine_searchHelp` and `silengine_getHelpArticle` look up the SIL
+  documentation of each routine; and `silengine_getFieldAliases` and `silengine_findFieldUsage` list the aliases
+  scripts name custom fields by and find where scripts use a field. SIL Engine answers only Jira administrators, and
+  the tools send only paths in the SIL Manager's trees. Nothing is run, checked or saved. Built from version 8.2.1.
+  See [Supported apps](docs/supported-apps.md#sil-engine).
+
+* **confluence:** Elements Spreadsheet, spreadsheets on pages, read-only for now, in the `elementsspreadsheet_sheets`
+  toolset that the tool search offers when the app is installed: `elementsspreadsheet_findPages` finds the pages that
+  show a spreadsheet; `elementsspreadsheet_listPageSpreadsheets` lists a page's spreadsheets; and
+  `elementsspreadsheet_getSpreadsheet` reads a sheet's rows as the page shows them, with formulas worked out as of the
+  last save, or its stored cells and formulas. The tools check with Confluence that you may see the page, and the page
+  a copied spreadsheet is kept on, before asking the app, and read only the spreadsheets a page's own macros name.
+  Mentions are given as display names, and comments are counted, not read. Built from version 5.0.9. See
+  [Supported apps](docs/supported-apps.md#elements-spreadsheet).
+
+* **confluence:** Handy Macros for Confluence, page statuses and Handy Status values, read-only for now, in the
+  `handymacros_statuses` toolset that the tool search offers when the app is installed: `handymacros_findPages` finds
+  pages by their page status or a Handy Status value; `handymacros_getPageStatuses` reads a page's status and the
+  current value of each Handy Status on it, which readers set as they view the page; `handymacros_getStatusHistory`
+  reads who changed one and when; and `handymacros_listStatusSets` lists the statuses to choose from. The tools check
+  with Confluence that you may see the page or space before asking the app, read only the statuses a page's own macros
+  name, and give people as display names. Built from version 6.0.3. See
+  [Supported apps](docs/supported-apps.md#handy-macros-for-confluence).
+
+* **jira:** Requirements & Test Management for Jira, read-only for now, in the `rtm_tests` toolset that the tool search
+  offers when the app is installed: `rtm_getTree` reads a project's folder tree of requirements, test cases, test
+  plans, test executions or defects; `rtm_getRequirement` reads a requirement with the test cases covering it;
+  `rtm_getTestCase` a test case with its steps; `rtm_getTestPlan` a test plan with its test cases and executions; and
+  `rtm_getTestExecution` and `rtm_getTestCaseExecution` test runs with their results, step results and defects. Trees
+  are read only in projects Jira lets you browse, and every issue the app links is shown only when Jira shows it to
+  you, the others counted. People are named by display name only. Built from version 11.6.2-J11. See
+  [Supported apps](docs/supported-apps.md#requirements--test-management-for-jira).
+
+* **jira:** Canned Responses Pro Templates for Jira, read-only for now, in the `cannedresponses_templates` toolset that
+  the tool search offers when the app is installed: `cannedresponses_listTemplates` lists the reply templates offered to
+  you, your own and, in a project Jira lets you browse, the global ones and the project's; `cannedresponses_getTemplate`
+  reads one's text with its macros as written. Only templates the app lists for you are read, and templates of other
+  scopes are counted without naming them. Built from version 4.0.5. See
+  [Supported apps](docs/supported-apps.md#canned-responses-pro-templates-for-jira).
+
+* **jira:** ESU - Progress Bars, Budget & Hierarchy Sum-Up, read-only for now, in the `esu_sumups` toolset that the
+  tool search offers when the app is installed: `esu_getSumUp` reads the time, estimates, story points, progress and
+  budgets the app sums up an issue's hierarchy, and `esu_listHierarchy` lists the issues those sums cover, with their
+  parents. The app is asked only about an issue Jira shows you, and issues of the hierarchy Jira's search doesn't find
+  for you are counted without naming them. Built from version 4.9.0.1. See
+  [Supported apps](docs/supported-apps.md#esu---progress-bars-budget--hierarchy-sum-up).
+
+* **jira:** Agile User Story Map, Portfolio Roadmaps & Persona for Jira, read-only for now, in the `storymap_maps`
+  toolset that the tool search offers when the app is installed: `storymap_listGoals` lists a project's story map goals
+  with their people by display name, `storymap_listGoalIssues` the epics and stories on a goal, and
+  `storymap_listPersonas`, `storymap_listMilestones` and `storymap_listNotes` its personas, milestones and notes. The
+  app is asked only about a project you may browse, and a goal's issues are found with Jira's search as you. Built from
+  version 8.0.19-j12. See
+  [Supported apps](docs/supported-apps.md#agile-user-story-map-portfolio-roadmaps--persona-for-jira).
+
+* **jira:** easeRequirements - Requirements Management for Jira, read-only for now, in the `easereq_requirements`
+  toolset that the tool search offers when the app is installed: `easereq_listProjects` lists the projects it is on
+  for, `easereq_getTree` reads a project's requirements tree or one folder of it, `easereq_listChildRequirements` the
+  child requirements below an issue, `easereq_getRequirementPaths` where an issue is filed in the trees, and
+  `easereq_listBaselines` and `easereq_getBaseline` a project's baselines and the issues each froze with their fields
+  then. The app is asked only about a project you may browse, issues are named only when Jira's search finds them for
+  you, and a baseline's fields that can name people are left out. Built from version 5.6.1-1950-jira11. See
+  [Supported apps](docs/supported-apps.md#easerequirements---requirements-management-for-jira).
+
+* **confluence:** ConfiForms for Confluence, forms on pages and their entries, read-only for now, in the
+  `confiforms_forms` toolset that the tool search offers when the app is installed: `confiforms_findPages` finds the
+  pages that define a form, `confiforms_listPageForms` lists a page's forms with who may read their entries,
+  `confiforms_getFormFields` reads a form's fields, and `confiforms_searchEntries` and `confiforms_getEntry` search and
+  read its entries as the form shows them to you. The tools check with Confluence that you may see the page before
+  asking the app, read only the forms a page defines, show only your own entries when the form shows people only
+  their own, even to form admins, give people as display names, and leave out passwords, files, email addresses and
+  references they can't check. Built from version 3.25.17. See
+  [Supported apps](docs/supported-apps.md#confiforms-for-confluence).
+
+* **confluence:** Open API Documentation for Confluence, OpenAPI and Swagger descriptions shown on pages, read-only,
+  in the `openapidocs_specs` toolset that the tool search offers when the app is installed: `openapidocs_findPages`
+  finds the pages that show one, `openapidocs_listPageSpecs` lists a page's descriptions, `openapidocs_getSpec` reads
+  one's summary and its operations a page at a time, `openapidocs_getOperation` an operation's parameters, request
+  body and responses, and `openapidocs_getSchema` a schema's properties. The tools read the page through Confluence as
+  you, read only the descriptions its own macros hold, never fetch a URL a macro names or read the credentials it
+  keeps, and leave out examples and contact details. Descriptions are read whether written in JSON or YAML.
+  `openapidocs_updateSpec`, in the `openapidocs_edit` toolset that is off by default and left out in read-only mode,
+  replaces a page's description with a new one in JSON or YAML, for example from a scheduled job that keeps the page
+  in step with its API: it saves the page's next version as you, changes only that macro's description, keeps the
+  rest of the page and the macro's credentials byte for byte, and refuses a description that isn't a readable OpenAPI
+  or Swagger one, a macro that shows a URL, and a page that changed since the version you give. Built from version
+  5.4.4. See [Supported apps](docs/supported-apps.md#open-api-documentation-for-confluence).
+
+* **confluence:** Easy Dropdown Menu, dropdown and status menus on pages, read-only for now, in the
+  `easydropdown_menus` toolset that the tool search offers when the app is installed: `easydropdown_findPages` finds
+  pages by the option chosen in a dropdown or status menu on them, `easydropdown_listSets` lists the option sets kept
+  for everyone and for a space, `easydropdown_getSet` reads a set's options, and `easydropdown_getSetHistory` who
+  added, renamed, recoloured, deleted or restored its options, and when. The app answers for any space; the tools ask
+  Confluence first whether you may see the space, read a set's history only once the app lists the set there, find
+  pages with Confluence's own search, and give people as display names. Built from version 8.1.1. See
+  [Supported apps](docs/supported-apps.md#easy-dropdown-menu).
+
+* **jira:** Agile Poker for Jira, estimation sessions, read-only for now, in the `agilepoker_sessions` toolset that the
+  tool search offers when the app is installed: `agilepoker_listSessions` lists a board's interactive, scoped and
+  asynchronous sessions, `agilepoker_getSession` reads one with its participants by display name and its reference
+  issues, `agilepoker_getRounds` its rounds with how many voted on each issue and, once a round has ended, every vote
+  and comment, and `agilepoker_getBoardSettings` a board's deck and the fields estimates go to. The tools read only the
+  sessions the app shows you, on boards Jira shows you, and name an issue only when Jira's search finds it for you.
+  Built from versions 6.1.2 and 5.7.2. See [Supported apps](docs/supported-apps.md#agile-poker-for-jira).
+
+* **jira:** Power Scripts for Jira, where it runs SIL scripts, read-only for now, in the `powerscripts_config` toolset
+  that the tool search offers Jira administrators when the app is installed: `powerscripts_getOverview` sums it up,
+  `powerscripts_listListeners`, `powerscripts_listScheduledJobs`, `powerscripts_listIssuePanels` and
+  `powerscripts_listLiveFields` list the scripts it runs on events, on a schedule, in issue panels and on issue
+  screens, and `powerscripts_getWorkflowScripts` reads a project's workflow for an issue type with each transition's
+  conditions, validators and post functions and the SIL scripts they run. A job's arguments are counted, not shown,
+  and people are named by display name. Built from version 8.2.1. See
+  [Supported apps](docs/supported-apps.md#power-scripts-for-jira).
+
+* **jira:** Slack for Jira Data Center, read-only for now, in the `slack_issues` toolset that the tool search offers
+  when the app is installed: `slack_getIssueMentions` reads the Slack messages that mention an issue, with their
+  channel, author and text, `slack_getIssueChannel` an issue's dedicated Slack channel, and `slack_listWorkspaces` the
+  linked workspaces. Only issues you may browse are read, and only messages in the channels Slack shows your own linked
+  Slack account; a private channel's name is given only when your account can open it. Built from versions 5.0.4 and
+  6.0.0. See [Supported apps](docs/supported-apps.md#slack-for-jira-data-center).
+
+* **jira:** Enterprise Mail Handler for Jira (JEMH), read-only for now, in the `jemh_mail` toolset that the tool search
+  offers when the app is installed: `jemh_getStatus` checks that JEMH is receiving and sending mail, with the last
+  error doing either, `jemh_listProfiles` lists its mail profiles, and `jemh_listIncomingMail` reads what it did with
+  each mail a project received: its state, outcome, the issues it created, commented on or updated, and any error. The
+  first two are offered to Jira administrators only, as JEMH answers no one else; the mail audit also answers the
+  project's administrators, and names only issues you may browse. Senders, subjects and the mail itself are never
+  given, and mail addresses in text are replaced. Built from version 7.0.2. See
+  [Supported apps](docs/supported-apps.md#enterprise-mail-handler-for-jira-jemh).
+
+* **jira:** Automated Release Notes & Reports for Jira, read-only for now, in the `releasenotes_rules` toolset that the
+  tool search offers when the app is installed: `releasenotes_listRules` and `releasenotes_getRule` show which rules
+  build a project's release notes, what triggers them, and where each action sends or publishes them, with the people,
+  groups and roles an email goes to counted or named; `releasenotes_listTemplates` and `releasenotes_getTemplate` read
+  the templates a project can use, the body as text; and `releasenotes_listExecutions` reads what each run built, sent
+  or failed to send, naming a highlighted issue only when you may browse it. The app answers people who may browse the
+  project and manage its release notes there. Mail addresses, endpoints, tokens, webhook URLs and channel ids are never
+  given, and nothing is built, sent or run. Built from version 8.5.3. See
+  [Supported apps](docs/supported-apps.md#automated-release-notes--reports-for-jira).
+
+* **confluence:** Requirement Yogi for Confluence, requirements written on pages, read-only for now, in the
+  `requirementyogi_requirements` toolset that the tool search offers when the app is installed:
+  `requirementyogi_searchRequirements` searches a space's requirements with the app's own syntax, now or in a baseline,
+  `requirementyogi_getRequirement` reads one with its properties, the pages that refer to it, the keys of its Jira
+  issues and its dependencies, and `requirementyogi_listBaselines` lists a space's baselines. The app checks the space
+  but not a page's restrictions; the tools ask Confluence first whether you may see the space, and name a requirement,
+  a referring page or a dependency only when Confluence's search finds its page for you. Jira issues are given by key
+  only. Built from version 4.7.3. See [Supported apps](docs/supported-apps.md#requirement-yogi-for-confluence).
+
+* **jira:** Project Configurator for Jira, read-only for now, in the `projectconfigurator_history` toolset that the
+  tool search offers when the app is installed: `projectconfigurator_listHistory` reads the configuration exports and
+  imports it ran, newest first, with when, the result, who ran them by display name and the kinds of files they kept,
+  and `projectconfigurator_listExportSettings` and `projectconfigurator_listImportSettings` list the settings saved
+  for reuse. The app answers system administrators only, so the tools are offered to no one else. An export setting's
+  projects are named only when Jira lists them for you. Paths on the server and usernames are never given, and nothing
+  is exported, imported or simulated. Built from version 5.2.1. See
+  [Supported apps](docs/supported-apps.md#project-configurator-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in
   Jira Service Management's workflows): Jira's rule pages answered 404 without a step, and the tools now send one.
+* **jira:** tools that need a newer version of an app now say so, where they said "not found". BigPicture's global team,
+  team member, holiday plan and workload plan tools name the version that added them: 8.70.1.3 on Jira 10, 8.70.11.3 on
+  Jira 11. `jmwe_getWorkflowExtensions` says that JMWE 9.3.6 has no configuration export to read, and points to
+  `jira_getWorkflowDefinition` instead.
+* **docs:** the app tables gave OKR in Jira's and Elements Connect's tool counts as their versions; they now say 10, and
+  7 and 8.
 
 ### Security
 
@@ -63,6 +424,13 @@ in the administrator session you approve, as for workflows. The rules of an acti
   out of reach.
 * **jira:** delete tools refuse an item that a scheme, workflow or project still uses, and say what uses it. Jira 11
   deletes a screen that a screen scheme uses even though its page says it can't.
+
+### Dependencies
+
+* `@modelcontextprotocol/server` 2.5.0, `@inquirer/prompts` 10.0.0 and `@napi-rs/keyring` 2.1.3; `yaml` 2.9.1 is new in
+  the Confluence server, for OpenAPI descriptions written in YAML.
+* `@inquirer/prompts` 10, which only `setup` uses, supports Node.js 22.22.2 or later, 24.15 or later, and 26 or later. On
+  Node.js 23, 24.0 to 24.14 and 25, npm shows a warning when it installs a server.
 
 ## [0.50.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.50.0) (2026-12-08)
 

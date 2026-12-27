@@ -1,7 +1,7 @@
 {
   "name": "mcp-confluence-dc",
   "version": "0.51.0",
-  "description": "MCP server for Confluence Data Center and Confluence Server: search, read, create and update pages, with page trees, history, labels, comments and attachments. Works with the draw.io and Gliffy diagram apps. Not affiliated with Atlassian.",
+  "description": "MCP server for Confluence Data Center and Confluence Server: search, read, create and update pages, with page trees, history, labels, comments and attachments. Works with the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for Confluence, Open API Documentation for Confluence, Easy Dropdown Menu and Requirement Yogi for Confluence. Not affiliated with Atlassian.",
   "keywords": [
     "mcp",
     "mcp-server",
@@ -60,11 +60,12 @@
   "dependencies": {
     "dotenv": "18.0.10",
     "zod": "4.6.7",
-    "@modelcontextprotocol/server": "2.4.0",
-    "@inquirer/prompts": "8.8.1",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@inquirer/prompts": "10.0.0",
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
     "quickjs-emscripten-core": "0.32.0",
-    "@napi-rs/keyring": "2.1.2"
+    "@napi-rs/keyring": "2.1.3",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@mcp-dc/common": "0.43.2"

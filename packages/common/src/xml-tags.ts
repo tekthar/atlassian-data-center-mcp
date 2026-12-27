@@ -5,6 +5,7 @@
  * read a bounded number of times. It is not a validating parser. It finds tags and their quoted
  * attributes, and skips comments, CDATA sections, processing instructions and declarations.
  */
+import { decodeEntities } from './html-text.js';
 
 export interface XmlTag {
   /** Tag name as written, e.g. `mxCell` or `ac:parameter`. */
@@ -100,4 +101,27 @@ export function* xmlTags(xml: string): Generator<XmlTag> {
 export function unwrapCdata(text: string): string {
   const trimmed = text.trim();
   return trimmed.startsWith('<![CDATA[') && trimmed.endsWith(']]>') ? trimmed.slice(9, -3) : trimmed;
+}
+
+const CDATA_OPEN = '<![CDATA[';
+const CDATA_CLOSE = ']]>';
+
+/**
+ * The text an element holds, from the XML between its tags: CDATA sections as written, and the text around them with
+ * entities decoded. A writer splits a CDATA section where its text holds `]]>`, so the sections are joined.
+ */
+export function elementText(inner: string): string {
+  let text = '';
+  let position = 0;
+  while (position < inner.length) {
+    const open = inner.indexOf(CDATA_OPEN, position);
+    if (open === -1) return text + decodeEntities(inner.slice(position));
+    text += decodeEntities(inner.slice(position, open));
+    const start = open + CDATA_OPEN.length;
+    const close = inner.indexOf(CDATA_CLOSE, start);
+    if (close === -1) return text + inner.slice(start);
+    text += inner.slice(start, close);
+    position = close + CDATA_CLOSE.length;
+  }
+  return text;
 }

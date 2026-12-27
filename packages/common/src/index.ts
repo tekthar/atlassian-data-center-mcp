@@ -28,6 +28,7 @@ export * from './gap-report.js';
 export * from './gateway-tools.js';
 export * from './path-encoding.js';
 export * from './redact.js';
+export * from './scriptrunner.js';
 export * from './switched-off-tool.js';
 export * from './policy-registrar.js';
 export * from './recording-registrar.js';

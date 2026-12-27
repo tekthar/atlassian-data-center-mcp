@@ -38,3 +38,10 @@ npm run debug:verbose
 - **Comments**: Avoid generic comments, only explain non-obvious solutions
 - **APIs**: Use service classes with consistent error handling patterns
 - **DRY**: Avoid duplication, extract common code into functions or classes
+
+## Docs
+- Docs change in the same commit as the code they describe; CONTRIBUTING.md ("Keeping the docs current") says which doc covers what
+- New or renamed tool or toolset: the server README's toolset table (app tools: their section in docs/supported-apps.md)
+- New setting: the server README's settings table, or docs/configuration.md for a shared one
+- Anything a user would notice: a line under `## Unreleased` in CHANGELOG.md
+- Before pushing, run `npm run build` then `npm run docs:check`, and fix every line it reports

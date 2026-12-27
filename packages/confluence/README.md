@@ -4,8 +4,15 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Confluence's REST API
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
-the draw.io and Gliffy diagram apps when they're installed, so an agent can read and explain your diagrams. Confluence's
-own permissions decide what you can do: the server can hide tools, never unlock them.
+the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence, Questions for
+Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for
+Confluence, Open API Documentation for Confluence, Easy Dropdown Menu and Requirement Yogi for Confluence when they're
+installed, so an agent can read and explain your diagrams, where each page stands in its approval workflow, the scripts
+that automate your Confluence, the questions your teams asked and answered, the versions of your documentation and who
+has read them, how much your pages are read, the spreadsheets on your pages, the statuses set on them, the options
+chosen in their dropdown menus, the entries of the forms on them, the API descriptions they show and the requirements
+written on them, and keep those descriptions in step with your API.
+Confluence's own permissions decide what you can do: the server can hide tools, never unlock them.
 
 ```bash
 npx -y mcp-confluence-dc setup                          # saves your Confluence address and token
@@ -162,6 +169,17 @@ used.
 |---|---|---|
 | draw.io, diagrams | 16 | Beta, read-only |
 | Gliffy, diagrams | 13 | Beta, read-only |
+| Comala Document Management, page workflows, approvals and read confirmations | 10 | Beta, read-only |
+| ScriptRunner for Confluence, scripting and automation | 10 | Beta, read-only |
+| Questions for Confluence, questions and answers | 9 | Beta, read-only |
+| Scroll Content Manager, document versions, variants, translations and read requests | 4 | Beta, read-only |
+| Viewtracker, page and space analytics | 11 | Beta, read-only |
+| Elements Spreadsheet, spreadsheets on pages | 5 | Beta, read-only |
+| Handy Macros for Confluence, page statuses and Handy Status values | 6 | Beta, read-only |
+| ConfiForms for Confluence, forms on pages and their entries | 3 | Beta, read-only |
+| Open API Documentation for Confluence, OpenAPI descriptions on pages | 5 | Beta |
+| Easy Dropdown Menu, dropdown and status menus on pages and their option sets | 8 | Beta, read-only |
+| Requirement Yogi for Confluence, requirements on pages, their links, dependencies and baselines | 4 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -181,6 +199,184 @@ Creating and editing diagrams isn't offered yet: draw.io saves need a preview im
 | `gliffy_listPageDiagrams` | Lists the diagrams a page shows, including ones from other pages. |
 | `gliffy_getDiagram` | Reads a diagram by its id, or by page and name. By default it returns the shapes it holds and the connections between them, by label; `format: "json"` returns Gliffy's own document instead. |
 | `gliffy_getDiagramHistory` | Lists a diagram's versions, with who saved each and when. |
+
+**Comala Document Management** tools, in the `comala_workflows` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `comala_searchDocuments` | Finds pages by workflow state, workflow, space, who must approve them, or more CQL, with each page's state, approvals, last approved version and read confirmations. |
+| `comala_getDocumentStatus` | Reads a page's workflow: its state and due date, each approval with every approver's vote and comment, its tasks and parameters, what you may do next, and the workflow's states and transitions. |
+| `comala_getDocumentActivity` | Reads who did what in a page's workflow, or in every page of a space (space administrators), and when: state changes, approvals, rejections, assignments and tasks. |
+| `comala_getReadConfirmations` | Lists who must confirm they read a page, who has and when, and the due date. |
+| `comala_getSpaceWorkflows` | Lists a space's workflows with their states, approvals, approvers and transitions (space administrators). |
+
+Approving, rejecting, changing state and confirming a read aren't offered yet.
+
+**ScriptRunner for Confluence** tools:
+
+| Toolset | Tools |
+|---|---|
+| `scriptrunner_script_editor`: the script roots and their files | `scriptrunner_listScriptFiles`, `scriptrunner_getScriptFile` |
+| `scriptrunner_builtin_scripts`: what each built-in script does and the parameters it asks for, including those space administrators may run | `scriptrunner_listBuiltInScripts`, `scriptrunner_getBuiltInScriptParams` |
+| `scriptrunner_features`: event listeners, scheduled jobs, REST endpoints, UI fragments, script macros and CQL functions | `scriptrunner_getListeners`, `scriptrunner_getScheduledJobs`, `scriptrunner_getRestEndpoints`, `scriptrunner_getFragments`, `scriptrunner_getScriptMacros`, `scriptrunner_getCqlFunctions` |
+
+ScriptRunner decides who may use these: mostly Confluence administrators, or the users its own script edit settings
+allow; `scriptrunner_listBuiltInScripts` with `forSpaceAdmins` lists the built-in scripts space administrators may run.
+Running scripts and saving files aren't offered yet.
+
+**Questions for Confluence** tools, in the `questions_qa` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `questions_listQuestions` | Lists recent, popular or unanswered questions, yours, those in topics you watch, or those someone answered, in a space or topic, with who asked, the answer count and whether one was accepted. |
+| `questions_searchQuestions` | Finds questions whose text or answers match some words, optionally in one space. |
+| `questions_getQuestion` | Reads a question in full: its text, topics, votes and comments, and every answer with its votes, comments and whether it was accepted. |
+| `questions_getAnswers` | Pages through a question's answers, or lists the answers one person wrote with the question each answers. |
+| `questions_getTopics` | Lists the topics questions are filed under, with how many each has and the latest one, or finds a topic by its name. |
+| `questions_getTopic` | Reads a topic's description, question and answer counts, and who watches it. |
+| `questions_getExperts` | Ranks the people with the most reputation over all time, recent weeks or one topic, with the leader's answer counts and the topics they answer most. |
+
+Questions decides who may use these: users with its "use Questions" permission, who can see the question's space.
+People's email addresses and phone numbers are left out. Asking, answering, voting and accepting answers aren't
+offered yet.
+
+**Scroll Content Manager** tools, in the `scrollcontent_documents` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `scrollcontent_getDocuments` | Lists a space's documents with their summary, owners, workflow and approvers, and the versions, variants, languages and attributes each is kept in, with which version each was based on and which is the working version. |
+| `scrollcontent_getPageStatus` | Reads a page's workflow state, such as Draft, Under review or Approved, who must approve it, and its Scroll page id, which stays the same across a document's versions. |
+| `scrollcontent_getReadRequests` | Lists a space's read requests: who asked whom to read which document, the deadline, who confirmed and when, and which named readers haven't yet. |
+| `scrollcontent_getReadConfirmations` | Pages through one read request's confirmations, with who confirmed, when and their message. |
+
+Scroll Content Manager shows a space's documents and read requests to those who may see the space, and a page's state
+to those who may see the page. People are named by display name and username; email addresses are never read. The
+page trees of each version and language, and creating, publishing and translating versions, setting workflow states
+and sending read requests, aren't offered yet.
+
+**Viewtracker** tools, in the `viewtracker_analytics` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `viewtracker_getPageAnalytics` | Counts a page's views and unique viewers, edits and contributors, comments, likes and watches in a period, with when it was first viewed and the average time spent on it when time tracking is on. |
+| `viewtracker_getSpaceStatus` | Reads a space's pages, attachments and attachment storage now, and its user accounts, pages and attachments, and how many were active, in a period. |
+| `viewtracker_getSpaceTopPages` | Lists a space's ten busiest pages in a period, by the people active on them or the attachments or storage added. |
+| `viewtracker_getSpaceTimeline` | Reads how a space's pages, active users, attachments or storage changed, one point per day, week, month or year. |
+
+Viewtracker shows a page's analytics to those who may see the page, and a space's report to the groups its
+administrators chose for space reports and to the space's analytics administrators. Before asking Viewtracker about a
+page, the tools check with Confluence that you may see it, and busiest pages you may not see are left out and counted.
+Periods default to the last 90 days. The tools give counts only: who viewed a page, the people lists, instance-wide
+reports, exports and Viewtracker's settings aren't offered.
+
+**Elements Spreadsheet** tools, in the `elementsspreadsheet_sheets` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `elementsspreadsheet_findPages` | Finds the pages and blog posts that show a spreadsheet, newest change first, in a space or by title. |
+| `elementsspreadsheet_listPageSpreadsheets` | Lists a page's spreadsheets in page order: the file each is kept in, whether it is kept on another page, which sheets the page shows, and why one can't be read. |
+| `elementsspreadsheet_getSpreadsheet` | Reads one sheet a page of rows at a time, as the page shows it with formulas worked out as of the last save, or as stored cells by reference such as B3 with formulas as written, and lists the workbook's sheets. |
+
+Elements Spreadsheet shows a spreadsheet to those who may see the page its file is attached to. The tools check with
+Confluence that you may see the page, and the page the file is kept on when the macro was copied from another page,
+before asking the app, and read only the files a page's own macros name. Spreadsheets in page templates aren't read.
+Mentions are given as display names, and comments are counted, not read. Saving, importing and exporting spreadsheets
+aren't offered.
+
+**Handy Macros for Confluence** tools, in the `handymacros_statuses` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `handymacros_findPages` | Finds the pages and blog posts by their Handy page status, by a Handy Status value on them, or both, newest change first, in a space if named. |
+| `handymacros_getPageStatuses` | Reads a page's Handy page status and the value of each Handy Status macro on it, in page order, with the status set each comes from. |
+| `handymacros_getStatusHistory` | Reads how a page's Handy page status, or one of its Handy Status macros, changed: from what to what, by whom and when. |
+| `handymacros_listStatusSets` | Lists the status sets your Handy Status macros can use, with their statuses, the global ones and your own, and a space's when named. |
+
+Handy Macros shows a page's statuses to those who may see the page. The tools check with Confluence that you may see
+the page before asking the app, and read only the Handy Status macros the page's own storage holds. A space's status
+sets are listed only when Confluence shows you the space. People are given by display name. Reading a page's status
+history for the first time since an upgrade can make Handy Macros copy the older history it kept on the page into its
+own tables. Setting statuses, the other Handy macros and reminders aren't offered.
+
+**ConfiForms for Confluence** tools, in the `confiforms_forms` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `confiforms_findPages` | Finds the pages and blog posts that define a ConfiForms form, newest change first, in a space or by title if named. |
+| `confiforms_listPageForms` | Lists the forms a page defines, with the settings that decide who reads which entries: whether people see only their own, whether others than the form's admins may read entries, and whether the form is locked. |
+| `confiforms_getFormFields` | Reads a form's fields as the form shows them to you, with their labels, types and options, and which fields the entry tools leave out and why. |
+| `confiforms_searchEntries` | Searches a form's entries as the form shows them to you, filtered by `field:value` terms and sorted when asked: each entry's id, creation, creator and owners by display name, and its field values. |
+| `confiforms_getEntry` | Reads one entry of a form by the id `confiforms_searchEntries` gives. |
+
+ConfiForms applies a form's own rules for you: its form admins see every entry, others read entries only when the form
+allows it, and only their own when the form says so, and a field whose view restrictions leave you out is missing. The
+tools check with Confluence that you may see the page before asking the app, and read only the forms the page itself
+defines. When a form shows people only their own entries, the tools also keep only yours, even if you are a form admin,
+and count the others without naming them. Filters and sorts take only the fields the tools read. People are given by
+display name, and another page by its title only when you may see it. Passwords, files, IP addresses, fields that look
+like email addresses, and references into Jira, Assets or forms on pages you may not see are left out. Reading a form
+whose entries are still in ConfiForms' older storage moves them into its current one, as viewing the page does. Saving,
+changing and deleting entries aren't offered.
+
+**Open API Documentation for Confluence** tools, in the `openapidocs_specs` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `openapidocs_findPages` | Finds the pages and blog posts that show an OpenAPI or Swagger description with the `open-api` macro, newest change first, in a space or by title if named. |
+| `openapidocs_listPageSpecs` | Lists the descriptions a page shows, in page order: each one's title, version and number of operations when it is written into the page, or only the host of the URL a reader's browser fetches it from. |
+| `openapidocs_getSpec` | Reads a description written into a page: its title, version, description, servers' hosts, tags, security schemes by name and type, and schema names, and its operations, by tag or path when asked, a page at a time. |
+| `openapidocs_getOperation` | Reads one operation by its path and method: its parameters, request body, responses with their media and schema types, and the security schemes it asks for. |
+| `openapidocs_getSchema` | Reads one named schema: its type, what it extends, and its properties with their types, whether they are required and their allowed values. |
+
+In the `openapidocs_edit` toolset, off by default and left out in read-only mode:
+
+| Tool | What it's for |
+|---|---|
+| `openapidocs_updateSpec` | Replaces the description a page's macro holds, by its place on the page, with a new one in JSON or YAML, saving the page's next version with an optional version message, and only at the version you read when you give it. |
+
+The app keeps no descriptions of its own: each is written into an `open-api` macro's body on the page, or fetched by
+the reader's browser from a URL the macro names. The tools read the page through Confluence as you, so a page you may
+not see is refused, and read only the descriptions the page's own macros hold, by their place on the page. They never
+fetch a URL: for a description fetched from one, they give only its host, and they never read the user name, password
+or tokens a macro keeps to fetch it. Servers are given by host, and examples, contact details, security scheme URLs
+and defaults that could be a sample token are left out. Descriptions are read whether written in JSON or YAML.
+
+Replacing a description, for example from a scheduled job that keeps a page in step with its API, saves the page's
+next version through Confluence as you, so only those who may edit the page can. Only the text of that one macro's
+body changes: the rest of the page, the macro's settings and the credentials it keeps stay byte for byte. The new
+description must read as an OpenAPI or Swagger description first, and a macro that shows a description from a URL is
+refused, as readers would still see the URL's.
+
+**Easy Dropdown Menu** tools, in the `easydropdown_menus` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `easydropdown_findPages` | Finds the pages where an option is chosen in a dropdown menu, a status menu is set to an option, or both, by the option's exact name, newest change first, in a space if named. |
+| `easydropdown_listSets` | Lists the option sets the menus choose from, kept for everyone, and those kept for a space when one is named, each by id, name, kind (dropdown or status) and whom it is kept for. |
+| `easydropdown_getSet` | Reads a set's options in the order its menus offer them, with each status option's colour. |
+| `easydropdown_getSetHistory` | Reads a set's history: each option added, renamed, recoloured, deleted or restored, by whom (display name) and when, in the server's time zone. |
+
+The app answers for any space key it is given, so the tools ask Confluence first whether you may see the space, read a
+set kept for a space only with that space, and read a set's history only once the app lists the set for the space or
+for everyone. Pages are found by Confluence's own search, as you. People who changed a set are named by display name
+only. The pages that use a set, which the app lists by title without checking who may see them, aren't read, and
+choosing options and changing sets aren't offered.
+
+**Requirement Yogi for Confluence** tools, in the `requirementyogi_requirements` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `requirementyogi_searchRequirements` | Searches a space's requirements with the app's own syntax (for example `key ~ 'REQ-%'`, `@Category = 'Security'` or `jira = 'PROJ-12'`), now or as frozen in a baseline, each by key, status, description, properties and the page it is defined on. |
+| `requirementyogi_getRequirement` | Reads a requirement by space and key, now or in a baseline: its status, description, properties and page, the pages that refer to it, the keys of the Jira issues linked to it, and the requirements it depends on and that depend on it. |
+| `requirementyogi_listBaselines` | Lists a space's baselines, newest first, up to 100: each by number, name, status, how many requirements and pages it froze, when, and the page it was frozen from. |
+
+The app checks that you may view a requirement's space, but not a page's own restrictions, so the tools ask Confluence
+first whether you may see the space, and name a requirement, a page that refers to it, a dependency or a baseline's
+page only when Confluence's search finds its page for you; the rest are counted. Jira issues are given by key and
+relationship only, as Confluence can't check them, without the summary and status the app keeps. Descriptions and
+property values are given as plain text. Test results, history, traceability reports and the app's writes aren't
+offered.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -212,7 +408,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms,openapidocs,easydropdown,requirementyogi` offers those without checking; `off` offers none. |
 
 **Files**
 
