@@ -382,6 +382,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   given, and nothing is built, sent or run. Built from version 8.5.3. See
   [Supported apps](docs/supported-apps.md#automated-release-notes--reports-for-jira).
 
+* **confluence:** Requirement Yogi for Confluence, requirements written on pages, read-only for now, in the
+  `requirementyogi_requirements` toolset that the tool search offers when the app is installed:
+  `requirementyogi_searchRequirements` searches a space's requirements with the app's own syntax, now or in a baseline,
+  `requirementyogi_getRequirement` reads one with its properties, the pages that refer to it, the keys of its Jira
+  issues and its dependencies, and `requirementyogi_listBaselines` lists a space's baselines. The app checks the space
+  but not a page's restrictions; the tools ask Confluence first whether you may see the space, and name a requirement,
+  a referring page or a dependency only when Confluence's search finds its page for you. Jira issues are given by key
+  only. Built from version 4.7.3. See [Supported apps](docs/supported-apps.md#requirement-yogi-for-confluence).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

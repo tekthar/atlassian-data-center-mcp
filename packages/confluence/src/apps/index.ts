@@ -37,6 +37,9 @@ import { registerOpenApiDocsWriteTools } from './openapidocs/write-tools.js';
 import { QUESTIONS_CATALOG } from './questions/catalog.js';
 import { probeQuestions } from './questions/client.js';
 import { registerQuestionsReadTools } from './questions/read-tools.js';
+import { REQUIREMENT_YOGI_CATALOG } from './requirementyogi/catalog.js';
+import { probeRequirementYogi } from './requirementyogi/client.js';
+import { registerRequirementYogiReadTools } from './requirementyogi/read-tools.js';
 import { SCRIPTRUNNER_CATALOG } from './scriptrunner/catalog.js';
 import { SCROLL_CONTENT_CATALOG } from './scrollcontent/catalog.js';
 import { probeScrollContent } from './scrollcontent/client.js';
@@ -163,6 +166,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // GET /download/resources/<plugin key>/images/pluginIcon.png, the app's icon, which Confluence serves anyone.
     probe: probeEasyDropdown,
     register: registerEasyDropdownReadTools,
+  },
+  {
+    id: 'requirementyogi',
+    name: 'Requirement Yogi for Confluence',
+    pluginKeys: ['com.playsql.requirementyogi'],
+    catalog: REQUIREMENT_YOGI_CATALOG,
+    // GET /rest/reqs/1/info, the app's version and where its REST documentation is, which it answers anyone.
+    probe: probeRequirementYogi,
+    register: registerRequirementYogiReadTools,
   },
 ];
 

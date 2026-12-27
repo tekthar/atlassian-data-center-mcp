@@ -78,6 +78,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [ConfiForms for Confluence](#confiforms-for-confluence), forms on pages and their entries | Confluence | 3 | Beta, read-only |
 | [Open API Documentation for Confluence](#open-api-documentation-for-confluence), OpenAPI descriptions on pages | Confluence | 5 | Beta |
 | [Easy Dropdown Menu](#easy-dropdown-menu), dropdown and status menus on pages and their option sets | Confluence | 8 | Beta, read-only |
+| [Requirement Yogi for Confluence](#requirement-yogi-for-confluence), requirements on pages, their links, dependencies and baselines | Confluence | 4 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -5934,6 +5935,95 @@ of them, and with `CONFLUENCE_APPS`.
 the app's settings, permitted groups and CSS classes, for administrators; the long-running migration and reindex tasks;
 and the app's writes: choosing options on a page, and creating, changing, copying, restoring and deleting sets.
 
+## Requirement Yogi for Confluence
+
+Requirement Yogi - Requirements Management for Confluence, by Requirement Yogi, Marketplace key
+`com.playsql.requirementyogi`. Authors write requirements on pages with its macro, or import them from Excel or Word
+files attached to a page; the app indexes each requirement in its own tables, with its key, description, properties,
+the pages that refer to it, the Jira issues linked to it and the requirements it depends on, and freezes a space's
+requirements in numbered baselines. It has its own search syntax over all of these. Added on 2026-12-27; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Requirement Yogi **4.7.3** for Data Center (Marketplace build 4002730, released 2026-12-18) |
+| Confluence | 10.2.0 to 11.1.0, as this build's Marketplace listing gives |
+| REST API used | `/rest/reqs/1`, the REST API Requirement Yogi [documents](https://docs.requirementyogi.com/data-center/rest-api) and ships an OpenAPI description of, and Confluence's own search and space APIs to check that the reader may see a space and the pages a requirement is on |
+| Tools | 3, all read-only, in the toolset `requirementyogi_requirements` |
+| Detection | `GET /rest/reqs/1/info` at startup, the app's version and where its REST documentation is, which it answers anyone, which is 404 when the app isn't installed, and which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`requirementyogi` for this one) |
+| Status | Beta, read-only: not yet run against a live Requirement Yogi instance |
+
+**How the tools were built.** `javap` on the Jakarta REST resources in the plugin gave the routes, their parameters,
+the beans they answer and the permission checks they make, and the plugin's descriptor gave the REST module; the
+OpenAPI description the plugin ships, which matches the vendor's REST documentation, confirmed the public routes. The
+routes act as the signed-in Confluence user, so a personal access token works. Each checks only that the caller may
+view the space of the requirement or baseline it answers, and for a search, the spaces it searches. None checks a
+page's own restrictions, so a requirement defined on a page the caller may not see, and the pages that refer to it,
+are answered all the same. So that the tools never show more than Confluence shows the reader:
+- every tool asks Confluence's space API, as the reader, for the space before asking the app about it;
+- a requirement is named only when Confluence's search, as the reader, finds the page it is defined on, or the
+  attachment it was imported from; the others a search finds are counted as hidden, and reading one answers as for a
+  requirement that isn't there;
+- the pages that refer to a requirement are named only when Confluence's search finds them for the reader, and the
+  rest are counted;
+- a requirement it depends on, or that depends on it, which may be in any space, is named only when Confluence shows
+  the reader its space and the page it is defined on. For each space, one search of the app, by keys it quotes, finds
+  where they are defined; keys that hold anything but letters, digits, dots, dashes and underscores, space keys that
+  aren't one, and those past the first 50, are counted as hidden without being looked up;
+- Jira issues linked to a requirement can't be checked against Jira from Confluence, so the tools give only the issue
+  key and relationship the app stores, and fetch nothing from Jira. The issue summary and status the app keeps for
+  each are left out;
+- a baseline's page is named only when Confluence's search finds it for the reader.
+
+Every call reads. The tools use:
+
+| Tool | Request |
+|---|---|
+| `requirementyogi_searchRequirements` | `GET /rest/api/space/{spaceKey}`, then `GET /rest/reqs/1/requirement2/{spaceKey}` with `q` (the query, or empty for every requirement), `spaceKey`, `offset`, `limit`, `expand=description,origin,properties`, `includeArchived` and, for a baseline, `baselineCondition=<space key>-<number>`; then `GET /rest/api/search` with `cql=id in (…)` for the pages the requirements are on |
+| `requirementyogi_getRequirement` | `GET /rest/api/space/{spaceKey}`, then `GET /rest/reqs/1/requirement2/{spaceKey}/{key}` with `expand=description,origin,references,properties,dependencies` and `v` for a baseline; `GET /rest/api/search` with `cql=id in (…)` for its pages; and for its dependencies, `GET /rest/api/space/{spaceKey}` for each space they are in, `GET /rest/reqs/1/requirement2/{spaceKey}` with `q=key = '…' OR …` for each space Confluence shows, and one more `GET /rest/api/search` for the pages they are defined on |
+| `requirementyogi_listBaselines` | `GET /rest/api/space/{spaceKey}`, then `GET /rest/reqs/1/baseline/{spaceKey}` with `expand=details`, and `GET /rest/api/search` with `cql=id in (…)` for the baselines' pages |
+
+The answers:
+- **Requirements** (`Requirement`) have a key, a space, a baseline number, a status, the description as HTML, the
+  origin (a page, or an imported Excel or Word file attached to a page), the pages that refer to it, test results,
+  the Jira issues linked to it, properties and dependencies each way. The tools give the key, space, baseline,
+  status, the description as plain text, the page by the title Confluence gives, properties by name with their
+  values as plain text, the referring pages, the Jira issue keys and the dependencies they may see. The app's URLs,
+  CSS and storage format are left out.
+- **Search** takes the app's own syntax: fields such as `key`, `text`, `jira`, `page`, `baseline` and `@<property>`,
+  with `=`, `~`, `IN`, `IS NULL` and `WAS`, joined with `AND`, `OR` and `NOT`; plain words search the text. An empty
+  query finds every requirement of the space. The space's key and the baseline go in their own parameters, so a
+  search keeps to the space named; anything the app finds in another space is counted as hidden.
+- **Baselines** (`Baseline`) have a number, a name, a status (`PREVIEW`, `IN_CREATION`, `DONE` or `ERROR`), how many
+  requirements and pages they hold, when they were frozen, a comment, the query that chose their requirements, the
+  baseline they were made from and the page they were frozen from. The app lists a space's latest 100. Its record of
+  who changed a baseline names people by user key, so it is left out.
+
+**How they were checked.** Unit tests cover:
+- a search's request, with the query, page and expand flags, and a baseline as the app expects it;
+- requirements named only when the reader may see the page or attachment they are on, the rest counted, including
+  one the app found in another space;
+- a space the reader may not see, refused by each tool before the app is asked, and a baseline of a space whose key
+  holds a dash, which the app's parameter can't take, refused before any request;
+- a requirement read with its description and properties as plain text, its referring pages, Jira issue keys without
+  their summaries, statuses or links, and its dependencies, each named only when the reader may see its space and
+  page;
+- dependency look-ups only in spaces the reader may see, with keys quoted, and keys that can't be quoted safely
+  counted without a look-up;
+- the same answer for a requirement that isn't there, one on a page the reader may not see, and one in another space,
+  and a key that isn't one refused before any request;
+- baselines with their pages named only when the reader may see them, and no user keys;
+- the messages for a refusal from the app and for a missing app.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager, Viewtracker,
+Elements Spreadsheet, Handy Macros, ConfiForms, Open API Documentation, Easy Dropdown Menu and Requirement Yogi
+installed, with only some of them, and with `CONFLUENCE_APPS`.
+
+**Not covered yet:** test results, which name pages of the Requirement Yogi Test Compliance add-on; a requirement's
+history and the comparison of two baselines; the traceability matrices and reports; the property names and
+requirement types of a space; the app's settings, for administrators; and the app's writes: creating, changing and
+deleting requirements, freezing baselines and reindexing spaces.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -6871,6 +6961,20 @@ Apps are added in this order, each step in its own release-ready change.
      - [ ] Read: cross-project rules and templates, and the custom variables and release page
      - [ ] Write: change, copy and delete rules and templates (opt-in). Building, running and sending release notes
        stay out
+   - **Requirement Yogi - Requirements Management for Confluence** (`com.playsql.requirementyogi`), by Requirement
+     Yogi, chosen on 2026-12-27. After Automated Release Notes, it was the next app on this roadmap (1,638 installs).
+     It keeps its own data: the requirements written on pages or imported from attached files, indexed with their
+     properties, the pages that refer to them, the Jira issues linked to them and their dependencies, and baselines
+     that freeze a space's requirements, which agents are asked to find, trace and compare, and which Confluence's own
+     API can't give. Its documented REST API takes the signed-in Confluence user, so a personal access token works, and
+     checks that the caller may view the space, but not a page's own restrictions. The tools ask Confluence whether
+     the reader may see the space before asking the app about it, and name a requirement, a page that refers to it or
+     a dependency only when Confluence's search finds its page for them; Jira issues are given by key only. The next
+     are Project Configurator for Jira (1,613), then Google Drive Connector in Jira (1,592), not yet checked.
+     - [x] Read: a space's requirements by the app's search, now or in a baseline, one requirement with its
+       properties, referring pages, Jira issue keys and dependencies, and a space's baselines
+     - [ ] Read: test results, a requirement's history, baseline comparisons and traceability reports
+     - [ ] Write: create and change requirements, and freeze baselines (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

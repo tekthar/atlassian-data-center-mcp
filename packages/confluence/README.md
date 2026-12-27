@@ -6,11 +6,12 @@ The server runs on your machine. Your MCP client starts it and talks to it over 
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
 the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence, Questions for
 Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for
-Confluence, Open API Documentation for Confluence and Easy Dropdown Menu when they're installed, so an agent can read
-and explain your diagrams, where each page stands in its approval workflow, the scripts that automate your Confluence,
-the questions your teams asked and answered, the versions of your documentation and who has read them, how much your
-pages are read, the spreadsheets on your pages, the statuses set on them, the options chosen in their dropdown menus,
-the entries of the forms on them and the API descriptions they show, and keep those descriptions in step with your API.
+Confluence, Open API Documentation for Confluence, Easy Dropdown Menu and Requirement Yogi for Confluence when they're
+installed, so an agent can read and explain your diagrams, where each page stands in its approval workflow, the scripts
+that automate your Confluence, the questions your teams asked and answered, the versions of your documentation and who
+has read them, how much your pages are read, the spreadsheets on your pages, the statuses set on them, the options
+chosen in their dropdown menus, the entries of the forms on them, the API descriptions they show and the requirements
+written on them, and keep those descriptions in step with your API.
 Confluence's own permissions decide what you can do: the server can hide tools, never unlock them.
 
 ```bash
@@ -178,6 +179,7 @@ used.
 | ConfiForms for Confluence, forms on pages and their entries | 3 | Beta, read-only |
 | Open API Documentation for Confluence, OpenAPI descriptions on pages | 5 | Beta |
 | Easy Dropdown Menu, dropdown and status menus on pages and their option sets | 8 | Beta, read-only |
+| Requirement Yogi for Confluence, requirements on pages, their links, dependencies and baselines | 4 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -360,6 +362,21 @@ for everyone. Pages are found by Confluence's own search, as you. People who cha
 only. The pages that use a set, which the app lists by title without checking who may see them, aren't read, and
 choosing options and changing sets aren't offered.
 
+**Requirement Yogi for Confluence** tools, in the `requirementyogi_requirements` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `requirementyogi_searchRequirements` | Searches a space's requirements with the app's own syntax (for example `key ~ 'REQ-%'`, `@Category = 'Security'` or `jira = 'PROJ-12'`), now or as frozen in a baseline, each by key, status, description, properties and the page it is defined on. |
+| `requirementyogi_getRequirement` | Reads a requirement by space and key, now or in a baseline: its status, description, properties and page, the pages that refer to it, the keys of the Jira issues linked to it, and the requirements it depends on and that depend on it. |
+| `requirementyogi_listBaselines` | Lists a space's baselines, newest first, up to 100: each by number, name, status, how many requirements and pages it froze, when, and the page it was frozen from. |
+
+The app checks that you may view a requirement's space, but not a page's own restrictions, so the tools ask Confluence
+first whether you may see the space, and name a requirement, a page that refers to it, a dependency or a baseline's
+page only when Confluence's search finds its page for you; the rest are counted. Jira issues are given by key and
+relationship only, as Confluence can't check them, without the summary and status the app keeps. Descriptions and
+property values are given as plain text. Test results, history, traceability reports and the app's writes aren't
+offered.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -391,7 +408,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms,openapidocs,easydropdown` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms,openapidocs,easydropdown,requirementyogi` offers those without checking; `off` offers none. |
 
 **Files**
 
