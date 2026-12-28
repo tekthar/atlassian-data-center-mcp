@@ -400,6 +400,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   is exported, imported or simulated. Built from version 5.2.1. See
   [Supported apps](docs/supported-apps.md#project-configurator-for-jira).
 
+* **jira:** Capacity Tracker, read-only for now, in the `capacitytracker_capacity` toolset that the tool search offers
+  when the app is installed: `capacitytracker_getBoardCapacity` reads a board's capacity report, with each person's
+  remaining capacity, assigned hours and story points, working days and issues in its active and future sprints or
+  versions, `capacitytracker_listMultiProjectReports` lists the multi-project reports saved, and
+  `capacitytracker_listTemplates` and `capacitytracker_getTemplate` read the capacity templates, for Jira
+  administrators only. A board is read only when Jira shows it to you, and issues, boards, projects and people only
+  when Jira shows them to you; people are named by display name. Nothing is saved, and API keys are never read. Built
+  from version 1.3.4. See [Supported apps](docs/supported-apps.md#capacity-tracker).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

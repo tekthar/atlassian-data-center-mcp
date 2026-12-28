@@ -69,6 +69,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Enterprise Mail Handler for Jira (JEMH)](#enterprise-mail-handler-for-jira-jemh), mail turned into issues: status, profiles and each project's mail audit | Jira | 7 | Beta, read-only |
 | [Automated Release Notes & Reports for Jira](#automated-release-notes--reports-for-jira), release note rules, templates and the log of their runs | Jira | 8 | Beta, read-only |
 | [Project Configurator for Jira](#project-configurator-for-jira), the history of configuration exports and imports and their saved settings | Jira | 5 | Beta, read-only |
+| [Capacity Tracker](#capacity-tracker), the work each person on a board has left against their time | Jira | 1 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -5129,6 +5130,105 @@ to system administrators only with the other reads that answer administrators on
 simulation results the app shows during an import; and every write: saving and deleting settings. Exports, imports and
 simulations are left out on purpose.
 
+## Capacity Tracker
+
+Capacity Tracker, by Inprowiser Engineering, Marketplace key `capacity-tracker-plugin`. It weighs the work each person
+on a Jira Software board has left in a sprint, or in a version on a Kanban board, against the time they have: their
+capacity per day, the team's working days and days off and their own, and the remaining estimates or story points of
+the issues assigned to them. It keeps each board's capacity settings, capacity templates that set people's roles and
+capacity per day, multi-project reports that gather several boards, and API keys for its public API, in its own
+tables. Added on 2026-12-28; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **1.3.4** for Data Center (Marketplace build 100300400), released 2026-11-27, for Jira 11.0.0 to 11.3.15 |
+| API used | The REST API the app's own pages call, at `/rest/capacity-tracker/1.0`, Jira Software's board API, and Jira's own search, user and permission APIs |
+| Tools | 4, all read-only, in the toolset `capacitytracker_capacity`; the two template tools are offered to Jira administrators only |
+| Detection | `GET /rest/capacity-tracker/1.0/license/status` at startup, whether the app's licence is valid, which reads no board and changes nothing; Jira answers 404 when the app isn't installed. `JIRA_APPS` can name the apps to offer instead (`capacitytracker` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app is one jar, written in Kotlin. Its `atlassian-plugin.xml` declares a REST module
+at `/rest/capacity-tracker` on REST v2, project permissions to read and to change capacities, global permissions to
+manage templates and multi-project reports and to use its public API, servlets for its pages, a project page, a
+dashboard gadget, and Active Objects tables for its settings, templates, multi-project reports and API keys. `javap` on
+the REST controllers, the services behind them and the objects they answer gave the routes, what each checks and the
+shape of the answers. No route carries an annotation that lets in anyone not signed in, and each takes the signed-in
+Jira user, so a personal access token works. Only the GET routes below are called, and the services behind them only
+read. The others save a board's capacities, the app's settings, templates and multi-project reports, change people's
+days off, create and delete API keys, and import and export all of the app's data. Two GET routes are left out too:
+`GET /time-tracker/board/{boardId}/work-period/{workPeriodId}/report`, the one-sprint report, saves the board's
+settings when it drops those of sprints that have ended, and `GET /api-key` lists API keys. The public API at
+`/public/api/v1` gives the same reports to people holding the app's API permission, and isn't used.
+
+| Tool | Request |
+|---|---|
+| `capacitytracker_getBoardCapacity` | `GET /rest/agile/1.0/board/{boardId}` first, then `GET /time-tracker/board/{boardId}/consolidated` with `activeOnly`, `POST /rest/api/2/search` with `key in (...)` for the issues it lists, and `GET /rest/api/2/user` with `key` for the people |
+| `capacitytracker_listMultiProjectReports` | `GET /multi-project`, then `GET /rest/agile/1.0/board/{boardId}` for each board, `GET /rest/api/2/mypermissions` with `projectKey` for each project, and `GET /rest/api/2/user` for the people |
+| `capacitytracker_listTemplates` | `GET /rest/api/2/mypermissions` first, then `GET /global-template` and `GET /rest/api/2/user` |
+| `capacitytracker_getTemplate` | `GET /rest/api/2/mypermissions` first, then `GET /global-template`, `GET /global-template/{templateId}` and `GET /rest/api/2/user` |
+
+The answers:
+- A board's **consolidated report** gives the board's type (sprints, or versions on a Kanban board), whether capacity
+  is counted in hours or story points, the team's working week days and days off, the sprints or versions it could
+  report on, and for each active and future one, or only the active one: its dates and state, the whole template it
+  uses, and a row for each person with work in it. A row gives the person's user key, username, display name, avatar
+  and time zone, the capacity they have left, the hours and story points assigned to them that remain, each working day
+  they have left as a full or half day, and each remaining issue's key, summary, status and type with their icons,
+  seconds left and story points. Issues nobody is assigned have a row of their own, keyed "Unassigned Tasks". The
+  tools give each row by display name, looked up by user key, the working days left as a number, the hours left on
+  each issue, and the issue's summary as Jira's search gives it, up to 50 issues a row; of the template, only its name.
+- A **multi-project report** gives its id, name, who created and last changed it, by user key, and when, and for each
+  board it covers: the board's id, name and project key, its type, and whether it takes all of the board's sprints or
+  versions, the active ones or a chosen few, by id. The tools give the board's name as Jira Software gives it.
+- A **template** gives its id, a UUID, its name, and who created and last changed it and when. Read alone, it also gives
+  its default capacity, its roles, and for each person, keyed by user key, their role, capacity per day and working
+  days (the team's, their own week days or their own days, with those days), and their username, display name, avatar
+  and time zone. The tools give each person by display name, with their role, capacity per day and whose working days
+  they follow.
+
+Left out: user keys, usernames, avatars and time zones; a person's own week days and days off in a template; a
+report's template beyond its name; icons; the app's administration settings, licence and data export; API keys; and
+the public API.
+
+The app checks its own permissions, and only when an administrator turns its permission checks on: a board's report
+then needs the app's read permission in the board's projects, and templates and multi-project reports its global
+permission to manage them. The tools check for themselves:
+- `capacitytracker_getBoardCapacity` asks Jira Software for the board as the caller first, and asks the app nothing
+  about a board Jira doesn't show them, answering as for a board that isn't there. The app searches for the board's
+  issues as the caller, and the tools name an issue only when Jira's search finds it for them too; the rest are
+  counted in `issuesHidden`. A person Jira doesn't show the caller is left out and counted in `peopleHidden`.
+- `capacitytracker_listMultiProjectReports` names a board only when Jira Software shows it to the caller, by the name
+  Jira gives it, and a project key only when they may browse the project; the other boards are counted in
+  `boardsHidden`. A report that covers boards, none of which they may see, is counted in `reportsHidden`.
+- The template tools are offered to Jira administrators only, and ask Jira whether the caller is one before asking the
+  app, as a template names people from across Jira, whatever project they work in. A template is read by id only when
+  the app's list has it, and the id must be a UUID before it goes into a path.
+
+A board, sprint or version id is a whole number checked before any request. The app answers its own refusals 401, and
+a board it can't report on, such as one with no sprint or version, 500; the tools explain both.
+
+**How they were checked.** Unit tests cover:
+- the probe's answer, and a 404 as missing;
+- a board's report with people by display name and a person Jira doesn't show counted, the unassigned issues' row,
+  issues as Jira's search shows them with the rest counted, working days and hours left, and the other sprints,
+  without user keys, usernames, avatars, time zones or the app's copy of a summary;
+- one sprint by id, only the active one, and an id the report doesn't have;
+- the app asked nothing about a board Jira doesn't show;
+- the app's refusal and a board it can't report on explained;
+- multi-project reports with the boards Jira shows and the projects the caller may browse, the other boards counted, a
+  report with only hidden boards counted, and the name filter;
+- templates refused to anyone but a Jira administrator without asking the app, listed and read with people by display
+  name and a person's own days left out, an id the list doesn't have, and an id that isn't a UUID refused before any
+  request;
+- only GET requests sent to the app, and only to the routes above.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`, and offering the
+template tools to Jira administrators only with the other reads that answer administrators only.
+
+**Not covered yet:** the one-sprint report, with each person's capacity changed for that sprint and the people added
+to it, which can save the board's settings; people's days off, read through the public API; and every write: saving a
+board's capacities, templates and multi-project reports.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -7083,6 +7183,45 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: the history of exports and imports, and the saved export and import settings
      - [ ] Read: the summary and trace a run kept, once they can be read without the paths on the server they hold
      - [ ] Write: save and delete export and import settings (opt-in). Exports, imports and simulations stay out
+   - **Passed over on 2026-12-28.** After Project Configurator, the most installed Data Center apps not yet supported
+     or passed over were Google Drive Connector in Jira (1,591), SharePoint Connector for Confluence (1,586) and Page
+     Approval for Confluence (1,560), and all three were passed over:
+     - Google Drive Connector in Jira 3.0.2 (`team-files-office-google-drive-365-for-jira`, build 1001858), by
+       ikuTeam, is built like ikuTeam Files: its servlets are its only API, and its filter refuses any call without a
+       token its own pages issue to the browser, so a personal access token can't use them. The files stay in Google
+       Drive.
+     - SharePoint Connector for Confluence 3.0.8 (`de.communardo.confluence.plugins.csi`, build 1011921), by
+       Elevatic, is two page macros that show SharePoint documents and lists, signed in to Microsoft in the browser,
+       with no REST API or tables of its own.
+     - Page Approval for Confluence 8.0.3 (`net.customware.confluence.plugin.pageapproval`, build 4002002620), by
+       Appfire, keeps who approved a page as the page's own text properties, which no REST API gives, and labels
+       approved and unapproved pages `pageapproval-approved` and `pageapproval-unapproved`, which Confluence's search
+       already finds by label. Its one REST route builds a CSV report and attaches it to a page.
+
+     ikuTeam's SharePoint Connector in Confluence (1,518), Google Drive Connector in Confluence (1,493) and SharePoint
+     Connector in Jira (1,399) look built the same way, not yet checked. The next were Clone Plus for Jira (1,544),
+     Table Enhancer for Confluence (1,544) and Capacity Tracker (1,539).
+   - **Capacity Tracker** (`capacity-tracker-plugin`), by Inprowiser Engineering, chosen on 2026-12-28. The two apps
+     before it were passed over:
+     - Clone Plus for Jira 8.0.11 (`org.swift.jira.clone-plus`, build 1002630), by Appfire, has no REST API or tables
+       of its own: it clones issues from its own pages and keeps its settings as text in Jira, so its one useful action
+       is a write and it keeps nothing to read.
+     - Table Enhancer for Confluence 5.1.1 (`com.tngtech.confluence.plugins.tableenhancer`, build 500100101), by TNG,
+       is one page macro that sorts and filters a page's tables in the browser, and keeps nothing.
+
+     Capacity Tracker (1,539 installs) keeps its own data: each board's capacity settings, capacity templates and
+     multi-project reports, from which it reports how much work each person on a board has left in its sprints or
+     versions against the time they have, which agents are asked about when planning a sprint, and which Jira's own
+     API can't give. Its REST routes take the signed-in Jira user, so a personal access token works. It checks its own
+     permissions only when an administrator turns them on, so the tools ask Jira Software whether the caller may see a
+     board first, name issues only when Jira's search finds them, name a multi-project report's boards and projects
+     only when Jira shows them, and read templates, which name people from across Jira, for Jira administrators only.
+     People are named by display name only. The next are Excel-like Tables for Confluence (1,525), QAlity Plus - Test
+     Management for Jira (1,522) and My Requests Extension for Jira Service Management (1,482), not yet checked.
+     - [x] Read: a board's capacity report for its active and future sprints or versions, the multi-project reports
+       saved, and the capacity templates
+     - [ ] Read: the one-sprint report, once it can be read without saving the board's settings, and people's days off
+     - [ ] Write: save a board's capacities, templates and multi-project reports (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

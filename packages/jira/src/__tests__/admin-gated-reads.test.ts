@@ -51,6 +51,8 @@ const ADMIN_GATED_READ_TOOLS = [
   'defaultvalues_getSchemes', 'defaultvalues_getTemplates',
   // Project Configurator: `AdministratorAuthorizationFilter` on its REST API lets through system administrators only.
   'projectconfigurator_listHistory', 'projectconfigurator_listExportSettings', 'projectconfigurator_listImportSettings',
+  // Capacity Tracker: the tools check, as the app's templates set the capacity of people from across Jira.
+  'capacitytracker_listTemplates', 'capacitytracker_getTemplate',
 ];
 
 /** The reads an app answers system administrators only, so a Jira administrator isn't offered them. */
