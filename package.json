@@ -26,8 +26,8 @@
     "debug:ts": "nodemon --exec tsx"
   },
   "devDependencies": {
-    "@modelcontextprotocol/inspector": "2.19.0",
-    "@swc/core": "1.16.31",
+    "@modelcontextprotocol/inspector": "2.20.0",
+    "@swc/core": "1.16.32",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
     "@types/node": "22.20.8",
@@ -35,7 +35,7 @@
     "jest": "30.5.2",
     "nodemon": "3.1.14",
     "tsx": "4.23.16",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "engines": {
     "node": ">=22.22.2",
