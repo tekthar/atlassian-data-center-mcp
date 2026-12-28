@@ -81,6 +81,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Open API Documentation for Confluence](#open-api-documentation-for-confluence), OpenAPI descriptions on pages | Confluence | 5 | Beta |
 | [Easy Dropdown Menu](#easy-dropdown-menu), dropdown and status menus on pages and their option sets | Confluence | 8 | Beta, read-only |
 | [Requirement Yogi for Confluence](#requirement-yogi-for-confluence), requirements on pages, their links, dependencies and baselines | Confluence | 4 | Beta, read-only |
+| [Excel-like Tables for Confluence](#excel-like-tables-for-confluence), spreadsheet tables on pages | Confluence | 2 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -6220,6 +6221,80 @@ history and the comparison of two baselines; the traceability matrices and repor
 requirement types of a space; the app's settings, for administrators; and the app's writes: creating, changing and
 deleting requirements, freezing baselines and reindexing spaces.
 
+## Excel-like Tables for Confluence
+
+Excel-like Tables for Confluence (Spreadsheet & Chart), by Ricksoft, Marketplace key
+`com.ricksoft-inc.plugins.excel-like-tables-for-confluence`. It adds an `excel-like-tables` macro that shows a
+spreadsheet built with SpreadJS on a page or blog post, edited in Confluence with formulas, charts and several sheets,
+and imported from or exported to Excel, and `excel-like-tables-read-only`, which shows a read-only copy of one. Its
+editor saves each table as a JSON file attached to the page its macro is on, and the table's title as a property of that
+page; it keeps the tables of page templates in tables of its own. Added on 2026-12-28; see the [roadmap](#roadmap) for
+why.
+
+| | |
+|---|---|
+| Built from | Excel-like Tables for Confluence **2.1.0** for Data Center (Marketplace build 100100700460, released 2026-11-16) |
+| Confluence | 10.0.1 to 11.0.1, as this build's Marketplace listing gives |
+| REST API used | None of the app's own: Confluence's content, search, attachment and content property APIs and its attachment download, as the reader, which is where the app's editor keeps what it saves |
+| Tools | 3, all read-only, in the toolset `excelliketables_tables` |
+| Detection | `GET /download/resources/com.ricksoft-inc.plugins.excel-like-tables-for-confluence/logo.png` at startup, the app's logo, which Confluence serves anyone, which is 404 when the app isn't installed, and which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`excelliketables` for this one) |
+| Status | Beta, read-only: not yet run against a live Excel-like Tables instance |
+
+**How the tools were built.** The plugin's descriptor gave the macros, their parameters, the REST module at
+`/rest/excel-like-tables/1.0` and the app's own tables; `javap` on the REST resources and the macro classes gave the
+routes and what they read; and the editor's and viewer's scripts, read as text, showed where a table is kept. Each
+macro names its table with `name`, which the editor makes `table-` and a UUID. The viewer looks for the attachment
+`<name>.json`, with media type `application/json`, on the page that shows the macro, downloads it, and loads it as
+SpreadJS's workbook JSON; it finds the title in the content property `excel-like-tables-meta_<name>` of the same page.
+Only when a page has no such file yet, as when it was just made from a template, does the viewer load the template's
+table from the app's own storage, by name. The app's REST API serves that storage, its settings and an attachment
+clean-up page, so the tools don't call it. So that the tools never show more than Confluence shows the reader:
+- a page is read first through Confluence's content API as the reader, so a page they may not see is refused;
+- only the files the page's own macros name are read, on that page, never the `attachmentId` a macro may also name, and
+  a name with anything but letters, digits, `-` and `_` isn't read;
+- the file's details, its contents and the title are read through Confluence's attachment, download and content
+  property APIs as the reader, which answer only for a page they may see;
+- the app's own storage of template tables isn't read.
+
+Only `GET` requests that change nothing are sent. The tools use:
+
+| Tool | Request |
+|---|---|
+| `excelliketables_findPages` | `GET /rest/api/search` with `cql=macro in ("excel-like-tables", "excel-like-tables-read-only") AND type in (page, blogpost)`, the space and title when given, newest change first |
+| `excelliketables_listPageTables` | `GET /rest/api/content/{pageId}` with `expand=body.storage,space`, then, for each of the first 50 tables, `GET /rest/api/content/{pageId}/child/attachment` with `filename=<name>.json`, `mediaType=application/json` and `expand=version`, and `GET /rest/api/content/{pageId}/property/excel-like-tables-meta_<name>` |
+| `excelliketables_getTable` | the same for the table asked for, then `GET /download/attachments/{pageId}/<name>.json` with the file's current `version` |
+
+The answers:
+- **The file** is given by its version, its size in bytes, and when and by whom it was last saved, by the display name
+  Confluence gives; usernames, user keys and avatars are never given. A file over 10 MB isn't read.
+- **The workbook** is SpreadJS's JSON: sheets by name, each with its place among them, its size, whether it is hidden,
+  its hidden rows and columns, its merged ranges and comments, and its cells in `data.dataTable` by 0-based row and
+  column. The sheet given by default is the one the table opens at, `activeSheetIndex`.
+- **Cells** are given by reference such as `B3`, only those that hold a value, a formula or a link. A formula is given
+  as written, with `=`, beside the value SpreadJS last worked out for it; a date kept as `/OADate(n)/` is given as an
+  ISO date, with its time when it has one; rich text as its plain text; an error as `{error}`; and a link as its URL.
+  Text is cut at 2,000 characters.
+- Styles, pictures, charts, shapes, sparklines and the text of comments are left out; comments are counted.
+
+**How they were checked.** Unit tests cover:
+- the search's CQL for both macros, with a title that needs escaping;
+- a page's macros: a table with a title and a file, a read-only copy, a table with no file yet, one whose name isn't
+  read and one with no name, with every look-up kept to that page and nothing downloaded;
+- the sheet given by default and by name, row paging, formulas, dates and times, rich text, errors, links, hidden rows,
+  columns and sheets, merged ranges and comment counts, with no usernames, user keys, avatars, comments' text or styles;
+- a page the reader may not see and content that isn't a page, with nothing else asked;
+- a table with no file, a name that isn't read and a table number past the page's tables, with nothing downloaded and
+  the app's own storage never asked;
+- a file Confluence serves as text, one that isn't a workbook, and one too large to read.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager, Viewtracker,
+Elements Spreadsheet, Handy Macros, ConfiForms, Open API Documentation, Easy Dropdown Menu, Requirement Yogi and
+Excel-like Tables installed, with only some of them, and with `CONFLUENCE_APPS`.
+
+**Not covered yet:** tables in page templates and blueprints, which the app keeps in its own storage; earlier versions
+of a table; a table's view settings; pictures, charts, shapes, styles and comments' text; the app's settings and its
+attachment clean-up; and the app's writes: saving, importing and exporting tables.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -7222,6 +7297,21 @@ Apps are added in this order, each step in its own release-ready change.
        saved, and the capacity templates
      - [ ] Read: the one-sprint report, once it can be read without saving the board's settings, and people's days off
      - [ ] Write: save a board's capacities, templates and multi-project reports (opt-in)
+   - **Excel-like Tables for Confluence** (`com.ricksoft-inc.plugins.excel-like-tables-for-confluence`), by Ricksoft,
+     chosen on 2026-12-28. After Capacity Tracker, it was the next app on this roadmap (1,524 installs). It keeps its
+     own data: spreadsheet tables on pages, with their sheets, cells, formulas and links, which agents are asked to read
+     and sum up, and which Confluence's own API gives only as a raw SpreadJS file. Its editor saves each table through
+     Confluence's attachment API, as a file attached to the page that shows it, with its title in a property of that
+     page, so a personal access token reads them through Confluence. The tools read the page, the file and the title
+     as the reader, keep to the files a page's own macros name on that page, and never call the app's own REST API,
+     which serves the tables of page templates. People are named by display name only. The next are QAlity Plus - Test
+     Management for Jira (1,520), My Requests Extension for Jira Service Management (1,479) and IT Assets, License -
+     Asset Management for Jira (1,455), not yet checked.
+     - [x] Read: the pages that show a table, a page's tables with their titles and files, and a sheet's cells,
+       formulas and links as of its last save
+     - [ ] Read: earlier versions of a table, and the tables of page templates, once the reader's permission to see a
+       template can be checked first
+     - [ ] Write: save a table's cells (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

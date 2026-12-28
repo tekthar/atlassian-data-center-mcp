@@ -36,7 +36,7 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  438 of them for 74 apps: test management, requirements, automation, time tracking, planning, story maps, code,
+  441 of them for 75 apps: test management, requirements, automation, time tracking, planning, story maps, code,
   notifications, Slack conversations, IT assets, service portals, service levels, tables and checklists, dashboards,
   customer email, reply templates, progress roll-ups, issue templates, configuration management, release notes, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, spreadsheets on pages, page statuses, dropdown menus, forms, API descriptions, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
@@ -81,7 +81,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 | Server | npm package | What the agent can do |
 |---|---|---|
 | **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 376 tools for 62 apps when they're installed. |
-| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, Easy Dropdown Menu option sets, ConfiForms forms, Open API Documentation descriptions and Requirement Yogi requirements when they're installed. |
+| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, Easy Dropdown Menu option sets, ConfiForms forms, Open API Documentation descriptions, Requirement Yogi requirements and Excel-like Tables tables when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
 Install only the ones you use. They share one configuration format, so a single settings file can serve all three.
@@ -125,7 +125,7 @@ it, and every write or delete is marked as one.
 | **Document approval** | Comala Document Management | Find the pages waiting in a workflow state or on an approver, read where a page stands with every approver's vote and comment, its tasks and read confirmations, and the history of who approved, rejected or moved it and when |
 | **Document versions** | Scroll Content Manager | List a space's documents with the versions, variants and languages they are kept in, read where a page stands in its workflow and who must approve it, and see who was asked to read a version and who hasn't confirmed |
 | **Page analytics** | Viewtracker | Count how often a page was viewed and by how many people, its edits, comments, likes and watches, and read a space's status, its busiest pages and how it grew, without naming viewers |
-| **Spreadsheets on pages** | Elements Spreadsheet | Find the pages that show a spreadsheet and read a sheet's rows as the page shows them, with formulas worked out, or its stored cells and formulas |
+| **Spreadsheets on pages** | Elements Spreadsheet, Excel-like Tables for Confluence | Find the pages that show a spreadsheet or table and read a sheet's rows as the page shows them, with formulas worked out, or its stored cells and formulas; list a page's tables with who last saved them, and read a sheet's cells, formulas and links as of its last save |
 | **Page statuses** | Handy Macros for Confluence | Find pages by their status or a Handy Status value on them, read a page's status and the current value of each Handy Status on it, and who changed them and when |
 | **Dropdown menus** | Easy Dropdown Menu | Find pages by the option chosen in a dropdown or status menu on them, and read the option sets the menus choose from, their options, and who changed them and when |
 | **Forms** | ConfiForms for Confluence | Find the pages that hold a form, read a form's fields and who may read its entries, and search and read its entries as the form shows them to you, with people by display name |
@@ -213,6 +213,7 @@ Every app's version and status:
 | Open API Documentation for Confluence, OpenAPI descriptions on pages | Confluence | 5 | Beta |
 | Easy Dropdown Menu, dropdown and status menus on pages and their option sets | Confluence | 8 | Beta, read-only |
 | Requirement Yogi for Confluence, requirements on pages, their links, dependencies and baselines | Confluence | 4 | Beta, read-only |
+| Excel-like Tables for Confluence, spreadsheet tables on pages | Confluence | 2 | Beta, read-only |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
 checked, but not yet run against a live instance of the app. [Supported apps](docs/supported-apps.md) lists the
@@ -475,7 +476,7 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 ## Status and roadmap
 
 This is **0.50**: files you attach with your OK, workflow administration, and tools for 62 apps in the Jira server,
-plus draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for Confluence, Open API Documentation for Confluence, Easy Dropdown Menu and Requirement Yogi for Confluence in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
+plus draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for Confluence, Open API Documentation for Confluence, Easy Dropdown Menu, Requirement Yogi for Confluence and Excel-like Tables for Confluence in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
 running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
 

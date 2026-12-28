@@ -409,6 +409,15 @@ in the administrator session you approve, as for workflows. The rules of an acti
   when Jira shows them to you; people are named by display name. Nothing is saved, and API keys are never read. Built
   from version 1.3.4. See [Supported apps](docs/supported-apps.md#capacity-tracker).
 
+* **confluence:** Excel-like Tables for Confluence, spreadsheet tables on pages, read-only for now, in the
+  `excelliketables_tables` toolset that the tool search offers when the app is installed: `excelliketables_findPages`
+  finds the pages that show a table, `excelliketables_listPageTables` lists a page's tables with their titles and when
+  and by whom each was last saved, by display name, and `excelliketables_getTable` reads a sheet's cells, formulas and
+  links as of its last save, a page of rows at a time. The app keeps each table as a file attached to its page, so the
+  tools read the page, the file and the title through Confluence as you, and only on pages you may see. Tables in page
+  templates aren't read. Built from version 2.1.0. See
+  [Supported apps](docs/supported-apps.md#excel-like-tables-for-confluence).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

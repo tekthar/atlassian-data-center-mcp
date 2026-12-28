@@ -6,12 +6,12 @@ The server runs on your machine. Your MCP client starts it and talks to it over 
 with your personal access token, lists the everyday page tools, and keeps 17 more one search away, plus the tools of
 the draw.io and Gliffy diagram apps, Comala Document Management, ScriptRunner for Confluence, Questions for
 Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for
-Confluence, Open API Documentation for Confluence, Easy Dropdown Menu and Requirement Yogi for Confluence when they're
-installed, so an agent can read and explain your diagrams, where each page stands in its approval workflow, the scripts
-that automate your Confluence, the questions your teams asked and answered, the versions of your documentation and who
-has read them, how much your pages are read, the spreadsheets on your pages, the statuses set on them, the options
-chosen in their dropdown menus, the entries of the forms on them, the API descriptions they show and the requirements
-written on them, and keep those descriptions in step with your API.
+Confluence, Open API Documentation for Confluence, Easy Dropdown Menu, Requirement Yogi for Confluence and Excel-like
+Tables for Confluence when they're installed, so an agent can read and explain your diagrams, where each page stands in
+its approval workflow, the scripts that automate your Confluence, the questions your teams asked and answered, the
+versions of your documentation and who has read them, how much your pages are read, the spreadsheets and tables on your
+pages, the statuses set on them, the options chosen in their dropdown menus, the entries of the forms on them, the API
+descriptions they show and the requirements written on them, and keep those descriptions in step with your API.
 Confluence's own permissions decide what you can do: the server can hide tools, never unlock them.
 
 ```bash
@@ -180,6 +180,7 @@ used.
 | Open API Documentation for Confluence, OpenAPI descriptions on pages | 5 | Beta |
 | Easy Dropdown Menu, dropdown and status menus on pages and their option sets | 8 | Beta, read-only |
 | Requirement Yogi for Confluence, requirements on pages, their links, dependencies and baselines | 4 | Beta, read-only |
+| Excel-like Tables for Confluence, spreadsheet tables on pages | 2 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -377,6 +378,21 @@ relationship only, as Confluence can't check them, without the summary and statu
 property values are given as plain text. Test results, history, traceability reports and the app's writes aren't
 offered.
 
+**Excel-like Tables for Confluence** tools, in the `excelliketables_tables` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `excelliketables_findPages` | Finds the pages and blog posts that show a table or a read-only copy of one, newest change first, in a space or by title. |
+| `excelliketables_listPageTables` | Lists a page's tables in page order: each one's title, whether it is a read-only copy, and its saved file's version, size, and when and by whom it was last saved, or why one can't be read. |
+| `excelliketables_getTable` | Reads one sheet of a table as of its last save, a page of rows at a time: the cells that hold something by reference such as B3, formulas beside the values they last worked out to, links, merged ranges and hidden rows and columns, and lists the table's sheets. |
+
+The app keeps each table as a file attached to the page that shows it, and its title in a property of that page. The
+tools read the page, the file and the property through Confluence's own APIs as you, so they show a table only on a
+page you may see, and read only the files a page's own macros name, on that page. Tables in page templates, which the
+app keeps in its own storage, aren't read. Who last saved a table is given by display name only. Pictures, charts,
+styles and the text of comments are left out, and comments are counted. Editing, importing and exporting tables aren't
+offered.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -408,7 +424,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms,openapidocs,easydropdown,requirementyogi` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms,openapidocs,easydropdown,requirementyogi,excelliketables` offers those without checking; `off` offers none. |
 
 **Files**
 
