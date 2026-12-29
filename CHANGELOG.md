@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## Unreleased
+
+### Features
+
+* **jira:** IT Assets, License - Asset Management for Jira (AssetIT), read-only for now, in the `assetit_inventory`
+  toolset that the tool search offers when the app is installed: `assetit_listAssets` lists hardware assets with who
+  or what each is checked out to, `assetit_getAsset` reads one with its child assets, licences, linked issues and
+  history, `assetit_listLicenses` lists software licences with their seats in use and free and their expiry,
+  `assetit_getLicense` reads who holds a licence's seats, and `assetit_listStock` lists accessories, components and
+  consumables with how many are free and which are running low. The app answers only people in its own permission
+  groups; an asset read by id is given only under its rule for people who may see just their own assets, linked issues
+  only when Jira shows them to you, and people by display name. Licence keys, licensees, purchase details, notes and
+  custom fields are never given, and nothing is checked out, checked in or changed. Built from version 2.0.10. See
+  [Supported apps](docs/supported-apps.md#it-assets-license---asset-management-for-jira).
+
 ## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-29)
 
 **Users with their last sign-in, the rest of Jira's issue configuration, and 41 more apps.** `jira_listUsers`

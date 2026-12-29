@@ -86,6 +86,9 @@ import { registerCapacityTrackerReadTools } from './capacitytracker/read-tools.j
 import { QALITY_CATALOG } from './qality/catalog.js';
 import { probeQality } from './qality/client.js';
 import { registerQalityReadTools } from './qality/read-tools.js';
+import { ASSETIT_CATALOG } from './assetit/catalog.js';
+import { probeAssetIt } from './assetit/client.js';
+import { registerAssetItReadTools } from './assetit/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -822,6 +825,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /attachments/config, whether Jira allows attachments; the app reads nothing of its own and changes nothing.
     probe: probeQality,
     register: registerQalityReadTools,
+  },
+  {
+    id: 'assetit',
+    name: 'IT Assets, License - Asset Management for Jira',
+    catalog: ASSETIT_CATALOG,
+    pluginKeys: ['com.devsamurai.plugin.jira.asset'],
+    // GET /permissions/user, what the app lets the caller do; it reads their permission groups and changes nothing.
+    probe: probeAssetIt,
+    register: registerAssetItReadTools,
   },
 ];
 
