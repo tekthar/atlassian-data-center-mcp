@@ -6,6 +6,7 @@ import { CONFIFORMS_CATALOG } from '../apps/confiforms/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { EASY_DROPDOWN_CATALOG } from '../apps/easydropdown/catalog.js';
 import { ELEMENTS_SPREADSHEET_CATALOG } from '../apps/elementsspreadsheet/catalog.js';
+import { EXCEL_LIKE_TABLES_CATALOG } from '../apps/excelliketables/catalog.js';
 import { GLIFFY_CATALOG } from '../apps/gliffy/catalog.js';
 import { HANDY_MACROS_CATALOG } from '../apps/handymacros/catalog.js';
 import { OPEN_API_DOCS_CATALOG } from '../apps/openapidocs/catalog.js';
@@ -60,6 +61,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     ['Open API Documentation for Confluence', OPEN_API_DOCS_CATALOG, 'openapidocs_specs,openapidocs_edit'],
     ['Easy Dropdown Menu', EASY_DROPDOWN_CATALOG, 'easydropdown_menus'],
     ['Requirement Yogi for Confluence', REQUIREMENT_YOGI_CATALOG, 'requirementyogi_requirements'],
+    ['Excel-like Tables for Confluence', EXCEL_LIKE_TABLES_CATALOG, 'excelliketables_tables'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 

@@ -28,7 +28,7 @@ claude mcp add jira -- npx -y mcp-jira-dc   # ← connects Claude Code
 ```
 
 Claude now sees 17 Jira tools: the everyday ones for issues, comments, transitions and attachments, plus a search that
-reaches 134 more when it needs them, and a sandbox where it can combine many reads into one answer.
+reaches 135 more when it needs them, and a sandbox where it can combine many reads into one answer.
 
 > A community project. Not affiliated with or endorsed by Atlassian. Jira, Confluence and Bitbucket are trademarks of
 > Atlassian.
@@ -36,14 +36,14 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  434 of them for 73 apps: test management, requirements, automation, time tracking, planning, story maps, code,
+  446 of them for 76 apps: test management, requirements, automation, time tracking, planning, story maps, code,
   notifications, Slack conversations, IT assets, service portals, service levels, tables and checklists, dashboards,
   customer email, reply templates, progress roll-ups, issue templates, configuration management, release notes, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, spreadsheets on pages, page statuses, dropdown menus, forms, API descriptions, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's hosted MCP server doesn't cover.
 - **A small tool list, with nothing out of reach**: every listed tool costs tokens in every request, so the everyday
-  tools are listed and the rest wait behind a search. The agent sees 17 Jira tools instead of 147, and can still use all
+  tools are listed and the rest wait behind a search. The agent sees 17 Jira tools instead of 148, and can still use all
   of them.
 - **Answers, not pages of JSON**: for a question that takes many calls, the agent writes a short script that makes the
   calls in a sandbox and returns only the answer. One example below returns 226 characters instead of 1,215.
@@ -80,8 +80,8 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 372 tools for 61 apps when they're installed. |
-| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, Easy Dropdown Menu option sets, ConfiForms forms, Open API Documentation descriptions and Requirement Yogi requirements when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 148 tools in 29 toolsets, plus 381 tools for 63 apps when they're installed. |
+| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, Easy Dropdown Menu option sets, ConfiForms forms, Open API Documentation descriptions, Requirement Yogi requirements and Excel-like Tables tables when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
 Install only the ones you use. They share one configuration format, so a single settings file can serve all three.
@@ -95,10 +95,10 @@ it, and every write or delete is marked as one.
 
 | What your teams use | Apps | What the agent can do |
 |---|---|---|
-| **Test management** | Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry Test Management, Requirements & Test Management, easeRequirements | Find tests, runs and executions with JQL, ZQL or filters, read steps and results, check which tests cover a story or requirement, record results, create test cases, cycles and plans, read exploratory test sessions with their notes and the issues raised in them, and read requirements trees, child requirements and baselines |
+| **Test management** | Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry Test Management, Requirements & Test Management, easeRequirements, QAlity Plus | Find tests, runs and executions with JQL, ZQL or filters, read steps and results, browse test case folders, check which tests cover a story or requirement, record results, create test cases, cycles and plans, read exploratory test sessions with their notes and the issues raised in them, and read requirements trees, child requirements and baselines |
 | **Automation** | ScriptRunner (Jira and Confluence), JMWE, Jira Workflow Toolbox, SIL Engine, Power Scripts for Jira | Read script files, built-in scripts, listeners, jobs, REST endpoints, behaviours, workflow extensions and automation rules, and why they did or didn't run, the SIL language's documentation, where scripts use a custom field, and where Power Scripts runs SIL scripts, down to a workflow's transitions. Running or saving code is off unless you turn it on |
 | **Time tracking** | Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets for Jira | Search worklogs with totals, log and change time, submit and review timesheets, read planned work and running timers, and find work logged by person or project with the attributes people picked |
-| **Planning** | Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts for Structure, WBS Gantt-Chart for Jira, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals; read teams and their members' hours, people's absences, and what is in a plan; read a Gantt chart's schedule, critical path, slack and scheduling errors, and how it moved against a baseline; read a WBS Gantt-Chart's work breakdown with dates, baselines, progress, alerts and dependencies, and its working calendar; list the Word, Excel and MS Project templates BigPicture exports with; read BigGantt's boxes and the start and end dates of the issues they plan or that fall in a date range; read DevSamurai's teams, who is planned on which issue and for how many hours, an issue's planning history, time off, holiday calendars and capacity profiles; read a project's story map: its goals and the issues on each, its personas, milestones and notes |
+| **Planning** | Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts for Structure, WBS Gantt-Chart for Jira, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map, Capacity Tracker | Read structures, their rows and history, and add, move and remove rows; read boxes, teams, capacity and resources, and plan them; read who is planned on what and who has time free, change plans, and ask for, approve and reject plan approvals; read teams and their members' hours, people's absences, and what is in a plan; read a Gantt chart's schedule, critical path, slack and scheduling errors, and how it moved against a baseline; read a WBS Gantt-Chart's work breakdown with dates, baselines, progress, alerts and dependencies, and its working calendar; list the Word, Excel and MS Project templates BigPicture exports with; read BigGantt's boxes and the start and end dates of the issues they plan or that fall in a date range; read DevSamurai's teams, who is planned on which issue and for how many hours, an issue's planning history, time off, holiday calendars and capacity profiles; read a project's story map: its goals and the issues on each, its personas, milestones and notes; read how much work each person on a board has left in its sprints or versions against the time they have, the multi-project reports saved and the capacity templates |
 | **Code** | Git Integration for Jira | Read the commits, branches, pull requests, tags, builds and deployments linked to an issue, a commit's changed files, and the connected repositories and their branches |
 | **Notifications** | Inbox for Jira | Count and read your in-app notifications, mark them read, and set reminders on issues |
 | **Chat** | Slack for Jira Data Center | Read the Slack messages that mention an issue, in the channels Slack shows you, the Slack channel dedicated to an issue, and the linked workspaces |
@@ -125,7 +125,7 @@ it, and every write or delete is marked as one.
 | **Document approval** | Comala Document Management | Find the pages waiting in a workflow state or on an approver, read where a page stands with every approver's vote and comment, its tasks and read confirmations, and the history of who approved, rejected or moved it and when |
 | **Document versions** | Scroll Content Manager | List a space's documents with the versions, variants and languages they are kept in, read where a page stands in its workflow and who must approve it, and see who was asked to read a version and who hasn't confirmed |
 | **Page analytics** | Viewtracker | Count how often a page was viewed and by how many people, its edits, comments, likes and watches, and read a space's status, its busiest pages and how it grew, without naming viewers |
-| **Spreadsheets on pages** | Elements Spreadsheet | Find the pages that show a spreadsheet and read a sheet's rows as the page shows them, with formulas worked out, or its stored cells and formulas |
+| **Spreadsheets on pages** | Elements Spreadsheet, Excel-like Tables for Confluence | Find the pages that show a spreadsheet or table and read a sheet's rows as the page shows them, with formulas worked out, or its stored cells and formulas; list a page's tables with who last saved them, and read a sheet's cells, formulas and links as of its last save |
 | **Page statuses** | Handy Macros for Confluence | Find pages by their status or a Handy Status value on them, read a page's status and the current value of each Handy Status on it, and who changed them and when |
 | **Dropdown menus** | Easy Dropdown Menu | Find pages by the option chosen in a dropdown or status menu on them, and read the option sets the menus choose from, their options, and who changed them and when |
 | **Forms** | ConfiForms for Confluence | Find the pages that hold a form, read a form's fields and who may read its entries, and search and read its entries as the form shows them to you, with people by display name |
@@ -200,6 +200,8 @@ Every app's version and status:
 | Enterprise Mail Handler for Jira (JEMH), mail turned into issues: status, profiles and each project's mail audit | Jira | 7 | Beta, read-only |
 | Automated Release Notes & Reports for Jira, release note rules, templates and the log of their runs | Jira | 8 | Beta, read-only |
 | Project Configurator for Jira, the history of configuration exports and imports and their saved settings | Jira | 5 | Beta, read-only |
+| Capacity Tracker, the work each person on a board has left against their time | Jira | 1 | Beta, read-only |
+| QAlity Plus - Test Management for Jira, test cycles, test case folders, test steps and executions | Jira | 3 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | Jira | 11 | Beta |
 | Comala Document Management, page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | ScriptRunner for Confluence, scripting and automation | Confluence | 10 | Beta, read-only |
@@ -212,6 +214,7 @@ Every app's version and status:
 | Open API Documentation for Confluence, OpenAPI descriptions on pages | Confluence | 5 | Beta |
 | Easy Dropdown Menu, dropdown and status menus on pages and their option sets | Confluence | 8 | Beta, read-only |
 | Requirement Yogi for Confluence, requirements on pages, their links, dependencies and baselines | Confluence | 4 | Beta, read-only |
+| Excel-like Tables for Confluence, spreadsheet tables on pages | Confluence | 2 | Beta, read-only |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
 checked, but not yet run against a live instance of the app. [Supported apps](docs/supported-apps.md) lists the
@@ -474,8 +477,8 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 ## Status and roadmap
 
 This is **0.51**: users with their last sign-in, screens, field configurations, statuses and project schemes, and
-tools for 38 more apps, on top of 0.50's files you attach with your OK and workflow administration. That makes
-tools for 61 apps in the Jira server and 13 in the Confluence server, all listed in
+tools for 41 more apps, on top of 0.50's files you attach with your OK and workflow administration. That makes
+tools for 63 apps in the Jira server and 14 in the Confluence server, all listed in
 [Supported apps](docs/supported-apps.md). 11 apps, and Jira Service Management's service desk tools, are **Stable**
 after running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading.
 Until 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:

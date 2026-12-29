@@ -12,16 +12,22 @@ export interface PageSearch {
   start?: number;
 }
 
-/** CQL for the pages and blog posts that hold the macro, newest change first. */
-export function macroPagesCql(macro: string, { spaceKey, title }: PageSearch): string {
-  const conditions = [`macro = "${escapeSearchTextForCql(macro)}"`, 'type in (page, blogpost)'];
+/** The CQL condition for content that holds the macro, or one of the macros. */
+function macroCondition(macro: string | readonly string[]): string {
+  const names = (typeof macro === 'string' ? [macro] : macro).map((name) => `"${escapeSearchTextForCql(name)}"`);
+  return names.length === 1 ? `macro = ${names[0]}` : `macro in (${names.join(', ')})`;
+}
+
+/** CQL for the pages and blog posts that hold the macro, or one of the macros, newest change first. */
+export function macroPagesCql(macro: string | readonly string[], { spaceKey, title }: PageSearch): string {
+  const conditions = [macroCondition(macro), 'type in (page, blogpost)'];
   if (spaceKey) conditions.push(`space = "${escapeSearchTextForCql(spaceKey)}"`);
   if (title) conditions.push(`title ~ "${escapeSearchTextForCql(title)}"`);
   return `${conditions.join(' AND ')} order by lastmodified desc`;
 }
 
-/** The pages and blog posts the caller may see that hold the macro, found by Confluence's search. */
-export async function findMacroPages(macro: string, search: PageSearch, pageSize: number) {
+/** The pages and blog posts the caller may see that hold the macro, or one of them, found by Confluence's search. */
+export async function findMacroPages(macro: string | readonly string[], search: PageSearch, pageSize: number) {
   const cql = macroPagesCql(macro, search);
   const start = search.start ?? 0;
   const limit = String(search.limit ?? pageSize);

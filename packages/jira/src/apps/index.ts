@@ -80,6 +80,12 @@ import { registerReleaseNotesReadTools } from './releasenotes/read-tools.js';
 import { PROJECT_CONFIGURATOR_CATALOG } from './projectconfigurator/catalog.js';
 import { probeProjectConfigurator } from './projectconfigurator/client.js';
 import { registerProjectConfiguratorReadTools } from './projectconfigurator/read-tools.js';
+import { CAPACITY_TRACKER_CATALOG } from './capacitytracker/catalog.js';
+import { probeCapacityTracker } from './capacitytracker/client.js';
+import { registerCapacityTrackerReadTools } from './capacitytracker/read-tools.js';
+import { QALITY_CATALOG } from './qality/catalog.js';
+import { probeQality } from './qality/client.js';
+import { registerQalityReadTools } from './qality/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -798,6 +804,24 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /history-log/total/1, a count that changes nothing; the app's filter answers 403 to all but system admins.
     probe: probeProjectConfigurator,
     register: registerProjectConfiguratorReadTools,
+  },
+  {
+    id: 'capacitytracker',
+    name: 'Capacity Tracker',
+    catalog: CAPACITY_TRACKER_CATALOG,
+    pluginKeys: ['capacity-tracker-plugin'],
+    // GET /license/status, whether the app's licence is valid; it reads no board and changes nothing.
+    probe: probeCapacityTracker,
+    register: registerCapacityTrackerReadTools,
+  },
+  {
+    id: 'qality',
+    name: 'QAlity Plus - Test Management for Jira',
+    catalog: QALITY_CATALOG,
+    pluginKeys: ['com.soldevelo.apps.test_management_premium'],
+    // GET /attachments/config, whether Jira allows attachments; the app reads nothing of its own and changes nothing.
+    probe: probeQality,
+    register: registerQalityReadTools,
   },
 ];
 

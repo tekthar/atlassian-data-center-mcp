@@ -3,16 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-27)
+## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-29)
 
-**Users with their last sign-in, the rest of Jira's issue configuration, and 38 more apps.** `jira_listUsers`
-answers "who are our active users, and when did they last log in?" with your own token. Screens, screen schemes, issue
-type screen schemes, field configurations and their schemes, statuses, resolutions, priorities, custom field contexts,
-options and defaults, and the schemes a project uses can now be read and changed: with your token where Jira's REST API
-allows it, otherwise in the administrator session you approve, as for workflows. The rules of an active workflow now
-change in its draft.
+**Users with their last sign-in, the rest of Jira's issue configuration, and 41 more apps.** `jira_listUsers`
+answers "who are our active users, and when did they last log in?" with your own token, and `jira_exportUsers` saves the
+list as an Excel file. Screens, screen schemes, issue type screen schemes, field configurations and their schemes,
+statuses, resolutions, priorities, custom field contexts, options and defaults, and the schemes a project uses can now
+be read and changed: with your token where Jira's REST API allows it, otherwise in the administrator session you
+approve, as for workflows. The rules of an active workflow now change in its draft.
 
-Tools for 27 more Jira apps and 11 more Confluence apps, all in beta: they were built from the apps' own code and
+Tools for 29 more Jira apps and 12 more Confluence apps, all in beta: they were built from the apps' own code and
 haven't been run against a live instance of them yet. They only read, apart from `openapidocs_updateSpec`, which is off
 by default. As before, an app's tools are offered only when the app is installed.
 
@@ -27,8 +27,10 @@ by default. As before, an app's tools are offered only when the app is installed
   ([#106](https://github.com/tekthar/atlassian-data-center-mcp/issues/106))
 
 * **jira:** `jira_listUsers` in `jira_users` lists users with when each last signed in, newest first: active ones by
-  default, deactivated ones on request, and those who did or didn't sign in within a number of days. It reads up to
-  2000 users a call and carries on from a cursor.
+  default, deactivated ones on request, and those who did or didn't sign in within a number of days, with counts of who
+  signed in lately, ever or never. `jira_exportUsers` saves the whole list as an Excel file in the "Jira files" folder.
+  Jira gives a last sign-in one user at a time, so with thousands of users it takes several calls; each carries on where
+  the last one stopped.
 
 * **jira:** a `jira_admin_screens` toolset.
   * With the token: `jira_getScreens` (with the screen schemes and workflows that use each screen), `jira_getScreen`,
@@ -404,6 +406,34 @@ by default. As before, an app's tools are offered only when the app is installed
   projects are named only when Jira lists them for you. Paths on the server and usernames are never given, and nothing
   is exported, imported or simulated. Built from version 5.2.1. See
   [Supported apps](docs/supported-apps.md#project-configurator-for-jira).
+
+* **jira:** Capacity Tracker, read-only for now, in the `capacitytracker_capacity` toolset that the tool search offers
+  when the app is installed: `capacitytracker_getBoardCapacity` reads a board's capacity report, with each person's
+  remaining capacity, assigned hours and story points, working days and issues in its active and future sprints or
+  versions, `capacitytracker_listMultiProjectReports` lists the multi-project reports saved, and
+  `capacitytracker_listTemplates` and `capacitytracker_getTemplate` read the capacity templates, for Jira
+  administrators only. A board is read only when Jira shows it to you, and issues, boards, projects and people only
+  when Jira shows them to you; people are named by display name. Nothing is saved, and API keys are never read. Built
+  from version 1.3.4. See [Supported apps](docs/supported-apps.md#capacity-tracker).
+
+* **confluence:** Excel-like Tables for Confluence, spreadsheet tables on pages, read-only for now, in the
+  `excelliketables_tables` toolset that the tool search offers when the app is installed: `excelliketables_findPages`
+  finds the pages that show a table, `excelliketables_listPageTables` lists a page's tables with their titles and when
+  and by whom each was last saved, by display name, and `excelliketables_getTable` reads a sheet's cells, formulas and
+  links as of its last save, a page of rows at a time. The app keeps each table as a file attached to its page, so the
+  tools read the page, the file and the title through Confluence as you, and only on pages you may see. Tables in page
+  templates aren't read. Built from version 2.1.0. See
+  [Supported apps](docs/supported-apps.md#excel-like-tables-for-confluence).
+
+* **jira:** QAlity Plus - Test Management for Jira, read-only for now, in the `qality_tests` toolset that the tool
+  search offers when the app is installed: `qality_listTestCycles` lists a project's test cycles with their status
+  totals, `qality_getTestCycle` reads a cycle's test cases with each one's status, tester and linked bugs,
+  `qality_listFolders` lists a project's test case folders or one folder's subfolders and test cases,
+  `qality_getTestSteps` reads a test case's steps, and `qality_listExecutions` the history of its executions with each
+  step's result. A cycle is read only in a project you may browse and a test case only when Jira shows it to you; test
+  cases and linked issues Jira's search doesn't find for you are counted, not named, and testers are named by display
+  name. Attachments are counted, never downloaded, and nothing is executed or changed. Built from version 3.0.15. See
+  [Supported apps](docs/supported-apps.md#qality-plus---test-management-for-jira).
 
 ### Bug Fixes
 

@@ -37,6 +37,9 @@ import { registerOpenApiDocsWriteTools } from './openapidocs/write-tools.js';
 import { QUESTIONS_CATALOG } from './questions/catalog.js';
 import { probeQuestions } from './questions/client.js';
 import { registerQuestionsReadTools } from './questions/read-tools.js';
+import { EXCEL_LIKE_TABLES_CATALOG } from './excelliketables/catalog.js';
+import { probeExcelLikeTables } from './excelliketables/client.js';
+import { registerExcelLikeTablesReadTools } from './excelliketables/read-tools.js';
 import { REQUIREMENT_YOGI_CATALOG } from './requirementyogi/catalog.js';
 import { probeRequirementYogi } from './requirementyogi/client.js';
 import { registerRequirementYogiReadTools } from './requirementyogi/read-tools.js';
@@ -175,6 +178,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // GET /rest/reqs/1/info, the app's version and where its REST documentation is, which it answers anyone.
     probe: probeRequirementYogi,
     register: registerRequirementYogiReadTools,
+  },
+  {
+    id: 'excelliketables',
+    name: 'Excel-like Tables for Confluence',
+    pluginKeys: ['com.ricksoft-inc.plugins.excel-like-tables-for-confluence'],
+    catalog: EXCEL_LIKE_TABLES_CATALOG,
+    // GET /download/resources/<plugin key>/logo.png, the app's logo, which Confluence serves anyone.
+    probe: probeExcelLikeTables,
+    register: registerExcelLikeTablesReadTools,
   },
 ];
 
