@@ -418,6 +418,16 @@ in the administrator session you approve, as for workflows. The rules of an acti
   templates aren't read. Built from version 2.1.0. See
   [Supported apps](docs/supported-apps.md#excel-like-tables-for-confluence).
 
+* **jira:** QAlity Plus - Test Management for Jira, read-only for now, in the `qality_tests` toolset that the tool
+  search offers when the app is installed: `qality_listTestCycles` lists a project's test cycles with their status
+  totals, `qality_getTestCycle` reads a cycle's test cases with each one's status, tester and linked bugs,
+  `qality_listFolders` lists a project's test case folders or one folder's subfolders and test cases,
+  `qality_getTestSteps` reads a test case's steps, and `qality_listExecutions` the history of its executions with each
+  step's result. A cycle is read only in a project you may browse and a test case only when Jira shows it to you; test
+  cases and linked issues Jira's search doesn't find for you are counted, not named, and testers are named by display
+  name. Attachments are counted, never downloaded, and nothing is executed or changed. Built from version 3.0.15. See
+  [Supported apps](docs/supported-apps.md#qality-plus---test-management-for-jira).
+
 ### Bug Fixes
 
 * **jira:** the workflow rule tools failed on a transition that several statuses share (a "common" transition, as in

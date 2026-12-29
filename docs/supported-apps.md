@@ -70,6 +70,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Automated Release Notes & Reports for Jira](#automated-release-notes--reports-for-jira), release note rules, templates and the log of their runs | Jira | 8 | Beta, read-only |
 | [Project Configurator for Jira](#project-configurator-for-jira), the history of configuration exports and imports and their saved settings | Jira | 5 | Beta, read-only |
 | [Capacity Tracker](#capacity-tracker), the work each person on a board has left against their time | Jira | 1 | Beta, read-only |
+| [QAlity Plus - Test Management for Jira](#qality-plus---test-management-for-jira), test cycles, test case folders, test steps and executions | Jira | 3 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -5230,6 +5231,106 @@ template tools to Jira administrators only with the other reads that answer admi
 to it, which can save the board's settings; people's days off, read through the public API; and every write: saving a
 board's capacities, templates and multi-project reports.
 
+## QAlity Plus - Test Management for Jira
+
+QAlity Plus - Test Management for Jira, by SolDevelo, Marketplace key `com.soldevelo.apps.test_management_premium`.
+A test case is a Jira issue of the app's own issue type; the app adds its steps, test cycles that gather test cases for
+a version or a round of testing, the executions of each test case with a status for it and for each step, comments,
+attachments and the issues linked to a step, such as bugs reported, and folders that sort test cases into a tree, in
+its own tables. Added on 2026-12-29; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **3.0.15-jira-11** for Data Center (Marketplace build 1001025), released 2026-11-26, for Jira 11.0.0 to 11.3.15 |
+| API used | The REST API the app's own pages call, at `/rest/com.soldevelo.apps.test_management_premium/1.0`, and Jira's own issue, search, project, user and permission APIs |
+| Tools | 5, all read-only, in the toolset `qality_tests` |
+| Detection | `GET /rest/com.soldevelo.apps.test_management_premium/1.0/attachments/config` at startup, whether Jira allows attachments, which the app answers without reading or saving anything of its own; Jira answers 404 when the app isn't installed. `JIRA_APPS` can name the apps to offer instead (`qality` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app is one jar. Its `atlassian-plugin.xml` declares a REST module at
+`/rest/com.soldevelo.apps.test_management_premium` on REST v2, pages for cycles, executions, the test case repository,
+imports and settings, issue panels, two reports, and Active Objects tables for steps, cycles, the test cases in a
+cycle, executions and their steps, the issues linked to them, folders and the test cases in a folder. `javap` on the
+REST controllers, the services and repositories behind them and the objects they answer gave the routes, what each
+checks and the shape of the answers; the scripts its pages load showed that steps and comments are kept as HTML from its
+editor or as plain text, and attachments as a list of Jira attachment ids. No route the tools call carries an
+annotation that lets in anyone not signed in, and each takes the signed-in Jira user, so a personal access token works.
+SolDevelo's public REST documentation covers the Cloud app only, so the routes were checked against the jar alone.
+Only the GET routes below are called, and the repositories behind them only read. The others create, change and delete
+steps, cycles, executions, folders and statuses, import test cases, and save settings. Two GET routes are left out
+too: `GET /testExecutions/{testExecutionId}` saves an execution's steps when it has none yet, and
+`GET /qalityIssueLinkType` creates the app's issue link type when it is missing. The reports and the insights on a
+test case's failed steps and reported bugs are not called yet.
+
+| Tool | Request |
+|---|---|
+| `qality_listTestCycles` | `GET /rest/api/2/mypermissions` with `projectKey` and `GET /rest/api/2/project/{key}` first, then `GET /testCycles` with `projectIds`, `name`, `versionId`, `isClosed`, `includeStatuses` and `page` |
+| `qality_getTestCycle` | `GET /testCycles/{testCycleId}`, then `GET /rest/api/2/mypermissions` with `projectId` for its project and `GET /rest/api/2/project/{id}`, `POST /rest/api/2/search` with `id in (...)` for its test cases and linked issues, and `GET /rest/api/2/user` with `key` for the testers |
+| `qality_listFolders` | `GET /rest/api/2/mypermissions` and `GET /rest/api/2/project/{key}` first, then `GET /folders`, or `GET /folders/{folderId}` and `POST /rest/api/2/search` for its test cases |
+| `qality_getTestSteps` | `GET /rest/api/2/issue/{key}` first, then `GET /testCases/{issueId}/testSteps` |
+| `qality_listExecutions` | `GET /rest/api/2/issue/{key}` first, then `GET /testExecutions` with `testCaseId` and `page`, `GET /rest/api/2/mypermissions` with `projectId` for each cycle's project, `POST /rest/api/2/search` for the linked issues and `GET /rest/api/2/user` for the testers |
+
+The answers:
+- A **cycle** gives its id, name, Jira version id, due date, when it was created, its project's id, its description,
+  whether it is closed, and, in the list, how many test cases it holds and how many are in each status, with
+  percentages, ten a page, newest first. Read alone, it also gives its test cases in order: each one's issue id, its
+  execution's id, status and tester, by user key, and the ids of the issues linked to the execution. The tools give the
+  test cases by key and summary as Jira's search gives them, up to 200, and the testers by display name.
+- A **folder** gives its id, name, project id, parent, how many subfolders and test cases it holds, the issue ids of its
+  test cases with their order, and, read alone, its subfolders. The tools give the test cases by key and summary, up to
+  200.
+- A **test case's steps** give each step's action, test data and expected result, its order and its attachments.
+- An **execution** gives its id, status and tester, by user key, when it ran, its comment, its place in the cycle it
+  ran in, with the cycle and its project and the cycle's own copy of the execution, or nothing for an ad hoc one, and
+  each step's status, comment, attachments and linked issue ids, ten a page, those not yet run first and then the
+  newest. The tools give the tester by display name and the
+  linked issues by key.
+
+Left out: user keys; the cycle's copy of an execution, with who created it and who set its final status, by user key,
+and the version of the test case it ran against; status colours; attachment ids, which are only counted; a cycle's
+project id, given as its key; and the app's settings, reports and insights. Mail addresses in steps, comments and
+descriptions are replaced.
+
+The app checks the caller's permissions in two places only: its cycle list keeps to the projects the caller may browse
+in which the app is turned on, and its folders to the projects the caller may browse. Reading a cycle by id, a test
+case's steps and a test case's executions check nothing beyond the caller being signed in. The tools check for
+themselves:
+- `qality_listTestCycles` and `qality_listFolders` ask Jira whether the caller may browse the project first, and ask
+  the app nothing about a project they may not. They send the project's id and keep only that project's cycles and
+  folders, and a folder read by id must belong to the project.
+- `qality_getTestCycle` asks Jira whether the caller may browse the cycle's project before giving anything of it, and
+  answers as for a cycle that isn't there otherwise.
+- `qality_getTestSteps` and `qality_listExecutions` ask Jira's issue API for the test case as the caller first, and ask
+  the app nothing about an issue they may not browse. An execution that ran in a cycle of a project the caller may not
+  browse is counted in `executionsHidden`, not shown.
+- Test cases in a cycle or folder, and issues linked to an execution, are named only when Jira's search finds them for
+  the caller; the rest are counted in `testCasesHidden` and `linkedIssuesHidden`.
+
+A project key and an issue key must match Jira's patterns, and a cycle, folder or version id is a whole number, before
+any request. The app has no error answers of its own: an id it doesn't have, or a project it isn't turned on for, comes
+back as 500, and the tools say what it most likely means.
+
+**How they were checked.** Unit tests cover:
+- the probe's answer, and a 404 as missing;
+- the cycle list with the project's id and filters, another project's cycle counted, and the description as text with
+  its mail address replaced;
+- nothing asked of the app for a project the caller may not browse, and the app's failure explained;
+- a cycle's test cases in order, by key, with testers by display name, a hidden test case and a hidden linked issue
+  counted, and the first 200 named with the rest counted;
+- nothing of a cycle in a project the caller may not browse, and a cycle the app lacks explained;
+- a test case's steps in order, as text, with attachments counted;
+- nothing asked of the app for a test case Jira doesn't show;
+- executions with their steps, ad hoc and in cycles, one in a cycle of a project the caller may not browse counted, and
+  testers by display name, without user keys, mail addresses or attachment ids;
+- the top-level folders of the project, a folder's subfolders and test cases, and a folder of another project refused;
+- a 404 and the app's refusal explained, and only GET requests sent to the app, only to the routes above.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the traceability and test execution reports, the insights on a test case's failed steps and
+reported bugs, and every write: creating cycles and executions, recording results, linking bugs, and editing steps and
+folders.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -7312,6 +7413,20 @@ Apps are added in this order, each step in its own release-ready change.
      - [ ] Read: earlier versions of a table, and the tables of page templates, once the reader's permission to see a
        template can be checked first
      - [ ] Write: save a table's cells (opt-in)
+   - **QAlity Plus - Test Management for Jira** (`com.soldevelo.apps.test_management_premium`), by SolDevelo, chosen
+     on 2026-12-29. After Excel-like Tables, it was the next app on this roadmap (1,520 installs). It keeps its own
+     data: test steps, test cycles, the executions of each test case with a result for it and for each step, the bugs
+     linked to them, and folders of test cases, which agents are asked about when checking what a release was tested
+     with and what failed, and which Jira's own API can't give. Its REST routes take the signed-in Jira user, so a
+     personal access token works. It checks the caller's permissions only for its cycle list and its folders, so the
+     tools ask Jira whether the caller may browse a cycle's project or see a test case first, and name test cases and
+     linked issues only when Jira's search finds them. People are named by display name only. The next are My Requests
+     Extension for Jira Service Management (1,479), IT Assets, License - Asset Management for Jira (1,455) and TFS4JIRA
+     Azure DevOps integration (1,454), not yet checked.
+     - [x] Read: a project's test cycles, a cycle's test cases with their results, test case folders, a test case's
+       steps and the history of its executions
+     - [ ] Read: the traceability and test execution reports, and a test case's failed steps and reported bugs
+     - [ ] Write: create cycles and executions, record results and link bugs (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
