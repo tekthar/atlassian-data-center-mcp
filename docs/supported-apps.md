@@ -71,6 +71,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Project Configurator for Jira](#project-configurator-for-jira), the history of configuration exports and imports and their saved settings | Jira | 5 | Beta, read-only |
 | [Capacity Tracker](#capacity-tracker), the work each person on a board has left against their time | Jira | 1 | Beta, read-only |
 | [QAlity Plus - Test Management for Jira](#qality-plus---test-management-for-jira), test cycles, test case folders, test steps and executions | Jira | 3 | Beta, read-only |
+| [IT Assets, License - Asset Management for Jira](#it-assets-license---asset-management-for-jira), hardware assets, software licences with their seats, and stock | Jira | 2 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -5331,6 +5332,122 @@ Detection is tested with every Jira app installed, with only some of them, and w
 reported bugs, and every write: creating cycles and executions, recording results, linking bugs, and editing steps and
 folders.
 
+## IT Assets, License - Asset Management for Jira
+
+IT Assets, License - Asset Management for Jira, JSM, ITSM, by DevSamurai, Marketplace key
+`com.devsamurai.plugin.jira.asset`; the app calls itself AssetIT. It keeps hardware assets with their models, status
+labels, locations, departments and inventories, software licences and the seats checked out from them, accessories,
+components and consumables, who or what each is checked out to, and the history of every change, in its own tables.
+Added on 2026-12-29; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **2.0.10** for Data Center (Marketplace build 1004902), released 2026-12-16, for Jira 9.0.0 to 10.7.4 |
+| API used | The REST API the app's own pages call, at `/rest/ast/1.0`, and Jira's own search, user and myself APIs |
+| Tools | 5, all read-only, in the toolset `assetit_inventory` |
+| Detection | `GET /rest/ast/1.0/permissions/user` at startup, what the app lets the caller do, which reads their permission groups and saves nothing; Jira answers 404 when the app isn't installed. `JIRA_APPS` can name the apps to offer instead (`assetit` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The Marketplace artifact is an OBR holding the plugin jar and its dependencies. The
+jar's `atlassian-plugin.xml` declares a REST module at `/rest/ast` (version 1.0), servlets for images, the app's pages,
+issue and portal panels, and Active Objects tables for assets, licences and their seats, accessories, components,
+consumables, kits, models, categories, manufacturers, suppliers, locations, departments, status labels, custom fields,
+permission groups, bookings, custody, maintenance and the action log. `javap` on the REST resources, the services behind
+them and the objects they answer gave the routes, what each checks and the shape of the answers. No route the tools call
+carries an annotation that lets in anyone not signed in, and each takes the signed-in Jira user, so a personal access
+token works. The Marketplace listing links no REST documentation, so the routes were checked against the jar alone.
+Only the GET routes below are called. The others create, change, check out, check in, audit, book, delete and import
+items, and save settings, permission groups and reports. Two GET routes are left out too: `GET /permissions` lists the
+permission groups with their members, which the tools don't need, and `GET /licenses/{id}/usedBy` gives the seats that
+reading the licence already gives. The services behind the routes the tools call only read, with one exception that
+changes nothing anyone sees: when the app turns an inventory into an answer, it stores an inventory image saved as empty
+text as no image, as its own pages do each time they show an item.
+
+| Tool | Request |
+|---|---|
+| `assetit_listAssets` | `GET /assets` with `offset`, `limit`, `filter` (a JSON object with `name`, `assetTag` and `serial`) and `status=deployed` for checked-out assets, then `GET /rest/api/2/user` with `key` for the people the assets are checked out to |
+| `assetit_getAsset` | `GET /assets/{id}` and `GET /permissions/user` first, and `GET /rest/api/2/myself` for someone who may see only their own assets, then `GET /assets/{id}/history` with `offset=0` and `limit=20`, `POST /rest/api/2/search` with `key in (...)` for the linked issues and `GET /rest/api/2/user` for the people |
+| `assetit_listLicenses` | `GET /licenses` with `offset`, `limit` and `filter` (a JSON object with `name`) |
+| `assetit_getLicense` | `GET /licenses/{id}`, then `POST /rest/api/2/search` for the linked issues and `GET /rest/api/2/user` for the seat holders and the people in its history |
+| `assetit_listStock` | `GET /accessories`, `GET /components` or `GET /consumables` with `offset` and `limit` (200 rows at a time for a search) |
+
+The answers:
+- An **asset** gives its id, asset tag, name, serial number, model with its model number and manufacturer, category,
+  status label, location, department, inventory, who or what it is checked out to (a user key, a location or another
+  asset), when it was last checked out and is expected back, its warranty, whether it can be requested, its audit
+  dates, how often it was checked out and in, its child assets, the licence seats and components checked out to it, the
+  keys of the issues linked to it, and its purchase date, cost, currency, order number, supplier, depreciation, notes,
+  custom fields, image and custody signatures. The list takes page sizes of 10, 20, 50, 100, 200 or 500 from an offset,
+  newest change first, and counts the total on the first page only. The tools give people by display name, linked
+  issues by key and summary, and the first 200 child assets and licences.
+- An asset's **history** gives each change's action, when, who made it, by user key, the item and the person, location
+  or asset it went to, when it is expected back, a note, a file name, a signature and the details of the change, newest
+  first. The tools give the latest 20 without the note, file name, signature or details.
+- A **licence** gives its id, name, manufacturer, category, department, inventory, seats, seats in use and free,
+  expiration and termination dates, whether it is maintained and can be reassigned, its key, who it is licensed to by
+  name and mail address, its purchase date, cost, currency, order numbers, supplier, depreciation, notes and custom
+  fields, the keys of the issues linked to it, and its seats, each with the person, by user key, or the asset holding
+  it, how many, a note and a copy of the licence, key included. Read alone, it also gives its whole history, newest
+  first. The tools give seat holders by display name, the first 200 of them, and the latest 20 history entries.
+- An **accessory, component or consumable** gives its id, name, category, manufacturer, model or item number,
+  location, department, inventory, quantity, how many are free and its minimum quantity, its purchase details,
+  supplier, notes and custom fields, and who has it. The tools add `lowStock` when the free count is at or below the
+  minimum.
+
+Left out: licence keys (a licence's `serial`), who a licence is licensed to, purchase dates, costs, currencies and order
+numbers, suppliers, manufacturers' support contacts, location addresses, depreciation, notes, custom fields, images,
+custody and checkout signatures, the notes, files and details of history entries, who has each accessory, component or
+consumable, a component's serial number, user keys and mail addresses. An asset's own serial number is given: it names
+the hardware and unlocks nothing.
+
+The app checks its own permission groups on every route: a group lets its members view all items of a kind (assets,
+licences, accessories, components, consumables), or only those checked out to them, in the inventories it covers, and
+AssetIT administrators see everything. Its lists keep to the caller's inventories, narrowed to those they chose in the
+app, and to their own items when a group lets them view only those; reading a licence by id applies both rules.
+Reading an asset by id keeps to the inventories alone, and an asset's history checks only that the caller may view
+some assets. The tools check for themselves:
+- `assetit_getAsset` reads the caller's own permissions from the app (`GET /permissions/user`) and applies the app's
+  rule before giving anything: an AssetIT administrator or someone who may view all assets sees the asset; someone who
+  may view only their own sees it only when it is checked out to them, by the user key Jira gives for the token; anyone
+  else is answered as for an asset that isn't there. The history is read only after that.
+- Linked issues are named only when Jira's search finds them for the caller; the rest are counted in
+  `linkedIssuesHidden`.
+- People are named by display name as Jira shows them. A seat holder Jira doesn't show is counted in
+  `seatHoldersHidden`; a person an asset is checked out to whom Jira doesn't show is given as a person, without a name.
+- Searches send the app only filters it matches against fields the tools give: an asset's name, asset tag or serial
+  number, and a licence's name. The app's text search also matches custom fields and suppliers, and how many rows it
+  answered would tell what those hold, so the stock search never goes to the app: the tools read 200 items at a time
+  from `startAt`, keep those whose name, category, location, department or manufacturer holds the text, and give no
+  total for it.
+
+An asset or licence id is a whole number, a search text is at most 100 characters, and a page at most 50 rows, before
+any request. The app answers its refusals 401, or 400 when no permission group grants what was asked, and an item it
+doesn't have or keeps from the caller 404; the tools say which.
+
+**How they were checked.** Unit tests cover:
+- the probe's answer, and a 404 as missing;
+- the asset list with people by display name, assets checked out to a location and to another asset, and a person Jira
+  doesn't show, without purchase details, notes, custom fields, signatures, user keys or mail addresses;
+- the name, tag and serial filters, checked-out assets only, and the app's page size, with the next page;
+- an asset with its child assets, licences, linked issues, one hidden, and its history, without notes, files,
+  signatures or change details;
+- someone who may see only their own assets reading one checked out to them, and refused one checked out to someone
+  else, with no history or search asked;
+- an asset the app doesn't have, its refusals with 401 and 400, and an answer for another id refused;
+- the licence list with its name filter and seat counts, and a licence's seat holders, one hidden, an asset holding a
+  seat, its linked issues and history, never its key, licensee or costs;
+- the first 200 seat holders and latest 20 history entries, with the rest counted;
+- each kind of stock from its own route with `lowStock`, and a search made by the tools over 200 rows at a time, kept
+  to the fields given, without a total and with where to look further;
+- only GET requests sent to the app, only to the routes above, and ids, page sizes, texts and kinds out of range
+  refused before any request.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** what one person holds, kits, bookings and reservations, maintenance, audits, models, the dashboard
+figures and the app's reports, and every write: checking items out and in, auditing, booking, and creating, changing
+and deleting items.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -7427,6 +7544,27 @@ Apps are added in this order, each step in its own release-ready change.
        steps and the history of its executions
      - [ ] Read: the traceability and test execution reports, and a test case's failed steps and reported bugs
      - [ ] Write: create cycles and executions, record results and link bugs (opt-in)
+   - **IT Assets, License - Asset Management for Jira** (`com.devsamurai.plugin.jira.asset`), by DevSamurai, chosen on
+     2026-12-29. The app before it was passed over:
+     - My Requests Extension for Jira Service Management 4.12.0 (`com.deviniti.atlassian.apps.extension-myrequests`,
+       build 1007315), by Deviniti, lists a customer's requests across service desks and organizations, found with
+       Jira's search as the customer, which the Jira Service Management request tools already read. What it keeps of
+       its own is how its page looks: columns, the groups, projects and organizations that see them, saved filters,
+       and menu link names and their translations, none of it worth reading.
+
+     IT Assets, License (1,456 installs) keeps its own data: hardware assets, software licences and their seats,
+     accessories, components and consumables, who or what has each, and their history, which agents are asked about
+     ("who has this laptop?", "how many seats are free?", "what is running low?"), and which Jira's own API can't give.
+     Its REST routes take the signed-in Jira user, so a personal access token works, and it checks its own permission
+     groups and inventories. The tools apply its rule for people who may see only their own assets to an asset read by
+     id, read an asset's history only after that, and name linked issues only when Jira's search finds them. People are
+     named by display name only, and licence keys, licensees and purchase details are never given. The next are
+     TFS4JIRA Azure DevOps integration (1,451), Easy Heading Macro (Floating Table of Contents) (1,436) and Confluence
+     Command Line Interface (CLI) (1,433), not yet checked.
+     - [x] Read: assets with who has each, their history and linked issues, licences with their seats, and the stock of
+       accessories, components and consumables
+     - [ ] Read: what one person holds, kits, bookings, maintenance and audits
+     - [ ] Write: check items out and in, audit and book them (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
