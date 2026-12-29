@@ -347,7 +347,7 @@ tools.registerTool(
   }
 );
 
-const toolContext = { instanceType: jiraInstanceType, getPageSize: getDefaultPageSize };
+const toolContext = { instanceType: jiraInstanceType, getPageSize: getDefaultPageSize, saveSide: attachmentGateway.download };
 registerJiraModuleTools(tools, toolContext);
 registerJiraAppTools(tools, toolContext, jiraApps);
 registerAdminTools(tools, toolContext);

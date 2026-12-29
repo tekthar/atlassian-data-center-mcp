@@ -139,6 +139,7 @@ where it is. No setting is needed.
 - **Saving attachments.** `jira_downloadAttachment` with `save: true` saves into the folder: as
   `Jira files\ACS-123\name` when asked for by issue key, in the folder itself when asked for by attachment id. A name that's taken gets " (2)"; nothing is overwritten. Videos are written to disk as
   they arrive.
+- **The user list.** `jira_exportUsers` saves it here as an Excel file; see [Users and last sign-in](#users-and-last-sign-in).
 
 Before it asks you, the server checks the file:
 
@@ -172,7 +173,7 @@ any document it's led to, for example by an issue someone else wrote; use them w
 | `jira_development`: branches, commits and pull requests linked to issues | gateway | `jira_getIssueDevelopmentInfo` |
 | `jira_issue_management`: list a project's issues, bulk-create, assign and delete issues | gateway | `jira_getProjectIssues`, `jira_batchCreateIssues`, `jira_assignIssue`, `jira_deleteIssue` (destructive) |
 | `jira_watcher_management`: list an issue's watchers and add or remove other users | gateway | `jira_getIssueWatchers`, `jira_addWatcher`, `jira_removeWatcher` |
-| `jira_users`: look up user profiles and assignable users, and [list users with when they last signed in](#users-and-last-sign-in) | gateway | `jira_getUserProfile`, `jira_searchAssignableUsers`, `jira_listUsers` |
+| `jira_users`: look up user profiles and assignable users, and [list users with when they last signed in](#users-and-last-sign-in), in the chat or as an Excel file | gateway | `jira_getUserProfile`, `jira_searchAssignableUsers`, `jira_listUsers`, `jira_exportUsers` |
 | `jira_fields`: find fields, issue-type create schemas and allowed values | gateway | `jira_searchFields`, `jira_getFieldOptions`, `jira_getCreateFields`, `jira_getProjectIssueTypes`, `jira_getProjectFields` |
 | `jira_projects`: list and search projects, list components, create versions in bulk | gateway | `jira_getAllProjects`, `jira_searchProjects`, `jira_getProjectComponents`, `jira_batchCreateVersions` |
 | `jira_workflows`: statuses and their categories, a project's workflow scheme, a workflow's statuses and transitions | gateway | `jira_getStatuses`, `jira_getProjectWorkflowScheme`, `jira_getWorkflow` |
@@ -222,9 +223,17 @@ Jira Software 11.3.13, so a later Jira release could change them.
 `jira_listUsers` lists Jira's users with when each last signed in, newest first, for questions like "who are our active
 users and when did they last log in?" or a licence review. It lists active users unless `includeInactive` is set, and
 `signedInWithinDays` or `notSignedInForDays` keep only the users who did or didn't sign in in that time. `lastLogin` is
-`null` for someone who never signed in. It reads up to 2000 users a call (`maxUsers`); with more, or when it runs out
-of time, it answers `incomplete` with a `nextCursor` to carry on from. It uses your own token, and Jira shows the last
-sign-in to anyone who may browse users.
+`null` for someone who never signed in. The answer counts all of them (signed in in the last 30 and 90 days, ever,
+never) and shows 50 at a time.
+
+`jira_exportUsers` saves the whole list, with the same filters, as an Excel file in your [files folder](#files):
+`Jira users 2026-12-29.xlsx`, with last sign-ins in your computer's time zone. It holds names and email addresses, so
+share it with care. It doesn't change Jira, but it writes a file, so your client asks you as for a write.
+
+Jira gives a last sign-in one user at a time, so a large directory takes several calls: about three minutes for 6,000
+users. Each call reads for up to 40 seconds, answers how far it got, and the next one carries on from there. What was
+read is kept for 15 minutes, in memory only, so another filter or the export after it is answered at once; `asOf` says
+when it was read. Both use your own token, and Jira shows the last sign-in to anyone who may browse users.
 
 ## Asking for missing tools
 

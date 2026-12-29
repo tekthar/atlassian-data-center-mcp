@@ -6,10 +6,11 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
 ## Unreleased
 
 **Users with their last sign-in, and the rest of Jira's issue configuration.** `jira_listUsers` answers "who are our
-active users, and when did they last log in?" with your own token. Screens, screen schemes, issue type screen schemes,
-field configurations and their schemes, statuses, resolutions, priorities, custom field contexts, options and defaults,
-and the schemes a project uses can now be read and changed: with your token where Jira's REST API allows it, otherwise
-in the administrator session you approve, as for workflows. The rules of an active workflow now change in its draft.
+active users, and when did they last log in?" with your own token, and `jira_exportUsers` saves the list as an Excel
+file. Screens, screen schemes, issue type screen schemes, field configurations and their schemes, statuses, resolutions,
+priorities, custom field contexts, options and defaults, and the schemes a project uses can now be read and changed:
+with your token where Jira's REST API allows it, otherwise in the administrator session you approve, as for workflows.
+The rules of an active workflow now change in its draft.
 
 ### Features
 
@@ -22,8 +23,10 @@ in the administrator session you approve, as for workflows. The rules of an acti
   ([#106](https://github.com/tekthar/atlassian-data-center-mcp/issues/106))
 
 * **jira:** `jira_listUsers` in `jira_users` lists users with when each last signed in, newest first: active ones by
-  default, deactivated ones on request, and those who did or didn't sign in within a number of days. It reads up to
-  2000 users a call and carries on from a cursor.
+  default, deactivated ones on request, and those who did or didn't sign in within a number of days, with counts of who
+  signed in lately, ever or never. `jira_exportUsers` saves the whole list as an Excel file in the "Jira files" folder.
+  Jira gives a last sign-in one user at a time, so with thousands of users it takes several calls; each carries on where
+  the last one stopped.
 
 * **jira:** a `jira_admin_screens` toolset.
   * With the token: `jira_getScreens` (with the screen schemes and workflows that use each screen), `jira_getScreen`,

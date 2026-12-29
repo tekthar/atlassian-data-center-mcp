@@ -7499,7 +7499,7 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Write, elevated: add, rename, reorder, disable and enable single custom field options, and a context's
        default option, in `jira_admin_fields`. Jira does this only on its admin page, which the token can't reach
    - **Issue configuration and users**, from Jira itself, so these no longer need admin scripts in ScriptRunner
-     - [x] Read: users with when each last signed in, in `jira_users`
+     - [x] Read: users with when each last signed in, in the chat or as an Excel file, in `jira_users`
      - [x] Read and write, with the token: a screen's tabs and fields, in `jira_admin_screens`; a project's permission,
        notification, issue security and priority schemes, in `jira_admin_projects`; creating, changing and deleting
        custom field contexts, in `jira_admin_fields`
