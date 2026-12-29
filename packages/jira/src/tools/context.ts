@@ -1,3 +1,5 @@
+import type { AttachmentGatewaySide } from '@mcp-dc/common';
+
 /**
  * What a Jira tool module needs from the server. The generated client services are static and
  * share the `OpenAPI` config that `JiraService` sets up at startup, so modules call them directly.
@@ -7,6 +9,8 @@ export interface JiraToolContext {
   instanceType: string;
   /** Default page size for list endpoints (JIRA_DEFAULT_PAGE_SIZE). */
   getPageSize: () => number;
+  /** Where tools may save files: the person's "Jira files" folder. */
+  saveSide?: AttachmentGatewaySide;
 }
 
 /** Plain-object view of an untyped API value, for response shaping. */

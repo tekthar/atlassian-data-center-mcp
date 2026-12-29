@@ -28,7 +28,7 @@ claude mcp add jira -- npx -y mcp-jira-dc   # ← connects Claude Code
 ```
 
 Claude now sees 17 Jira tools: the everyday ones for issues, comments, transitions and attachments, plus a search that
-reaches 134 more when it needs them, and a sandbox where it can combine many reads into one answer.
+reaches 135 more when it needs them, and a sandbox where it can combine many reads into one answer.
 
 > A community project. Not affiliated with or endorsed by Atlassian. Jira, Confluence and Bitbucket are trademarks of
 > Atlassian.
@@ -43,7 +43,7 @@ reaches 134 more when it needs them, and a sandbox where it can combine many rea
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's hosted MCP server doesn't cover.
 - **A small tool list, with nothing out of reach**: every listed tool costs tokens in every request, so the everyday
-  tools are listed and the rest wait behind a search. The agent sees 17 Jira tools instead of 147, and can still use all
+  tools are listed and the rest wait behind a search. The agent sees 17 Jira tools instead of 148, and can still use all
   of them.
 - **Answers, not pages of JSON**: for a question that takes many calls, the agent writes a short script that makes the
   calls in a sandbox and returns only the answer. One example below returns 226 characters instead of 1,215.
@@ -80,7 +80,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 
 | Server | npm package | What the agent can do |
 |---|---|---|
-| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 147 tools in 29 toolsets, plus 381 tools for 63 apps when they're installed. |
+| **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 148 tools in 29 toolsets, plus 381 tools for 63 apps when they're installed. |
 | **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, Easy Dropdown Menu option sets, ConfiForms forms, Open API Documentation descriptions, Requirement Yogi requirements and Excel-like Tables tables when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
@@ -476,16 +476,18 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 
 ## Status and roadmap
 
-This is **0.50**: files you attach with your OK, workflow administration, and tools for 63 apps in the Jira server,
-plus draw.io, Gliffy, Comala Document Management, ScriptRunner for Confluence, Questions for Confluence, Scroll Content Manager, Viewtracker, Elements Spreadsheet, Handy Macros for Confluence, ConfiForms for Confluence, Open API Documentation for Confluence, Easy Dropdown Menu, Requirement Yogi for Confluence and Excel-like Tables for Confluence in Confluence. 11 apps, and Jira Service Management's service desk tools, are **Stable** after
-running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading. Until
-1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
+This is **0.51**: users with their last sign-in, screens, field configurations, statuses and project schemes, and
+tools for 41 more apps, on top of 0.50's files you attach with your OK and workflow administration. That makes
+tools for 63 apps in the Jira server and 14 in the Confluence server, all listed in
+[Supported apps](docs/supported-apps.md). 11 apps, and Jira Service Management's service desk tools, are **Stable**
+after running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading.
+Until 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:
 
 - more apps, one at a time, chosen from the Marketplace's most popular Data Center apps;
   [Supported apps](docs/supported-apps.md#roadmap) records each choice and why
 - running the app tools against live instances of each app, to move them out of beta
-- more Jira administration: conditions, validators and post functions on an active workflow's draft, adding,
-  renaming, ordering and disabling single custom field options, and more of Jira's admin pages
+- more Jira administration: creating and editing workflow schemes, moving a project with issues to another workflow
+  scheme, replacing a workflow in place from its XML, and more of Jira's admin pages
 
 ## Have a question? Want to help?
 

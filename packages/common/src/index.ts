@@ -18,6 +18,7 @@ export * from './files/file-requests.js';
 export * from './files/file-tools.js';
 export * from './files/file-types.js';
 export * from './files/files-folder.js';
+export * from './files/workbook.js';
 export * from './local-page.js';
 export * from './open-browser.js';
 export * from './turn-on-steps.js';

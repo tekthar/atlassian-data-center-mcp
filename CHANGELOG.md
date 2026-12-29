@@ -3,13 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
-## Unreleased
+## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-29)
 
-**Users with their last sign-in, and the rest of Jira's issue configuration.** `jira_listUsers` answers "who are our
-active users, and when did they last log in?" with your own token. Screens, screen schemes, issue type screen schemes,
-field configurations and their schemes, statuses, resolutions, priorities, custom field contexts, options and defaults,
-and the schemes a project uses can now be read and changed: with your token where Jira's REST API allows it, otherwise
-in the administrator session you approve, as for workflows. The rules of an active workflow now change in its draft.
+**Users with their last sign-in, the rest of Jira's issue configuration, and 41 more apps.** `jira_listUsers`
+answers "who are our active users, and when did they last log in?" with your own token, and `jira_exportUsers` saves the
+list as an Excel file. Screens, screen schemes, issue type screen schemes, field configurations and their schemes,
+statuses, resolutions, priorities, custom field contexts, options and defaults, and the schemes a project uses can now
+be read and changed: with your token where Jira's REST API allows it, otherwise in the administrator session you
+approve, as for workflows. The rules of an active workflow now change in its draft.
+
+Tools for 29 more Jira apps and 12 more Confluence apps, all in beta: they were built from the apps' own code and
+haven't been run against a live instance of them yet. They only read, apart from `openapidocs_updateSpec`, which is off
+by default. As before, an app's tools are offered only when the app is installed.
 
 ### Features
 
@@ -22,8 +27,10 @@ in the administrator session you approve, as for workflows. The rules of an acti
   ([#106](https://github.com/tekthar/atlassian-data-center-mcp/issues/106))
 
 * **jira:** `jira_listUsers` in `jira_users` lists users with when each last signed in, newest first: active ones by
-  default, deactivated ones on request, and those who did or didn't sign in within a number of days. It reads up to
-  2000 users a call and carries on from a cursor.
+  default, deactivated ones on request, and those who did or didn't sign in within a number of days, with counts of who
+  signed in lately, ever or never. `jira_exportUsers` saves the whole list as an Excel file in the "Jira files" folder.
+  Jira gives a last sign-in one user at a time, so with thousands of users it takes several calls; each carries on where
+  the last one stopped.
 
 * **jira:** a `jira_admin_screens` toolset.
   * With the token: `jira_getScreens` (with the screen schemes and workflows that use each screen), `jira_getScreen`,
@@ -447,6 +454,13 @@ in the administrator session you approve, as for workflows. The rules of an acti
   out of reach.
 * **jira:** delete tools refuse an item that a scheme, workflow or project still uses, and say what uses it. Jira 11
   deletes a screen that a screen scheme uses even though its page says it can't.
+
+### Dependencies
+
+* `@modelcontextprotocol/server` 2.5.0, `@inquirer/prompts` 10.0.0 and `@napi-rs/keyring` 2.1.3; `yaml` 2.9.1 is new in
+  the Confluence server, for OpenAPI descriptions written in YAML.
+* `@inquirer/prompts` 10, which only `setup` uses, supports Node.js 22.22.2 or later, 24.15 or later, and 26 or later. On
+  Node.js 23, 24.0 to 24.14 and 25, npm shows a warning when it installs a server.
 
 ## [0.50.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.50.0) (2026-12-08)
 
