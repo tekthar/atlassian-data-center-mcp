@@ -36,3 +36,31 @@ export async function browsableProjectId(projectKey: string): Promise<string> {
     throw error;
   }
 }
+
+/** A project as the tools name it once the caller may browse it. */
+export interface ProjectView { id: string; key?: string; name?: string }
+export type Projects = ReadonlyMap<string, ProjectView>;
+
+const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+
+/** A project id given as a number or a string, trimmed; nothing for anything else. */
+export const projectIdOf = (value: unknown) =>
+  (typeof value === 'number' || (typeof value === 'string' && value.trim()) ? String(value).trim() : undefined);
+
+async function viewOf(id: string): Promise<ProjectView | undefined> {
+  if (!(await mayBrowse({ id }))) return undefined;
+  try {
+    const project = asRecord(await ProjectService.getProject(id));
+    return { id, key: text(project.key), name: text(project.name) };
+  } catch (error) {
+    if (statusOf(error) === 404) return undefined;
+    throw error;
+  }
+}
+
+/** The projects among `ids` the caller may browse, each asked about once, with their keys and names. */
+export async function browsableProjects(ids: Iterable<unknown>): Promise<Projects> {
+  const wanted = [...new Set([...ids].map(projectIdOf).filter((id): id is string => id !== undefined))];
+  const views = await Promise.all(wanted.map(viewOf));
+  return new Map(views.filter((view): view is ProjectView => view !== undefined).map((view) => [view.id, view]));
+}

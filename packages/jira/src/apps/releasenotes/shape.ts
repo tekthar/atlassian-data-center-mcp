@@ -1,5 +1,6 @@
 import { htmlToPlainText } from '@mcp-dc/common';
 import { asArray, asRecord } from '../../tools/context.js';
+import { shortText } from '../mail-text.js';
 import { TEMPLATE_TYPES, TRIGGERS } from './schemas.js';
 
 /*
@@ -12,15 +13,8 @@ export type Json = Record<string, unknown>;
 export const defined = <T extends Json>(value: T) =>
   Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as Partial<T>;
 
-const ADDRESS = /[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+/g;
-
 /** Text with any mail address replaced, trimmed and cut to `max` characters; nothing for an empty value. */
-export function text(value: unknown, max = 500): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.replace(ADDRESS, 'an email address').trim();
-  if (!trimmed) return undefined;
-  return trimmed.length > max ? `${trimmed.slice(0, max)}…` : trimmed;
-}
+export const text = (value: unknown, max = 500): string | undefined => shortText(value, max);
 
 /** Text that may be HTML, as plain text. */
 export const plainText = (value: unknown, max = 500): string | undefined =>

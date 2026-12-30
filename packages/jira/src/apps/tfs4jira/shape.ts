@@ -1,5 +1,6 @@
 import { asArray, asRecord } from '../../tools/context.js';
 import { issueKeyOf, type Shown } from '../issue-access.js';
+import { shortText } from '../mail-text.js';
 import { LISTED_FILES } from './schemas.js';
 
 /*
@@ -16,17 +17,11 @@ export const positive = (value: number) => (value > 0 ? value : undefined);
 const nonEmpty = <T>(items: T[]) => (items.length > 0 ? items : undefined);
 const count = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
 
-const ADDRESS = /[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+/g;
 const ISSUE_KEYS = /\b[A-Z][A-Z0-9_]*-\d+\b/g;
 const SECRET_PARAMETER = /token|key|secret|pass|sig|auth|code/i;
 
 /** Plain text with mail addresses replaced, cut to `max` characters; nothing when empty. */
-export function text(value: unknown, max = 2000): string | undefined {
-  if (typeof value !== 'string') return undefined;
-  const plain = value.replace(ADDRESS, 'an email address').trim();
-  if (!plain) return undefined;
-  return plain.length > max ? `${plain.slice(0, max)}…` : plain;
-}
+export const text = (value: unknown, max = 2000): string | undefined => shortText(value, max);
 
 /** An author given as `Name <address>` by the name alone; any other author as plain text. */
 export function authorOf(value: unknown): string | undefined {
