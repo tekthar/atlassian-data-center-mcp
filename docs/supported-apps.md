@@ -72,6 +72,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Capacity Tracker](#capacity-tracker), the work each person on a board has left against their time | Jira | 1 | Beta, read-only |
 | [QAlity Plus - Test Management for Jira](#qality-plus---test-management-for-jira), test cycles, test case folders, test steps and executions | Jira | 3 | Beta, read-only |
 | [IT Assets, License - Asset Management for Jira](#it-assets-license---asset-management-for-jira), hardware assets, software licences with their seats, and stock | Jira | 2 | Beta, read-only |
+| [TFS4JIRA Azure DevOps integration](#tfs4jira-azure-devops-integration), the Azure DevOps and Team Foundation Server check-ins linked to issues | Jira | 13 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -5448,6 +5449,100 @@ Detection is tested with every Jira app installed, with only some of them, and w
 figures and the app's reports, and every write: checking items out and in, auditing, booking, and creating, changing
 and deleting items.
 
+## TFS4JIRA Azure DevOps integration
+
+TFS4JIRA Azure DevOps integration, by Spartez, now Appfire, Marketplace key `com.spartez.jira.plugins.bork.tfs4jira`.
+It syncs Azure DevOps and Team Foundation Server work items with Jira issues through the TFS4JIRA Synchronizer, a
+separate service the customer runs, and shows the check-ins (TFVC changesets and Git commits) linked to an issue in a
+panel on it. The Jira plugin keeps only the Synchronizer's address, a key it shares with it, whether the panel is
+turned off and which projects show it; the check-ins come from the Synchronizer each time they are asked for. Added on
+2026-12-30; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **13.0.4-jira11** for Data Center (Marketplace build 1100102632), released 2026-12-23, for Jira 11.0.0 to 11.3.15 |
+| API used | The REST API the plugin's own panel and settings page call, at `/rest/com.spartez.jira.plugins.bork/1.0`, and Jira's own issue, search, project and permission APIs |
+| Tools | 3, all read-only, in the toolset `tfs4jira_checkins`; `tfs4jira_getSynchronizerSetup` is for Jira administrators only |
+| Detection | `GET /rest/com.spartez.jira.plugins.bork/1.0/sync/configuration` at startup, the Synchronizer's settings, which the plugin gives Jira administrators, reading three of its settings and saving nothing, and answers 401 to anyone else; the answer is not kept. Jira answers 404 when the plugin isn't installed. `JIRA_APPS` can name the apps to offer instead (`tfs4jira` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The plugin is one jar. Its `atlassian-plugin.xml` declares a REST module at
+`/rest/com.spartez.jira.plugins.bork` (version 1.0) on REST v2, the check-ins panel on the issue page, shown when the
+panel isn't turned off, the issue's project is on the panel's list and the caller has View Development Tools, a
+settings page for administrators, and a getting-started page. `javap` on its four REST resources and the components
+behind them gave the routes, what each checks and how each answers; the panel's script showed the fields of a check-in
+and the names of TFS's change type codes. Each route takes the signed-in Jira user and checks them itself, so a
+personal access token works. The routes were checked against the jar alone, not against vendor documentation. Only the GET routes below
+are called. The others save the Synchronizer's settings and the panel's projects, test a connection to the
+Synchronizer, and rescan a repository; `GET /rescan` answers 503 without doing anything; and `GET /sync/v2/information`,
+which the Synchronizer calls, saves the caller's address, version and the time as its last call, so the tools never
+call it. A check-in read sends the Synchronizer a signed request with the issue's keys, or the project's key, and
+reads its answer; the plugin saves nothing. Reading the panel's projects moves that list to the plugin's newer
+settings format when only the older one is there, as each issue page does when it decides whether to show the panel;
+nothing else is saved.
+
+| Tool | Request |
+|---|---|
+| `tfs4jira_getIssueCheckins` | `GET /rest/api/2/issue/{key}` first, then `GET /changesets/issue/{issueKey}` and `GET /changesets/associated/issue/{issueKey}`, each with `withsubtasks`, and `POST /rest/api/2/search` with `key in (...)` for the issues the check-ins name |
+| `tfs4jira_listProjectCheckins` | `GET /rest/api/2/mypermissions` with `projectKey` and `GET /rest/api/2/project/{key}` first, then `GET /changesets/project/{projectKey}` and `POST /rest/api/2/search` for the issues the check-ins name |
+| `tfs4jira_getSynchronizerSetup` | `GET /sync/configuration` and `GET /projects-with-checkins-panel-enabled`, then `GET /rest/api/2/mypermissions` with `projectId` and `GET /rest/api/2/project/{id}` for each project on the panel's list |
+
+The answers:
+- A **check-in** gives its id (a TFVC changeset number or a Git commit hash), whether it is a Git commit, its date in
+  milliseconds, its author as Azure DevOps or TFS gives it, its comment, a link to it, its TFVC check-in notes, and its
+  files, each with a change type code, a path and links, with how many it changed in all. The issue routes give the
+  check-ins whose comment names the issue, and those of the work items synced with it, optionally with its sub-tasks';
+  the project route gives the project's newest. The routes give every check-in the Synchronizer answers, without
+  pages. The tools give each check-in once, newest first, 25 unless asked for up to 100, with what found it (its
+  comment, a work item or both), its date as an ISO 8601 time, its first 20 files with their change (added, edited,
+  renamed, deleted, branched, merged or copied), and the issues its comment and notes name, by key and summary.
+- The **settings** give the Synchronizer's address, its key emptied, and whether the panel is turned off; the panel's
+  **projects** give each project's id and name. The tools give only whether an address is set, whether the panel is
+  turned off, and each project by key and name.
+
+Left out: the Synchronizer's address and key, the repositories' ids, the files' own links, a link that carries a user
+name, password or secret-looking parameter, and the time zone the plugin adds. Mail addresses in authors, comments and
+notes are replaced. A check-in's author is given as Azure DevOps or TFS names them, which is not a Jira user.
+
+The plugin gives an issue's check-ins to someone with View Development Tools on the issue, a project's to someone with
+it in the project, and its settings to Jira administrators, answering 401 to anyone else, and 403 while its licence
+isn't valid. It looks the issue up without asking whether the caller may browse it. The tools check for themselves:
+- `tfs4jira_getIssueCheckins` asks Jira's issue API for the issue as the caller first, and asks the plugin nothing
+  about an issue they may not browse.
+- `tfs4jira_listProjectCheckins` asks Jira whether the caller may browse the project first, and asks the plugin nothing
+  about a project they may not. A project's check-ins may belong to issues the caller may not see, so a check-in is
+  given only when its comment or notes name an issue of the project that Jira's search finds for the caller; the rest
+  are counted in `checkinsHidden`. The newest 500 are checked, and any beyond them counted in `checkinsNotChecked`.
+- Issues a check-in names are given with their summary only when Jira's search finds them for the caller; the rest are
+  counted in `issuesNotFound`. The comment is given as written.
+- `tfs4jira_getSynchronizerSetup` names a project on the panel's list only when Jira lets the caller browse it; the
+  rest are counted in `checkinsPanelProjectsHidden`.
+
+An issue key and a project key must match Jira's patterns before any request. The plugin's error answers are never
+passed on: the tools say what a 401, a 403, a 400 (the Synchronizer isn't set up, or refused the request), a 404 and
+the Synchronizer's own failures mean. When the work item route fails, as it does for a Synchronizer too old to have
+it, the issue's check-ins found by their comments are still given, with `workItemCheckinsNotRead` saying why.
+
+**How they were checked.** Unit tests cover:
+- the probe answered and refused, and a 404 as missing;
+- an issue's check-ins from both routes, each once and newest first with what found it, a TFVC changeset with its notes
+  and files, a Git commit with the first 20 of its files and the rest counted, links with credentials or a token left
+  out, mail addresses replaced, and a named issue Jira doesn't show counted;
+- sub-tasks asked for, and the number of check-ins asked for, with the rest counted;
+- the check-ins found by their comments given when the work item route fails, with why;
+- nothing asked of the plugin for an issue Jira doesn't show;
+- each refusal and failure explained without the plugin's error body;
+- a project's check-ins kept only when they name an issue of the project Jira shows, the rest counted, and nothing
+  asked of the plugin for a project the caller may not browse;
+- the setup without the Synchronizer's address or key, a project the caller may not browse counted, the list sent as
+  JSON text, and the refusal to anyone but an administrator explained;
+- only GET requests sent to the plugin, only to the routes above.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the repositories the Synchronizer reads and its sync profiles, which the Synchronizer keeps itself
+and the Jira plugin doesn't serve, and every write: rescanning a repository and changing the settings.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -7565,6 +7660,19 @@ Apps are added in this order, each step in its own release-ready change.
        accessories, components and consumables
      - [ ] Read: what one person holds, kits, bookings, maintenance and audits
      - [ ] Write: check items out and in, audit and book them (opt-in)
+   - **TFS4JIRA Azure DevOps integration** (`com.spartez.jira.plugins.bork.tfs4jira`), by Spartez, now Appfire, chosen
+     on 2026-12-30. After IT Assets, License, it was the next app on this roadmap (1,451 installs). Its Jira plugin
+     keeps little of its own, but it serves the Azure DevOps and Team Foundation Server check-ins its Synchronizer links
+     to an issue or a project, which agents are asked about when tracing what code changed for an issue and which
+     Jira's own API can't give. Its REST routes take the signed-in Jira user, so a personal access token works. It
+     checks View Development Tools, but looks an issue up without asking whether the caller may browse it, so the tools
+     ask Jira for the issue or the project first, keep a project's check-ins to those that name an issue Jira's search
+     finds for the caller, and never give the Synchronizer's address or key. The next are Easy Heading Macro (Floating
+     Table of Contents) (1,436), Confluence Command Line Interface (CLI) (1,433) and Portfolio Roadmaps, Kanban &
+     Timeline Structure for Jira (1,410), not yet checked.
+     - [x] Read: the check-ins linked to an issue or a project, with their files, and whether the Synchronizer is set
+       up and which projects show the check-ins panel
+     - [ ] Write: rescan a repository (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

@@ -17,6 +17,14 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   only when Jira shows them to you, and people by display name. Licence keys, licensees, purchase details, notes and
   custom fields are never given, and nothing is checked out, checked in or changed. Built from version 2.0.10. See
   [Supported apps](docs/supported-apps.md#it-assets-license---asset-management-for-jira).
+* **jira:** TFS4JIRA Azure DevOps integration, read-only for now, in the `tfs4jira_checkins` toolset that the tool
+  search offers when the app is installed: `tfs4jira_getIssueCheckins` lists the Azure DevOps and Team Foundation
+  Server check-ins (TFVC changesets and Git commits) linked to an issue, by its comments and its synced work items,
+  with their files, `tfs4jira_listProjectCheckins` lists a project's newest, and `tfs4jira_getSynchronizerSetup`, for
+  Jira administrators, says whether the TFS4JIRA Synchronizer is set up and which projects show the check-ins panel.
+  Issues and projects are read only when Jira shows them to you, a project's check-in only when it names an issue of it
+  you may see, and the Synchronizer's address and key are never given; nothing is synced, rescanned or changed. Built
+  from version 13.0.4. See [Supported apps](docs/supported-apps.md#tfs4jira-azure-devops-integration).
 
 ## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-29)
 

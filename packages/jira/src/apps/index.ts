@@ -89,6 +89,9 @@ import { registerQalityReadTools } from './qality/read-tools.js';
 import { ASSETIT_CATALOG } from './assetit/catalog.js';
 import { probeAssetIt } from './assetit/client.js';
 import { registerAssetItReadTools } from './assetit/read-tools.js';
+import { TFS4JIRA_CATALOG } from './tfs4jira/catalog.js';
+import { probeTfs4Jira } from './tfs4jira/client.js';
+import { registerTfs4JiraReadTools } from './tfs4jira/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -834,6 +837,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /permissions/user, what the app lets the caller do; it reads their permission groups and changes nothing.
     probe: probeAssetIt,
     register: registerAssetItReadTools,
+  },
+  {
+    id: 'tfs4jira',
+    name: 'TFS4JIRA Azure DevOps integration',
+    catalog: TFS4JIRA_CATALOG,
+    pluginKeys: ['com.spartez.jira.plugins.bork.tfs4jira'],
+    // GET /sync/configuration, which the app gives Jira administrators and answers 401 to others; it changes nothing.
+    probe: probeTfs4Jira,
+    register: registerTfs4JiraReadTools,
   },
 ];
 

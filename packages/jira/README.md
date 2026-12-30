@@ -4,12 +4,12 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map, easeRequirements, Agile Poker, Power Scripts, Slack for Jira, JEMH, Automated Release Notes, Project Configurator, Capacity Tracker, QAlity Plus, AssetIT (IT Assets, License) and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map, easeRequirements, Agile Poker, Power Scripts, Slack for Jira, JEMH, Automated Release Notes, Project Configurator, Capacity Tracker, QAlity Plus, AssetIT (IT Assets, License), TFS4JIRA and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 386 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management, QAlity Plus), requirements (easeRequirements), automation
+**Works with your Marketplace apps:** 389 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management, QAlity Plus), requirements (easeRequirements), automation
 (ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine, Power Scripts), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map, Capacity Tracker), code
-(Git Integration), notifications (Inbox), chat (Slack for Jira), IT assets (Assets, AssetIT), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue, JEMH), reply templates (Canned Responses), progress roll-ups (ESU), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager, Project Configurator), release notes (Automated Release Notes), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker, Agile Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
+(Git Integration, TFS4JIRA), notifications (Inbox), chat (Slack for Jira), IT assets (Assets, AssetIT), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue, JEMH), reply templates (Canned Responses), progress roll-ups (ESU), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager, Project Configurator), release notes (Automated Release Notes), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker, Agile Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
 npx -y mcp-jira-dc setup                    # saves your Jira address and token
@@ -488,6 +488,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | Capacity Tracker, the work each person on a board has left against their time | 1 | Beta, read-only |
 | QAlity Plus - Test Management for Jira, test cycles, test case folders, test steps and executions | 3 | Beta, read-only |
 | IT Assets, License - Asset Management for Jira, hardware assets, software licences with their seats, and stock | 2 | Beta, read-only |
+| TFS4JIRA Azure DevOps integration, the Azure DevOps and Team Foundation Server check-ins linked to issues | 13 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -1345,6 +1346,22 @@ asset read by id only when it is checked out to them. Linked issues Jira's searc
 named, and people are named by display name. Licence keys, who a licence is licensed to, purchase details, suppliers,
 notes and custom fields are never given, and nothing is checked out, checked in or changed.
 
+**TFS4JIRA Azure DevOps integration** tools (Spartez, now Appfire), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `tfs4jira_checkins`: TFS4JIRA Azure DevOps integration: the Azure DevOps and Team Foundation Server check-ins (TFVC changesets and Git commits) linked to an issue or a project, with their files, and whether the TFS4JIRA Synchronizer is set up | `tfs4jira_getIssueCheckins`, `tfs4jira_listProjectCheckins`, `tfs4jira_getSynchronizerSetup` |
+
+`tfs4jira_getIssueCheckins` lists the check-ins TFS4JIRA's Synchronizer links to an issue: those whose comment names it
+and those of the work items synced with it, each once, newest first, optionally with its sub-tasks' check-ins too. Each
+gives its changeset number or commit hash, author, date, comment, link, TFVC check-in notes, and the files it changed.
+`tfs4jira_listProjectCheckins` lists a project's newest check-ins, each only when its comment names an issue of the
+project that Jira's search finds for you; the rest are counted. The app answers only people with the View Development
+Tools permission in the project. Issues a check-in names are given with their summary only when Jira's search finds
+them for you. `tfs4jira_getSynchronizerSetup`, for Jira administrators only, says whether the Synchronizer's address is
+set, whether the check-ins panel is turned off, and which projects show it. Mail addresses are replaced, links never
+carry credentials, the Synchronizer's address and key are never given, and nothing is synced, rescanned or changed.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -1374,7 +1391,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. On by default, it hides the tools you lack the permission for, including the [app tools an app keeps for Jira administrators](#jira-apps). |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements,agilepoker,powerscripts,slack,jemh,releasenotes,projectconfigurator,capacitytracker,qality,assetit` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements,agilepoker,powerscripts,slack,jemh,releasenotes,projectconfigurator,capacitytracker,qality,assetit,tfs4jira` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 
