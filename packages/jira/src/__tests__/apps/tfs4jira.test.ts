@@ -1,6 +1,7 @@
 import { OpenAPI } from '../../jira-client/core/OpenAPI.js';
 import { TFS4JIRA_CATALOG } from '../../apps/tfs4jira/catalog.js';
 import { probeTfs4Jira } from '../../apps/tfs4jira/client.js';
+import { authorOf, text } from '../../apps/tfs4jira/shape.js';
 import {
   ASSOCIATED, BASE, GIT, NAMED, PANEL_PROJECTS, PRIVATE_DATA, PROJECT, SEARCH, SETTINGS, SETTINGS_ANSWER, TFVC,
   WORK_ITEM, answer, apiError, appCalls, calls, mockedRequest, routeRequests, setup,
@@ -195,5 +196,15 @@ describe('TFS4JIRA tools', () => {
     expect([...routes].sort()).toEqual([ASSOCIATED, NAMED, PANEL_PROJECTS, PROJECT, SETTINGS].sort());
     expect(appCalls().every((call) => call[1].method === 'GET' && call[1].body === undefined)).toBe(true);
     expect(mockedRequest.mock.calls.every((call) => !String(call[1].url).startsWith(`${BASE}/sync/v2`))).toBe(true);
+  });
+});
+
+describe('TFS4JIRA authors and text', () => {
+  it('names an author by name alone and replaces mail addresses everywhere else', () => {
+    expect(authorOf('Ravi Patel <ravi.patel@example.com>')).toBe('Ravi Patel');
+    expect(authorOf('<ravi.patel@example.com>')).toBe('<an email address>');
+    expect(authorOf('ravi.patel@example.com')).toBe('an email address');
+    expect(authorOf('CONTOSO\\jdoe')).toBe('CONTOSO\\jdoe');
+    expect(text('Reviewed by Ravi Patel <ravi.patel@example.com>')).toBe('Reviewed by Ravi Patel <an email address>');
   });
 });

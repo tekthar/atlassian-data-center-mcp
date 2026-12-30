@@ -23,9 +23,17 @@ const SECRET_PARAMETER = /token|key|secret|pass|sig|auth|code/i;
 /** Plain text with mail addresses replaced, cut to `max` characters; nothing when empty. */
 export function text(value: unknown, max = 2000): string | undefined {
   if (typeof value !== 'string') return undefined;
-  const plain = value.replace(/\s*<[^<>\s]+@[^<>\s]+>/g, '').replace(ADDRESS, 'an email address').trim();
+  const plain = value.replace(ADDRESS, 'an email address').trim();
   if (!plain) return undefined;
   return plain.length > max ? `${plain.slice(0, max)}…` : plain;
+}
+
+/** An author given as `Name <address>` by the name alone; any other author as plain text. */
+export function authorOf(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const open = value.lastIndexOf('<');
+  const name = open >= 0 && value.trimEnd().endsWith('>') ? value.slice(0, open) : value;
+  return text(name, 200) ?? text(value, 200);
 }
 
 /** An http(s) link without a user name, password or secret-looking parameter; nothing for anything else. */
@@ -105,7 +113,7 @@ export function checkinOf(row: Json, shown: Shown, foundBy?: string[]) {
     id: idOf(row.id),
     kind: row.isGitChangeSet === true ? 'Git commit' : 'TFVC changeset',
     date: dateOf(row.date),
-    author: text(row.author, 200),
+    author: authorOf(row.author),
     comment: text(row.comment),
     url: safeLink(row.viewUrl),
     foundBy: foundBy && nonEmpty(foundBy),
