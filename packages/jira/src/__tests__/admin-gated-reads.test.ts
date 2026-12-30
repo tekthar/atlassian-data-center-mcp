@@ -53,6 +53,8 @@ const ADMIN_GATED_READ_TOOLS = [
   'projectconfigurator_listHistory', 'projectconfigurator_listExportSettings', 'projectconfigurator_listImportSettings',
   // Capacity Tracker: the tools check, as the app's templates set the capacity of people from across Jira.
   'capacitytracker_listTemplates', 'capacitytracker_getTemplate',
+  // TFS4JIRA: its settings routes check Jira's Administer permission.
+  'tfs4jira_getSynchronizerSetup',
 ];
 
 /** The reads an app answers system administrators only, so a Jira administrator isn't offered them. */
