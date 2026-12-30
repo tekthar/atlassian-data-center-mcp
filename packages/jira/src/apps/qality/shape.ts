@@ -2,6 +2,7 @@ import { htmlToPlainText } from '@mcp-dc/common';
 import { asArray, asRecord } from '../../tools/context.js';
 import { issueIdOf, type Shown } from '../issue-access.js';
 import type { People } from '../people.js';
+import { withoutAddresses } from '../mail-text.js';
 
 /*
  * The app's answers name people by Jira user key, which the tools turn into display names, and test cases and linked
@@ -14,13 +15,10 @@ export type Json = Record<string, unknown>;
 export const defined = <T extends Json>(value: T) =>
   Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as Partial<T>;
 
-const ADDRESS = /[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+/g;
-
 /** Text that may be HTML, as plain text with mail addresses replaced, cut to `max` characters; nothing when empty. */
 export function plain(value: unknown, max = 2000): string | undefined {
   if (typeof value !== 'string') return undefined;
-  const textValue = (/<[a-z/!][^>]*>/i.test(value) ? htmlToPlainText(value) : value)
-    .replace(ADDRESS, 'an email address').trim();
+  const textValue = withoutAddresses(/<[a-z/!][^>]*>/i.test(value) ? htmlToPlainText(value) : value).trim();
   if (!textValue) return undefined;
   return textValue.length > max ? `${textValue.slice(0, max)}…` : textValue;
 }

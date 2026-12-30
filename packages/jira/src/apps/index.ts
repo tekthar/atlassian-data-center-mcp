@@ -92,6 +92,9 @@ import { registerAssetItReadTools } from './assetit/read-tools.js';
 import { TFS4JIRA_CATALOG } from './tfs4jira/catalog.js';
 import { probeTfs4Jira } from './tfs4jira/client.js';
 import { registerTfs4JiraReadTools } from './tfs4jira/read-tools.js';
+import { PORTFOLIO_ROADMAPS_CATALOG } from './portfolioroadmaps/catalog.js';
+import { probePortfolioRoadmaps } from './portfolioroadmaps/client.js';
+import { registerPortfolioRoadmapsReadTools } from './portfolioroadmaps/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -846,6 +849,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /sync/configuration, which the app gives Jira administrators and answers 401 to others; it changes nothing.
     probe: probeTfs4Jira,
     register: registerTfs4JiraReadTools,
+  },
+  {
+    id: 'portfolioroadmaps',
+    name: 'Portfolio Roadmaps, Kanban & Timeline Structure for Jira',
+    catalog: PORTFOLIO_ROADMAPS_CATALOG,
+    pluginKeys: ['com.devsamurai.plugin.jira.route-map'],
+    // GET /roadmap/is-show-leave-review-modal, which counts the instance's roadmaps; it changes nothing.
+    probe: probePortfolioRoadmaps,
+    register: registerPortfolioRoadmapsReadTools,
   },
 ];
 

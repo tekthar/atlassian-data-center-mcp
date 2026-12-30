@@ -25,6 +25,15 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   Issues and projects are read only when Jira shows them to you, a project's check-in only when it names an issue of it
   you may see, and the Synchronizer's address and key are never given; nothing is synced, rescanned or changed. Built
   from version 13.0.4. See [Supported apps](docs/supported-apps.md#tfs4jira-azure-devops-integration).
+* **jira:** Portfolio Roadmaps, Kanban & Timeline Structure for Jira, read-only for now, in the
+  `portfolioroadmaps_roadmaps` toolset that the tool search offers when the app is installed:
+  `portfolioroadmaps_listRoadmaps` lists the roadmaps you may see, `portfolioroadmaps_getRoadmap` reads one with its
+  projects, lanes, containers and milestones, `portfolioroadmaps_listRoadmapIssues` lists the issues on its timeline
+  with their dates, lane and progress, and `portfolioroadmaps_listRoadmapReleases` its releases with their Jira
+  versions. Projects, lanes, issues and versions are named only when Jira shows them to you, owners by display name,
+  and who a roadmap is shared with is only counted. Listing a roadmap's issues lets the app remove the bars of issues
+  deleted from Jira, as its own roadmap page does; nothing else is changed. Built from version 2.0.14. See
+  [Supported apps](docs/supported-apps.md#portfolio-roadmaps-kanban--timeline-structure-for-jira).
 
 ## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-29)
 

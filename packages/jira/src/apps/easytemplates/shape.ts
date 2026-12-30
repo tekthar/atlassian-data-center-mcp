@@ -1,7 +1,7 @@
 import { asArray, asRecord } from '../../tools/context.js';
+import { projectIdOf, type Projects } from '../browse-access.js';
 import type { People } from '../people.js';
 import { fieldsOf, type Fields } from './fields.js';
-import { idOf, type Projects } from './projects.js';
 
 /*
  * A template is open to all projects (scope 0, the default) or kept to the projects it lists (scope 1), and can be
@@ -15,7 +15,7 @@ const text = (value: unknown) => (typeof value === 'string' && value.trim() ? va
 const listOrNothing = <T>(items: T[]) => (items.length > 0 ? items : undefined);
 
 export const scopedIds = (meta: Record<string, unknown>) =>
-  asArray(meta.scopeValue).map(idOf).filter((id): id is string => id !== undefined);
+  asArray(meta.scopeValue).map(projectIdOf).filter((id): id is string => id !== undefined);
 export const isOpenToAll = (meta: Record<string, unknown>) => meta.scope !== SCOPE_PROJECTS;
 
 /** Whether the caller may see a template: it is open to all projects, or kept to one they may browse. */
@@ -38,7 +38,7 @@ function availability(meta: Record<string, unknown>, projects: Projects) {
 
 function defaultsOf(meta: Record<string, unknown>, projects: Projects, issueTypes: ReadonlyMap<string, string>) {
   return listOrNothing(asArray(meta.defaultInContexts).map(asRecord).flatMap((context) => {
-    const project = projects.get(idOf(context.projectId) ?? '');
+    const project = projects.get(projectIdOf(context.projectId) ?? '');
     const typeId = String(context.issueTypeId);
     return project ? [{ project: project.key, issueType: issueTypes.get(typeId) ?? typeId }] : [];
   }));
@@ -107,7 +107,7 @@ export function issueOrder(meta: Record<string, unknown>): Place[] {
 /** The project an issue of the template is created in, when it names one. */
 export const issueProjectOf = (issue: Record<string, unknown>) => {
   const project = asRecord(asRecord(issue.fields).project);
-  return Object.keys(project).length > 0 ? { id: idOf(project.id) } : undefined;
+  return Object.keys(project).length > 0 ? { id: projectIdOf(project.id) } : undefined;
 };
 
 /** One issue of the template: where it sits, its summary, type and project, and the values it fills in. */

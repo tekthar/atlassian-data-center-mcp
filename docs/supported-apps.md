@@ -73,6 +73,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [QAlity Plus - Test Management for Jira](#qality-plus---test-management-for-jira), test cycles, test case folders, test steps and executions | Jira | 3 | Beta, read-only |
 | [IT Assets, License - Asset Management for Jira](#it-assets-license---asset-management-for-jira), hardware assets, software licences with their seats, and stock | Jira | 2 | Beta, read-only |
 | [TFS4JIRA Azure DevOps integration](#tfs4jira-azure-devops-integration), the Azure DevOps and Team Foundation Server check-ins linked to issues | Jira | 13 | Beta, read-only |
+| [Portfolio Roadmaps, Kanban & Timeline Structure for Jira](#portfolio-roadmaps-kanban--timeline-structure-for-jira), roadmaps with their lanes, timeline issues, milestones and releases | Jira | 2 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -5543,6 +5544,107 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** the repositories the Synchronizer reads and its sync profiles, which the Synchronizer keeps itself
 and the Jira plugin doesn't serve, and every write: rescanning a repository and changing the settings.
 
+## Portfolio Roadmaps, Kanban & Timeline Structure for Jira
+
+Portfolio Roadmaps, Kanban & Timeline Structure for Jira, by DevSamurai, Marketplace key
+`com.devsamurai.plugin.jira.route-map`, calls itself Routemap. It keeps roadmaps in its own tables: each covers some
+projects and has lanes, containers that group bars, bars that put an issue on the timeline with its own dates,
+milestones, releases that group Jira versions, kanban boards, filters and an activity feed. A roadmap is private or
+public, and its owner shares it with people and groups to view or to edit. It isn't DevSamurai's [Agile User Story Map,
+Portfolio Roadmaps & Persona for Jira](#agile-user-story-map-portfolio-roadmaps--persona-for-jira), supported already.
+Added on 2026-12-30; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **2.0.14-j12** for Data Center (Marketplace build 1007421), released 2026-12-17, for Jira 12.0.0; the same release is built for Jira 11.0.0 to 11.3.15 as 2.0.14-j11 (build 1007391), and 2.0.13 (build 1007361) is the latest for Jira 9.0.0 to 10.7.4 |
+| API used | The REST API the app's own roadmap page calls, at `/rest/routemap/1.0`, and Jira's own search, version, project, permission and user APIs |
+| Tools | 4, all read-only, in the toolset `portfolioroadmaps_roadmaps` |
+| Detection | `GET /rest/routemap/1.0/roadmap/is-show-leave-review-modal` at startup, whether the app's page asks for a Marketplace review, which counts the instance's roadmaps and saves nothing; the answer is not kept. Jira answers 404 when the app isn't installed. `JIRA_APPS` can name the apps to offer instead (`portfolioroadmaps` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app is one jar. Its `atlassian-plugin.xml` declares a REST module at `/rest/routemap`
+(version 1.0), the roadmap page, a panel on the issue page, an administration page, its Active Objects tables, and three
+servlets for its page's JQL, issue and licence lookups. `javap` on its REST resources and the services behind them gave
+the routes, what each checks and how each answers, and each read route was traced through the calls it makes to see
+whether it saves anything. Each route takes the signed-in Jira user, so a personal access token works, and answers 401
+to anyone who may not use Jira Software or Jira Core. The routes were checked against the jar alone, not against vendor
+documentation. Only the GET routes below are called. The others create, change, rank, expand and delete roadmaps and
+their parts, change Jira issues, versions and sprints, and save settings; reading a person's settings or the app's own
+settings creates them when they aren't there yet, and reading a kanban board's columns saves them, so the tools call
+none of those. When it lists a roadmap's bars, the app removes those of issues deleted from Jira, and gives a bar
+without a created or updated time the roadmap's creation time, as its own roadmap page does each time it is opened.
+
+| Tool | Request |
+|---|---|
+| `portfolioroadmaps_listRoadmaps` | `GET /rest/api/2/mypermissions` with `projectKey` and `GET /rest/api/2/project/{key}` first when a project is asked for, then `GET /roadmap` with `offset`, `limit`, `sortOption=desc`, `filterType` and, when asked, `projectIds` and `keyword`, then `GET /rest/api/2/mypermissions` and `GET /rest/api/2/project/{id}` for its projects and `GET /rest/api/2/user` for each owner |
+| `portfolioroadmaps_getRoadmap` | `GET /roadmap/{id}`, then `GET /lanes` with `roadmapId` for the features and the release timeline, `GET /milestone` and `GET /containers` with `roadmapId`, and Jira's project, permission and user APIs as above |
+| `portfolioroadmaps_listRoadmapIssues` | `GET /roadmap/{id}`, then `GET /lanes` for the features timeline, `GET /containers` and `GET /bar` with `roadmapId`, and `POST /rest/api/2/search` with `id in (...)` for the page's issues |
+| `portfolioroadmaps_listRoadmapReleases` | `GET /roadmap/{id}`, then `GET /lanes` for the release timeline and `GET /releases/releases` with `roadmapId`, `offset` and `limit`, then `GET /rest/api/2/version/{id}` for each Jira version in them and Jira's project and permission APIs for their projects |
+
+The answers:
+- A **roadmap** gives its id, title, description, start and end dates, owner by user key, the ids of the projects it
+  covers, the user keys and group names it is shared with to view and to edit, whether it is private, the fields its
+  dates and progress come from, which views it has on, and when it was created and changed. The list gives a page of
+  them with how many there are in all.
+- A **lane** gives its id, title, description, colour, rank and the project it belongs to, if any; the app keeps a
+  roadmap's lanes per view. A **container** gives its lane, title and dates; a **milestone** its title, date and line
+  style.
+- A **bar** gives its lane, container, the Jira issue's id, its dates on the roadmap, its colour, rank and progress.
+  The route gives every bar of the roadmap, without pages.
+- A **release** gives its lane and the ids of the Jira versions it groups, with their projects; it has no name or dates
+  of its own.
+
+The tools give a roadmap's owner by display name, its projects by key and name, who it is shared with as two counts,
+and its views by name; a description as plain text with mail addresses replaced; bars in lane order, 50 at a time
+unless asked for up to 100, each issue by key and summary with its lane and container by title; and each release's
+versions as Jira gives them to the caller, by name and project key with their dates and whether each is released,
+archived or overdue.
+
+Left out: the user keys and group names a roadmap is shared with, people's user keys, the fields a roadmap's dates and
+progress come from, colours, ranks, whether a lane is expanded, a version's links, the app's activity feed and messages,
+which are people's comments, its saved filters, and its kanban boards, whose column route saves.
+
+The app shows a roadmap to its owner, the people and groups it is shared with, Jira administrators, and everyone once it
+is public: its list keeps to those, its read by id answers 404 for any other, and its lane, container, bar, milestone
+and release routes answer 403. It leaves out the lanes of projects the caller may not browse, but gives every
+container, bar and release of a roadmap the caller may see, whatever the project or issue. The tools check for
+themselves:
+- Every tool about one roadmap reads it by id first, as the caller, and asks nothing more about a roadmap they may not
+  see, which is answered as not found.
+- A project a roadmap covers is named only when Jira lets the caller browse it; the others are counted in
+  `projectsHidden`. A project asked for in the list must be one the caller may browse, and only roadmaps covering that
+  project itself are kept, since the app matches a project id's digits anywhere in a roadmap's list.
+- A lane is given only when it belongs to no project or to one the caller may browse; the others are counted in
+  `lanesHidden`, the containers in them in `containersHidden`, and the releases in them in `releasesHidden`.
+- An issue on the timeline is named only when Jira's search finds it for the caller; the rest of the page is counted in
+  `issuesHidden`.
+- A release's Jira version is given only when Jira shows it to the caller; the rest are counted in `versionsHidden`.
+  At most 100 versions are read, and any beyond them counted in `versionsNotRead`.
+
+The list's sort order is always sent as `desc`, newest first, as the app's own page sends it; the caller can't choose
+another. Roadmap and lane ids must be whole numbers and a project key must match Jira's pattern before any request.
+The app's error answers are never passed on: the tools say what a 401, a 403, a 404 and its other failures mean.
+
+**How they were checked.** Unit tests cover:
+- the probe answered, and a 404 as missing;
+- the list newest first with the app's own name for what to show, the owner by display name, projects the caller may
+  browse named and the rest counted, who a roadmap is shared with counted, and a mail address in its description
+  replaced;
+- a project asked for sent by id, roadmaps that only match its digits left out, and nothing asked of the app for a
+  project the caller may not browse;
+- a roadmap with its lanes, containers and milestones, a lane of a project the caller may not browse and its containers
+  counted;
+- a roadmap the caller may not see answered as not found, with none of its parts read;
+- the issues on the timeline in lane order, an issue Jira's search doesn't find counted, paged, and kept to a lane;
+- releases with the versions Jira shows, a hidden version and a release in a hidden lane counted;
+- each refusal and failure explained without the app's error body;
+- only GET requests sent to the app, only to the routes above.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the kanban boards, whose column route saves, the activity feed and messages, saved filters,
+prioritization tables, and every write: creating and changing roadmaps, lanes, bars, milestones and releases.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -7673,6 +7775,30 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: the check-ins linked to an issue or a project, with their files, and whether the Synchronizer is set
        up and which projects show the check-ins panel
      - [ ] Write: rescan a repository (opt-in)
+   - **Portfolio Roadmaps, Kanban & Timeline Structure for Jira** (`com.devsamurai.plugin.jira.route-map`), by
+     DevSamurai, chosen on 2026-12-30. The two apps before it were passed over:
+     - Easy Heading Macro (Floating Table of Contents) 3.7.5 (`com.binguo.confluence.headingfree.easy-heading-free`,
+       build 300701080), by Shinetech Software, is a page macro that builds a floating table of contents from a page's
+       headings in the browser. It has no REST API, and its one table holds the macro's default display settings,
+       behind its administration pages, so it keeps nothing worth reading.
+     - Confluence Command Line Interface (CLI) 13.2.0 (`org.swift.confluence.cli`, build 13201), by Appfire, is built
+       like the Jira Command Line Interface checked on 2026-12-23: its plugin's only REST routes check licences for
+       Appfire's command-line client, it keeps no tables, and the client works through Confluence's own REST API.
+
+     Portfolio Roadmaps (1,406 installs) keeps its own data: roadmaps over several projects, with lanes, containers,
+     the issues on their timeline with their own dates, milestones and releases of Jira versions, which agents are asked
+     about when planning across teams ("what is on the roadmap this quarter?", "what is in this release?"), and which
+     Jira's own API can't give. Its REST routes take the signed-in Jira user, so a personal access token works. It
+     keeps a roadmap to the people it is shared with, but gives every container, bar and release of a roadmap whatever
+     the project or issue, so the tools name projects, lanes, issues and versions only when Jira shows them to the
+     caller, and count the rest. People are named by display name only, and who a roadmap is shared with is only
+     counted. The next are Visibility for Confluence (1,392), ActionableAgile Analytics: Kanban/ Agile Metrics,
+     Forecasts (1,382) and Time in Status Reports for Jira (1,377), not yet checked; ikuTeam's SharePoint Connector in
+     Jira (1,392) looks built like their Google Drive Connector, passed over on 2026-12-28.
+     - [x] Read: roadmaps with their projects, lanes, containers and milestones, the issues on their timeline with
+       their dates, and their releases of Jira versions
+     - [ ] Read: kanban boards, once their columns can be read without saving them, and prioritization tables
+     - [ ] Write: create and change roadmaps, lanes, bars, milestones and releases (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

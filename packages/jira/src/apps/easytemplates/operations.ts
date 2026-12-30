@@ -1,10 +1,9 @@
 import { asArray, asRecord } from '../../tools/context.js';
-import { browsableProjectId } from '../browse-access.js';
+import { browsableProjectId, browsableProjects, projectIdOf, type Projects } from '../browse-access.js';
 import { issueTypeNames } from '../issue-types.js';
 import { displayNames } from '../people.js';
 import { issuePrefix, META_PREFIX, readEntries, readEntry, USAGE_PREFIX } from './client.js';
 import { jiraFields, peopleIn } from './fields.js';
-import { browsableProjects, idOf, type Projects } from './projects.js';
 import { DEFAULT_PAGE } from './schemas.js';
 import {
   isOpenToAll, isVisible, issueOf, issueOrder, issueProjectOf, projectIdsIn, scopedIds, templateOf, variablesOf,
@@ -91,8 +90,9 @@ export async function getTemplate({ templateId, issuesStartAt = 0, maxIssues = D
   if (typeof meta.id !== 'string' || !isVisible(meta, projects)) throw new Error(notFound);
   const order = issueOrder(meta);
   const page = order.slice(issuesStartAt, issuesStartAt + maxIssues);
+  const askedIds = new Set(asked.map(projectIdOf).filter((id): id is string => id !== undefined));
   const [issues, fields, usage] = await Promise.all([
-    issuesPage(templateId, page, projects, new Set(asked.map(idOf).filter((id): id is string => id !== undefined))),
+    issuesPage(templateId, page, projects, askedIds),
     jiraFields(), usageOf(templateId),
   ]);
   const [people, issueTypes] = await Promise.all([
