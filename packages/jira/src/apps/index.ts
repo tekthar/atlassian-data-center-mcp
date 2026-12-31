@@ -95,6 +95,9 @@ import { registerTfs4JiraReadTools } from './tfs4jira/read-tools.js';
 import { PORTFOLIO_ROADMAPS_CATALOG } from './portfolioroadmaps/catalog.js';
 import { probePortfolioRoadmaps } from './portfolioroadmaps/client.js';
 import { registerPortfolioRoadmapsReadTools } from './portfolioroadmaps/read-tools.js';
+import { EASY_AGILE_ROADMAPS_CATALOG } from './easyagileroadmaps/catalog.js';
+import { probeEasyAgileRoadmaps } from './easyagileroadmaps/client.js';
+import { registerEasyAgileRoadmapsReadTools } from './easyagileroadmaps/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -858,6 +861,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /roadmap/is-show-leave-review-modal, which counts the instance's roadmaps; it changes nothing.
     probe: probePortfolioRoadmaps,
     register: registerPortfolioRoadmapsReadTools,
+  },
+  {
+    id: 'easyagileroadmaps',
+    name: 'Easy Agile Roadmaps for Jira',
+    catalog: EASY_AGILE_ROADMAPS_CATALOG,
+    pluginKeys: ['com.arijea.easy-agile-roadmaps'],
+    // GET /config, the start and due date fields the app uses, which it gives any signed-in user; it changes nothing.
+    probe: probeEasyAgileRoadmaps,
+    register: registerEasyAgileRoadmapsReadTools,
   },
 ];
 

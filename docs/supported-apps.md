@@ -74,6 +74,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [IT Assets, License - Asset Management for Jira](#it-assets-license---asset-management-for-jira), hardware assets, software licences with their seats, and stock | Jira | 2 | Beta, read-only |
 | [TFS4JIRA Azure DevOps integration](#tfs4jira-azure-devops-integration), the Azure DevOps and Team Foundation Server check-ins linked to issues | Jira | 13 | Beta, read-only |
 | [Portfolio Roadmaps, Kanban & Timeline Structure for Jira](#portfolio-roadmaps-kanban--timeline-structure-for-jira), roadmaps with their lanes, timeline issues, milestones and releases | Jira | 2 | Beta, read-only |
+| [Easy Agile Roadmaps for Jira](#easy-agile-roadmaps-for-jira), board roadmaps with their themes, markers and scheduled issues | Jira | 5 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -5645,6 +5646,94 @@ Detection is tested with every Jira app installed, with only some of them, and w
 **Not covered yet:** the kanban boards, whose column route saves, the activity feed and messages, saved filters,
 prioritization tables, and every write: creating and changing roadmaps, lanes, bars, milestones and releases.
 
+## Easy Agile Roadmaps for Jira
+
+Easy Agile Roadmaps for Jira, by Easy Agile, Marketplace key `com.arijea.easy-agile-roadmaps`. It draws a roadmap on
+each Jira Software board: its issues as bars with their own start and end dates, grouped in themes and rows, with
+markers for dates and Jira versions. It keeps the roadmap in Jira's own entity properties rather than tables of its
+own: the board's themes and markers in the board's properties, and each issue's bars in the issue's. It isn't Easy
+Agile's [TeamRhythm](#easy-agile-teamrhythm), supported already. Added on 2026-12-31; see the [roadmap](#roadmap) for
+why.
+
+| | |
+|---|---|
+| Built from | Version **5.1.2** for Data Center (Marketplace build 60000000012), released 2026-10-30, for Jira 9.4.0 to 10.7.4 |
+| API used | The issue search the app's own roadmap page calls, at `/rest/ear/1.0`, and Jira Software's board API and Jira's own issue property, search and version APIs |
+| Tools | 3, all read-only, in the toolset `easyagileroadmaps_roadmaps` |
+| Detection | `GET /rest/ear/1.0/config` at startup, the start and due date fields the app uses, which it gives any signed-in user, reading its one settings row and saving nothing; the answer is not kept. Jira answers 404 when the app isn't installed. `JIRA_APPS` can name the apps to offer instead (`easyagileroadmaps` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app is one jar. Its `atlassian-plugin.xml` declares a REST module at `/rest/ear`
+(version 1.0), the roadmap page on boards, an administration page, an index of one issue property, a listener that
+moves roadmaps from the tables older versions kept into entity properties, and those older tables. `javap` on its two
+REST resources and the service behind them gave the routes, what each checks and how each answers, and the roadmap
+page's script gave the properties it reads and writes and their shape. Each route takes the signed-in Jira user, so a
+personal access token works. The routes were checked against the jar alone, not against vendor documentation. Of the
+app's three routes, only its two GET routes are called, the issue search below and the date fields at startup; the third
+saves the date fields. Every other read goes to Jira's own API, as the caller. The app's roadmap page saves a board
+property to learn whether the person may change the board, and moves a roadmap an older version kept into the current
+properties; the tools do neither.
+
+| Tool | Request |
+|---|---|
+| `easyagileroadmaps_getRoadmap` | `GET /rest/agile/1.0/board/{id}`, then `GET /rest/agile/1.0/board/{id}/properties/EA-themes` and `.../ear-markers` (and `.../ear-themes`, which older roadmaps kept, when either is missing), then `GET /rest/api/2/version/{id}` for each version marker |
+| `easyagileroadmaps_listScheduledIssues` | `GET /rest/agile/1.0/board/{id}` and `GET /rest/agile/1.0/board/{id}/configuration` for its filter, its themes as above, then `GET /issues/properties` with `jql` set to `filter = {filter id} AND issue.property[EA-schedules].tags is not empty`, `properties=ear-schedules`, `startAt` and `maxResults`, then `POST /rest/api/2/search` with `id in (...)` for the page's issues |
+| `easyagileroadmaps_getIssueSchedule` | `GET /rest/api/2/issue/{key}`, then `GET /rest/api/2/issue/{key}/properties/ear-schedules`, then `GET /rest/agile/1.0/board/{id}` and its themes as above for each board it names |
+
+The answers:
+- A board's **themes** property gives each theme's id, name and the ids of its rows; issues without a theme are kept in
+  a theme of the app's own, which the tools call "Issues without themes".
+- Its **markers** property gives each marker's id and either a Jira version's id or a title, a start date, maybe an
+  end date, and a colour. The app writes them compactly, with dates as DDMMYY; older roadmaps spelled them out.
+- An issue's **bars** property gives, for each bar, the board's id, its start and end in milliseconds or as a date, its
+  theme's id and row, whether it is shown, and where the page drew it.
+- The app's issue search runs the JQL it is given as the signed-in user and gives each issue's id and key with the
+  properties asked for, and how many issues the query finds in all. It pages as asked.
+
+The tools give themes by name in roadmap order; date markers by title with their dates; each version marker as Jira
+gives the version to the caller, by name with its dates and whether it is released or archived; and each bar's start
+and end as a day, with its theme's name. A theme's name is cut to 200 characters with mail addresses replaced.
+
+Left out: colours, where the page drew a bar, row ids, the app's change history and the date fields it is set to use,
+and the board properties that record which issue types it shows and whether the person may change the board.
+
+Jira Software's board API answers 404 for a board the caller may not see, and Jira's issue property API for an issue
+they may not browse. The app's issue search finds only issues the caller may see, and reads their properties as them.
+A version marker keeps a Jira version by id, whatever its project. The tools check for themselves:
+- Every tool about a board asks Jira Software for the board first, as the caller, and asks nothing more about a board
+  they may not see, which is answered as not found.
+- An issue is named only when Jira's search finds it for the caller; the rest of the page is counted in
+  `issuesHidden`. Issues of the board's filter scheduled only on other boards are counted in `issuesOnOtherBoardsOnly`.
+- An issue's bars on other boards are given only for boards Jira Software shows the caller; the others are counted in
+  `boardsHidden`. At most 20 boards are read, and any beyond them counted in `boardsNotRead`.
+- A version marker is given only when Jira shows the version to the caller; the rest are counted in
+  `versionMarkersHidden`. At most 50 versions are read, and any beyond them counted in `versionMarkersNotRead`.
+
+The search's JQL is fixed: only the board's filter id, a whole number Jira Software gives, goes into it. Board ids must
+be whole numbers and an issue key must match Jira's pattern before any request. The app's error answers are never
+passed on: the tools say what a 400, a 401, a 404 and its other failures mean.
+
+**How they were checked.** Unit tests cover:
+- the probe answered, and a 404 as missing;
+- a board's themes, including the app's own for issues without one, date markers written compactly with a two-digit
+  year read as the app reads it, and a version Jira shows named while one it doesn't is counted;
+- an older roadmap's themes and markers kept together and spelled out;
+- a board the caller may not see answered as not found, with none of its properties read;
+- a board's scheduled issues with their bars on it and their themes found by id or by row, an issue Jira's search
+  doesn't find counted, one scheduled only on another board counted, and pages as asked;
+- an issue's bars on the boards Jira Software shows, a hidden board counted, an issue with no bars, and one the caller
+  may not browse answered as not found;
+- inputs outside their limits refused before any request;
+- each refusal and failure explained without the app's error body;
+- only GET requests sent to the app, only to the route above, and mail addresses and colours never given.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** issues the roadmap shows from Jira's own date fields rather than bars of their own, which Jira's
+search finds with the fields the probe names; the issues of a roadmap an older version kept, until the app's roadmap
+page has moved it into the current properties; and every write: scheduling and moving issues, and changing themes and
+markers.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -7799,6 +7888,36 @@ Apps are added in this order, each step in its own release-ready change.
        their dates, and their releases of Jira versions
      - [ ] Read: kanban boards, once their columns can be read without saving them, and prioritization tables
      - [ ] Write: create and change roadmaps, lanes, bars, milestones and releases (opt-in)
+   - **Easy Agile Roadmaps for Jira** (`com.arijea.easy-agile-roadmaps`), by Easy Agile, chosen on 2026-12-31. The four
+     apps before it were passed over, and ikuTeam's SharePoint Connector in Jira (1,393) was skipped, as planned:
+     - Visibility for Confluence 7.0.4 (`net.customware.confluence.plugin.visibility`, build 1003085, 1,394 installs),
+       by Appfire, is a pair of page macros that show or hide part of a page by user, group or date. Its only REST
+       route is for its licence, and it keeps no tables, only its settings, so it keeps nothing worth reading.
+     - ActionableAgile Analytics: Kanban/ Agile Metrics, Forecasts 5.10.2-123p8 (`aa.analytics`, build
+       50100020000212, 1,385 installs), by 55 Degrees AB, works out its charts and forecasts in the browser from Jira's
+       own issue history. It keeps only the datasets people save, which name a board or filter and the chart settings,
+       and listing them saves a record for the person asking, so a read would write.
+     - Time in Status Reports for Jira 1.0.24 (`com.rvs.atlassian.plugins.wtis`, build 1003510, 1,388 installs), by
+       votazz, works out time in each status from Jira's own issue history, like the time-in-status apps passed over on
+       2026-12-02. It keeps only its settings and their translations.
+     - Advanced Portal Reports for Jira Service Management 10.1.80-3322 (`bg.nemetschek.jsd.advance-customer-reports`,
+       build 1000101220, 1,374 installs), by Nemetschek Bulgaria, lets customers search their requests on the portal.
+       The requests are Jira Service Management's own, which the request tools already read, and the app keeps only
+       the portal's columns, filters and saved views.
+
+     Easy Agile Roadmaps (1,355 installs) keeps a roadmap on each Jira Software board: issues as bars with their own
+     dates, grouped in themes, with markers for dates and versions, which agents are asked about when planning ("what
+     is this team doing next quarter?", "when is this issue planned?"), and which Jira's own fields don't hold. It keeps
+     them in Jira's own entity properties, which Jira's API reads as the caller, and its issue search runs as the
+     signed-in user, so a personal access token works. Its roadmap page saves a board property to learn whether the
+     person may change the board; the tools read boards, issues and versions only through Jira, as the caller, and save
+     nothing. The next are Resource Capacity Planning, Advanced Roadmaps, Time Tracking (Planyway) (1,339), Better Excel
+     Automation & AI Agent for Jira and Rovo (1,332) and Refined for Confluence DC (Intranet, Themes & Navigation)
+     (1,320), not yet checked.
+     - [x] Read: a board's roadmap with its themes and markers, the issues scheduled on it with their dates and themes,
+       and an issue's dates on every roadmap it is on
+     - [ ] Read: issues the roadmap shows from Jira's own date fields
+     - [ ] Write: schedule and move issues, and change themes and markers (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

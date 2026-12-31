@@ -34,6 +34,12 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   and who a roadmap is shared with is only counted. Listing a roadmap's issues lets the app remove the bars of issues
   deleted from Jira, as its own roadmap page does; nothing else is changed. Built from version 2.0.14. See
   [Supported apps](docs/supported-apps.md#portfolio-roadmaps-kanban--timeline-structure-for-jira).
+* **jira:** Easy Agile Roadmaps for Jira, read-only for now, in the `easyagileroadmaps_roadmaps` toolset that the tool
+  search offers when the app is installed: `easyagileroadmaps_getRoadmap` reads a board's roadmap with its themes, date
+  markers and version markers, `easyagileroadmaps_listScheduledIssues` lists the issues scheduled on it with their
+  dates and themes, and `easyagileroadmaps_getIssueSchedule` gives an issue's dates on every roadmap it is on. Boards,
+  issues and versions are read only when Jira shows them to you, and the rest are counted; nothing is scheduled, moved
+  or saved. Built from version 5.1.2. See [Supported apps](docs/supported-apps.md#easy-agile-roadmaps-for-jira).
 
 ## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-29)
 
