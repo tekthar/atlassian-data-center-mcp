@@ -40,6 +40,14 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   dates and themes, and `easyagileroadmaps_getIssueSchedule` gives an issue's dates on every roadmap it is on. Boards,
   issues and versions are read only when Jira shows them to you, and the rest are counted; nothing is scheduled, moved
   or saved. Built from version 5.1.2. See [Supported apps](docs/supported-apps.md#easy-agile-roadmaps-for-jira).
+* **jira:** Planyway (Resource Capacity Planning, Advanced Roadmaps, Time Tracking), read-only for now, in the
+  `planyway_plans` toolset that the tool search offers when the app is installed: `planyway_listPlannedIssues` lists a
+  project's issues with their planned dates, `planyway_getIssuePlan` reads an issue's planned dates, its parts with the
+  person each is planned for and an epic's milestones, `planyway_listProjectMilestones` lists a project's milestones,
+  and `planyway_listMyTimesheetApprovals` and `planyway_listTimesheetApprovalsToReview` list your timesheet approvals
+  and those submitted to you. Projects and issues are read only when Jira lets you browse them, people are named by
+  display name only, rates and costs are left out, and nothing is planned, submitted or approved. Built from version
+  2.7.49.2. See [Supported apps](docs/supported-apps.md#planyway).
 
 ## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-29)
 

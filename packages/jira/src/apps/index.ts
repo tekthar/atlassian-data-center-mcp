@@ -98,6 +98,9 @@ import { registerPortfolioRoadmapsReadTools } from './portfolioroadmaps/read-too
 import { EASY_AGILE_ROADMAPS_CATALOG } from './easyagileroadmaps/catalog.js';
 import { probeEasyAgileRoadmaps } from './easyagileroadmaps/client.js';
 import { registerEasyAgileRoadmapsReadTools } from './easyagileroadmaps/read-tools.js';
+import { PLANYWAY_CATALOG } from './planyway/catalog.js';
+import { probePlanyway } from './planyway/client.js';
+import { registerPlanywayReadTools } from './planyway/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -870,6 +873,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /config, the start and due date fields the app uses, which it gives any signed-in user; it changes nothing.
     probe: probeEasyAgileRoadmaps,
     register: registerEasyAgileRoadmapsReadTools,
+  },
+  {
+    id: 'planyway',
+    name: 'Planyway',
+    catalog: PLANYWAY_CATALOG,
+    pluginKeys: ['com.planyway'],
+    // GET /jql-filters, the caller's own and shared Jira filters, which the app reads from Jira; it changes nothing.
+    probe: probePlanyway,
+    register: registerPlanywayReadTools,
   },
 ];
 
