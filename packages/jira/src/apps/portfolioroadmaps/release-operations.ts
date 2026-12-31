@@ -1,6 +1,6 @@
-import { VersionService } from '../../jira-client/services/VersionService.js';
 import { asArray, asRecord } from '../../tools/context.js';
 import { browsableProjects, type Projects } from '../browse-access.js';
+import { visibleVersion } from '../version-access.js';
 import { callPortfolioRoadmaps } from './client.js';
 import { lanesOf, readRoadmap, RELEASE_TIMELINE, shownLanes } from './roadmap-reads.js';
 import { DEFAULT_RELEASES, MAX_VERSIONS } from './schemas.js';
@@ -22,19 +22,9 @@ const versionView = (row: Json, projects: Projects) => defined({
 });
 type Version = ReturnType<typeof versionView>;
 
-async function versionOf(id: string): Promise<Json | undefined> {
-  try {
-    const version = asRecord(await VersionService.getVersion(id));
-    return idOf(version.id) === id ? version : undefined;
-  } catch (error) {
-    if ([400, 404].includes(asRecord(error).status as number)) return undefined;
-    throw error;
-  }
-}
-
 /** The Jira versions among `ids` that Jira shows the caller, by id. */
 async function versionsShown(ids: string[]): Promise<ReadonlyMap<string, Version>> {
-  const answers = await Promise.all(ids.map(async (id) => [id, await versionOf(id)] as const));
+  const answers = await Promise.all(ids.map(async (id) => [id, await visibleVersion(id)] as const));
   const found = answers.filter((entry): entry is readonly [string, Json] => entry[1] !== undefined);
   const projects = await browsableProjects(found.map(([, row]) => row.projectId));
   return new Map(found.map(([id, row]) => [id, versionView(row, projects)]));
