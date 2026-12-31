@@ -57,6 +57,7 @@ import { ASSETIT_CATALOG } from '../apps/assetit/catalog.js';
 import { TFS4JIRA_CATALOG } from '../apps/tfs4jira/catalog.js';
 import { PORTFOLIO_ROADMAPS_CATALOG } from '../apps/portfolioroadmaps/catalog.js';
 import { EASY_AGILE_ROADMAPS_CATALOG } from '../apps/easyagileroadmaps/catalog.js';
+import { PLANYWAY_CATALOG } from '../apps/planyway/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -340,6 +341,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['TFS4JIRA', TFS4JIRA_CATALOG, 'tfs4jira_checkins', 'tfs4jira_getIssueCheckins'],
     ['PORTFOLIO_ROADMAPS', PORTFOLIO_ROADMAPS_CATALOG, 'portfolioroadmaps_roadmaps', 'portfolioroadmaps_listRoadmaps'],
     ['Easy Agile Roadmaps', EASY_AGILE_ROADMAPS_CATALOG, 'easyagileroadmaps_roadmaps', 'easyagileroadmaps_getRoadmap'],
+    ['Planyway', PLANYWAY_CATALOG, 'planyway_plans', 'planyway_listPlannedIssues'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 

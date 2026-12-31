@@ -75,6 +75,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [TFS4JIRA Azure DevOps integration](#tfs4jira-azure-devops-integration), the Azure DevOps and Team Foundation Server check-ins linked to issues | Jira | 13 | Beta, read-only |
 | [Portfolio Roadmaps, Kanban & Timeline Structure for Jira](#portfolio-roadmaps-kanban--timeline-structure-for-jira), roadmaps with their lanes, timeline issues, milestones and releases | Jira | 2 | Beta, read-only |
 | [Easy Agile Roadmaps for Jira](#easy-agile-roadmaps-for-jira), board roadmaps with their themes, markers and scheduled issues | Jira | 5 | Beta, read-only |
+| [Planyway](#planyway) (Resource Capacity Planning, Advanced Roadmaps, Time Tracking), issues' planned dates and parts, milestones and timesheet approvals | Jira | 2 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -5734,6 +5735,106 @@ search finds with the fields the probe names; the issues of a roadmap an older v
 page has moved it into the current properties; and every write: scheduling and moving issues, and changing themes and
 markers.
 
+## Planyway
+
+Resource Capacity Planning, Advanced Roadmaps, Time Tracking, by Planyway, Marketplace key `com.planyway`; its plugin
+calls itself Planyway Portfolio and Calendar for Jira. It plans Jira issues on a calendar and a timeline: each issue's
+planned start and end, its parts (pieces of the work planned for one person each), and milestones for epics and
+projects. It keeps the plan in Jira's own entity properties, and timesheet approvals, people's settings and their rates
+in tables of its own. It isn't Atlassian's [Advanced Roadmaps](#advanced-roadmaps), supported already. Added on
+2026-12-31; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **2.7.49.2-j11** for Data Center (Marketplace build 1003536), released 2026-12-03, for Jira 11.0.0 to 11.3.15 |
+| API used | The two timesheet approval lists of the app's REST API at `/rest/planyway/1`, which its own pages call, and Jira's own permission, project, project property, issue, issue property, search and user APIs |
+| Tools | 5, all read-only, in the toolset `planyway_plans` |
+| Detection | `GET /rest/planyway/1/jql-filters` at startup, the caller's own and shared Jira filters by id and name, which the app reads from Jira for any signed-in user, saving nothing; the answer is not kept. Jira answers 404 when the app isn't installed. `JIRA_APPS` can name the apps to offer instead (`planyway` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app is one jar. Its `atlassian-plugin.xml` declares a REST module at
+`/rest/planyway` (version 1), the app's pages, tables for people's settings, their rates and timesheet approvals, two
+global permissions for its financial views, and an index of the issue property `planywayDates` (start, end, days and
+the rolled-up start and end, as dates and a number). `javap` on its REST resources and the services behind them gave
+the routes, what each checks and how each answers, and the services that read and write the properties gave their
+names and shape. Each route takes the signed-in Jira user, so a personal access token works. The routes were checked
+against the jar alone, not against vendor documentation. Only three of the app's routes are called: the two approval
+lists, which the app takes as POST and which only read, and the probe. The app's own issue search and its setup route
+aren't called, because they change Jira as they answer. Every other read goes to Jira's own API, as the caller.
+
+| Tool | Request |
+|---|---|
+| `planyway_listPlannedIssues` | `GET /rest/api/2/mypermissions` for Browse Projects in the project and `GET /rest/api/2/project/{key}`, then `POST /rest/api/2/search` with `jql` set to `project = {id} AND issue.property[planywayDates].end >= "{from}" AND issue.property[planywayDates].start <= "{to}" ORDER BY key ASC` (each date clause only when given, or `issue.property[planywayDates].start is not EMPTY` without either), `fields` summary, `startAt` and `maxResults`, then `GET /rest/api/2/issue/{key}/properties/planywayDates` for each issue found |
+| `planyway_getIssuePlan` | `GET /rest/api/2/issue/{key}` with `fields=summary`, then `GET /rest/api/2/issue/{key}/properties/planywayDates`, `.../planywayIssueParts` and `.../planywayEpicMilestones`, then `GET /rest/api/2/user` for each person a part is planned for |
+| `planyway_listProjectMilestones` | `GET /rest/api/2/mypermissions` and `GET /rest/api/2/project/{key}` as above, then `GET /rest/api/2/project/{id}/properties/pwMilestone` |
+| `planyway_listMyTimesheetApprovals` | `POST /rest/planyway/1/getMyApprovals` with `{"from": "YYYY-MM-DD", "to": "YYYY-MM-DD"}`, or `{}` for every approval, then `GET /rest/api/2/user?username=` for each person named |
+| `planyway_listTimesheetApprovalsToReview` | `POST /rest/planyway/1/getIncomingApprovals` with the same body, then `GET /rest/api/2/user?username=` for each person named |
+
+The answers:
+- An issue's **`planywayDates`** property gives its planned start and end as days or times, the number of days,
+  whether it is planned in whole days, and for a parent the start and end rolled up from its children.
+- Its **`planywayIssueParts`** property gives each part's id, the person it is planned for by Jira user key or
+  username, its start and end, whether it is done, its planned minutes and how they are counted, and the estimate and
+  remaining time the app copied from Jira.
+- An epic's **`planywayEpicMilestones`** property gives each milestone's id, name, date and whether it is done.
+- A project's **`pwMilestone`** property is `{"v1": text}`, the text being the milestones' JSON list deflated and
+  base64-encoded; each milestone has an id, a title, a date or time, whether it is a whole day and whether it is done.
+  The tools unpack it as the app does, to at most 1 MB.
+- The approval lists answer 200 whatever happens, with `success` and `data`, or `success: false` and a message. Each
+  approval has an id built from its author's username and period, its author's and approver's usernames, its period,
+  its status (submitted, approved or returned), its comment, the seconds approved, and when it was submitted and last
+  changed. `getMyApprovals` gives the caller's own, those overlapping the period when one is given;
+  `getIncomingApprovals` gives those submitted to the caller, every one not yet approved and, with a period, the
+  approved ones overlapping it.
+
+The tools give each issue by key and summary with its planned dates; each part with its dates, planned minutes,
+whether it is done and the display name of the person it is planned for; milestones by name with their dates, project
+milestones in date order; and each approval with its period, status, approved seconds, comment and dates, its author
+and approver by display name. Names and comments are cut to 300 and 2,000 characters with mail addresses replaced.
+
+Left out: approval ids and every username and user key, part ids, the estimate and remaining time copied from Jira
+(Jira's own fields hold them), the issue descriptions the app keeps in `planywayDescription`, people's rates and costs,
+who may see the financial views and in which currency, people's settings, the settings the app stores, and the Jira
+filters the probe lists.
+
+Jira's issue property API answers 404 for an issue the caller may not browse, and its project property API checks that
+they may browse the project. The approval lists give only the caller's own approvals and those submitted to them,
+found by the app with their username. The tools check for themselves:
+- Every tool about a project asks Jira whether the caller may browse it, then for the project, and asks nothing more
+  about one they may not browse, which is answered as not found. The search goes in by the project's id as Jira gave it.
+- Planned issues are found with Jira's search as the caller, so issues they may not see aren't listed, and an issue's
+  plan is read only after Jira gives the issue to the caller; one they may not browse is answered as not found.
+- People are named by display name only, as Jira's user API gives them to the caller; a person Jira doesn't show is
+  left unnamed and flagged with `plannedForHidden`, `submittedByHidden` or `approverHidden`.
+- At most 50 parts and 50 epic milestones of an issue, 200 project milestones and 100 approvals are given, and the rest
+  counted in `partsNotListed`, `epicMilestonesNotListed`, `milestonesNotListed` and `approvalsNotListed`.
+
+Project keys and issue keys must match Jira's patterns, dates must be YYYY-MM-DD, and a period needs both days in
+order, before any request. Only Jira's project id and the checked dates go into the search's JQL. The app's error
+answers are never passed on: the tools say what a 404, a 401, a 403 and its other failures mean, and treat an answer
+without `success` as a failure.
+
+**How they were checked.** Unit tests cover:
+- the probe answered, and a 404 as missing;
+- a project's planned issues found by its id, with and without a period, a period out of order refused before the
+  search, and a project the caller may not browse answered as not found without searching;
+- an issue's plan with its parts, one person named by display name and one Jira doesn't show flagged, an epic's
+  milestones with mail addresses replaced, and an issue the caller may not browse answered as not found without its
+  properties read;
+- a project's milestones unpacked from the deflated base64 the app writes and sorted by date, a project with none, a
+  corrupt value answered with a plain message, and a project the caller may not browse not read;
+- approvals submitted to the caller and the caller's own, with and without a period, without ids or usernames, a
+  person Jira doesn't show flagged, and half a period refused before any request;
+- each failure, in the answer's body or as a status, explained without the app's message;
+- only GET requests, Jira's search and the two approval lists sent, and mail addresses, usernames and user keys never
+  given.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** issues the app shows from Jira's own start and due date fields when it is set to use them; its
+capacity and workload views; rates, costs and the financial views; and every write: planning and moving issues and
+parts, milestones, and submitting, approving and returning timesheets.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -7918,6 +8019,21 @@ Apps are added in this order, each step in its own release-ready change.
        and an issue's dates on every roadmap it is on
      - [ ] Read: issues the roadmap shows from Jira's own date fields
      - [ ] Write: schedule and move issues, and change themes and markers (opt-in)
+   - **Resource Capacity Planning, Advanced Roadmaps, Time Tracking** (`com.planyway`), by Planyway, chosen on
+     2026-12-31, the first candidate checked after Easy Agile Roadmaps; none was passed over. It has 1,339 installs and
+     plans issues on a calendar and timeline: each issue's planned dates and its parts, planned for one person each,
+     milestones for epics and projects, and timesheets people submit for approval. Agents are asked about these when
+     planning and reporting ("when is this planned?", "who is it planned for?", "which timesheets are waiting for
+     me?"), and Jira's own fields don't hold them. It keeps the plan in Jira's own entity properties, which Jira's API
+     reads as the caller, and its approval lists take the signed-in user, so a personal access token works. The tools
+     read projects and issues only through Jira, as the caller, name people by display name only, leave out rates and
+     costs, and save nothing. The next are Better Excel Automation & AI Agent for Jira and Rovo (1,332), Refined for
+     Confluence DC (Intranet, Themes & Navigation) (1,320) and Exporter for Jira (Export issues to Excel & CSV)
+     (1,307), not yet checked.
+     - [x] Read: a project's planned issues with their dates, an issue's planned dates, parts and epic milestones, a
+       project's milestones, and the caller's timesheet approvals and those submitted to them
+     - [ ] Read: issues planned on Jira's own start and due date fields
+     - [ ] Write: plan and move issues and parts, change milestones, and submit, approve and return timesheets (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

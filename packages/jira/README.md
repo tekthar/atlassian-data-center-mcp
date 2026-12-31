@@ -4,11 +4,11 @@
 
 The server runs on your machine. Your MCP client starts it and talks to it over stdio; it calls Jira's REST API with
 your personal access token, lists the everyday issue tools, and keeps 67 more one search away, plus the tools of
-supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map, easeRequirements, Agile Poker, Power Scripts, Slack for Jira, JEMH, Automated Release Notes, Project Configurator, Capacity Tracker, QAlity Plus, AssetIT (IT Assets, License), TFS4JIRA, Portfolio Roadmaps, Easy Agile Roadmaps and draw.io when they're installed. Jira's own
+supported Jira apps such as Xray, Zephyr, ScriptRunner, BigPicture, Tempo, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Inbox, Assets, Refined, Time to SLA, Advanced Roadmaps, STAGIL, Rich Filters, Gantt Charts, Email This Issue, WBS Gantt-Chart, BigTemplate, BigGantt, Extension for JSM, Jira Workflow Toolbox, Smart Checklists, Issue Templates, Configuration Manager, Exalate, Planning Poker, AIO Tests, TeamRhythm, The Scheduler, DevSamurai Resource Planning, Backbone Work Sync, Calendar for Jira, OKR in Jira, Elements Connect, Default Values, Dynamic Forms, Elements Copy & Sync, Risk Register, Timetracker, Reports and Timesheets, Capture for Jira, Event Calendar, QMetry, Easy Templates, SIL Engine, Requirements & Test Management, Canned Responses, ESU, Agile User Story Map, easeRequirements, Agile Poker, Power Scripts, Slack for Jira, JEMH, Automated Release Notes, Project Configurator, Capacity Tracker, QAlity Plus, AssetIT (IT Assets, License), TFS4JIRA, Portfolio Roadmaps, Easy Agile Roadmaps, Planyway and draw.io when they're installed. Jira's own
 permissions decide what you can do: the server can hide tools, never unlock them.
 
-**Works with your Marketplace apps:** 396 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management, QAlity Plus), requirements (easeRequirements), automation
-(ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine, Power Scripts), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map, Capacity Tracker, Portfolio Roadmaps, Easy Agile Roadmaps), code
+**Works with your Marketplace apps:** 401 more tools for test management (Xray, Zephyr, Zephyr Essential, AIO Tests, Capture for Jira, QMetry, Requirements & Test Management, QAlity Plus), requirements (easeRequirements), automation
+(ScriptRunner, JMWE, Jira Workflow Toolbox, SIL Engine, Power Scripts), time tracking (Tempo Timesheets, Timesheet Tracking, Timetracker, Reports and Timesheets), planning (Structure, BigPicture, Tempo Capacity Planner, Advanced Roadmaps, Gantt Charts, WBS Gantt-Chart, BigTemplate, BigGantt, DevSamurai Resource Planning, Agile User Story Map, Capacity Tracker, Portfolio Roadmaps, Easy Agile Roadmaps, Planyway), code
 (Git Integration, TFS4JIRA), notifications (Inbox), chat (Slack for Jira), IT assets (Assets, AssetIT), service portals (Refined, Extension for JSM), service levels (Time to SLA), tables and checklists on issues (STAGIL, Smart Checklists), dashboards (Rich Filters), customer email (Email This Issue, JEMH), reply templates (Canned Responses), progress roll-ups (ESU), issue templates (Issue Templates, Default Values, Easy Templates), configuration management (Configuration Manager, Project Configurator), release notes (Automated Release Notes), issue sync (Exalate, Backbone Work Sync, Elements Copy & Sync), estimation (Planning Poker, Agile Poker), retrospectives (TeamRhythm), recurring issues (The Scheduler), calendars (Calendar for Jira, Event Calendar), OKRs (OKR in Jira), external data fields (Elements Connect), form rules (Dynamic Forms), risk registers (Risk Register) and diagrams (draw.io), found on your instance at startup. See [Jira apps](#jira-apps).
 
 ```bash
@@ -491,6 +491,7 @@ Service Management's tools are the `jira_service_desk` and `jira_service_desk_re
 | TFS4JIRA Azure DevOps integration, the Azure DevOps and Team Foundation Server check-ins linked to issues | 13 | Beta, read-only |
 | Portfolio Roadmaps, Kanban & Timeline Structure for Jira, roadmaps with their lanes, timeline issues, milestones and releases | 2 | Beta, read-only |
 | Easy Agile Roadmaps for Jira, board roadmaps with their themes, markers and scheduled issues | 5 | Beta, read-only |
+| Planyway (Resource Capacity Planning, Advanced Roadmaps, Time Tracking), issues' planned dates and parts, milestones and timesheet approvals | 2 | Beta, read-only |
 | Zephyr Essential, test management (formerly Zephyr Squad) | 11 | Beta |
 | Jira Service Management | 11.3 | Stable; request tools beta |
 
@@ -1397,6 +1398,23 @@ by key and summary with the start and end dates and theme of its bars on this bo
 Jira Software shows it to you, an issue only when Jira's search finds it for you, and a version only when Jira shows it
 to you; the rest are counted. Colours are left out, and nothing is scheduled, moved or saved.
 
+**Planyway** tools (Planyway), all read-only for now:
+
+| Toolset | Tools |
+|---|---|
+| `planyway_plans`: Planyway (Resource Capacity Planning, Advanced Roadmaps, Time Tracking): issues' planned dates and parts, epic and project milestones, and your timesheet approvals and those submitted to you | `planyway_listPlannedIssues`, `planyway_getIssuePlan`, `planyway_listProjectMilestones`, `planyway_listMyTimesheetApprovals`, `planyway_listTimesheetApprovalsToReview` |
+
+Planyway plans issues on a calendar and timeline and keeps the plan in the issues' and projects' own properties.
+`planyway_listPlannedIssues` lists a project's issues with planned dates, found with Jira's search as you, 25 at a time
+and optionally only those overlapping a period, each with its planned start, end and days.
+`planyway_getIssuePlan` reads an issue's planned dates, its parts (the pieces of the work planned for one person each)
+with their dates and planned minutes, and an epic's milestones; `planyway_listProjectMilestones` lists a project's
+milestones in date order. `planyway_listMyTimesheetApprovals` and `planyway_listTimesheetApprovalsToReview` list the
+timesheet approvals you submitted and those submitted to you, with their period, status, approved time and comment.
+Every tool reads a project or an issue only when Jira lets you browse it; people are named by display name only, and
+one Jira doesn't show you is left unnamed. Rates, costs and people's settings are left out, and nothing is planned,
+moved, submitted or approved.
+
 ## Settings
 
 Every setting is an environment variable. Each comes from the first of these that has it: the environment, the dotenv
@@ -1426,7 +1444,7 @@ keychain.
 | `CODE_EXECUTION` | `off` removes `jira_runCode`. |
 | `PERMISSION_FILTER` | `off` lists tools without asking Jira for your permissions first. On by default, it hides the tools you lack the permission for, including the [app tools an app keeps for Jira administrators](#jira-apps). |
 | `JIRA_PERMISSION_PROJECTS` | Project keys, e.g. `ACS,BPO`. Without it, a permission you hold in any project counts; with it, only these projects count. |
-| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements,agilepoker,powerscripts,slack,jemh,releasenotes,projectconfigurator,capacitytracker,qality,assetit,tfs4jira,portfolioroadmaps,easyagileroadmaps` offers those without checking; `off` offers none. |
+| `JIRA_APPS` | Which [Jira apps](#jira-apps) to offer. Unset or `auto` checks which are installed; a list such as `xray,zephyr,scriptrunner,drawio,bigpicture,tempo,jmwe,structure,timesheettracking,zephyressential,tempoplanner,gitintegration,inbox,assets,refined,timetosla,roadmaps,stagil,richfilters,gantt,jeti,wbsgantt,bigtemplate,biggantt,jsdextension,jwt,smartchecklist,issuetemplates,cmj,exalate,planningpoker,aiotests,teamrhythm,thescheduler,resourceplanning,backbone,calendarforjira,oboard,elementsconnect,defaultvalues,dynamicforms,elementscopysync,riskregister,timetracker,reportstimesheets,capture,eventcalendar,qmetry,easytemplates,silengine,rtm,cannedresponses,esu,storymap,easerequirements,agilepoker,powerscripts,slack,jemh,releasenotes,projectconfigurator,capacitytracker,qality,assetit,tfs4jira,portfolioroadmaps,easyagileroadmaps,planyway` offers those without checking; `off` offers none. |
 
 **Turning on risky tools**
 
