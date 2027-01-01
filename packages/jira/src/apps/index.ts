@@ -101,6 +101,9 @@ import { registerEasyAgileRoadmapsReadTools } from './easyagileroadmaps/read-too
 import { PLANYWAY_CATALOG } from './planyway/catalog.js';
 import { probePlanyway } from './planyway/client.js';
 import { registerPlanywayReadTools } from './planyway/read-tools.js';
+import { EXPORTER_CATALOG } from './exporter/catalog.js';
+import { probeExporter } from './exporter/client.js';
+import { registerExporterReadTools } from './exporter/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -882,6 +885,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /jql-filters, the caller's own and shared Jira filters, which the app reads from Jira; it changes nothing.
     probe: probePlanyway,
     register: registerPlanywayReadTools,
+  },
+  {
+    id: 'exporter',
+    name: 'Exporter for Jira (Export issues to Excel & CSV)',
+    catalog: EXPORTER_CATALOG,
+    pluginKeys: ['com.deiser.jira.exporter'],
+    // GET /license/isLicense, whether the app's licence is valid, for any signed-in user; it changes nothing.
+    probe: probeExporter,
+    register: registerExporterReadTools,
   },
 ];
 

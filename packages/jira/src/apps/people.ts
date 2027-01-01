@@ -34,3 +34,7 @@ export const displayNames = (refs: Iterable<string>): Promise<People> => namesOf
 /** Display names for usernames, never read as user keys: a renamed user's key can equal another user's username. */
 export const displayNamesOfUsernames = (usernames: Iterable<string>): Promise<People> =>
   namesOf(usernames, (username) => lookUp(undefined, username));
+
+/** Display names for user keys, never read as usernames: a deleted user's key can equal another user's username. */
+export const displayNamesOfKeys = (keys: Iterable<string>): Promise<People> =>
+  namesOf(keys, (key) => lookUp(key, undefined));

@@ -76,6 +76,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Portfolio Roadmaps, Kanban & Timeline Structure for Jira](#portfolio-roadmaps-kanban--timeline-structure-for-jira), roadmaps with their lanes, timeline issues, milestones and releases | Jira | 2 | Beta, read-only |
 | [Easy Agile Roadmaps for Jira](#easy-agile-roadmaps-for-jira), board roadmaps with their themes, markers and scheduled issues | Jira | 5 | Beta, read-only |
 | [Planyway](#planyway) (Resource Capacity Planning, Advanced Roadmaps, Time Tracking), issues' planned dates and parts, milestones and timesheet approvals | Jira | 2 | Beta, read-only |
+| [Exporter for Jira (Export issues to Excel & CSV)](#exporter-for-jira-export-issues-to-excel--csv), scheduled exports and the log of their runs | Jira | 5 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -5835,6 +5836,97 @@ Detection is tested with every Jira app installed, with only some of them, and w
 capacity and workload views; rates, costs and the financial views; and every write: planning and moving issues and
 parts, milestones, and submitting, approving and returning timesheets.
 
+## Exporter for Jira (Export issues to Excel & CSV)
+
+Exporter for Jira (Export issues to Excel & CSV), by DEISER, Marketplace key `com.deiser.jira.exporter`; its plugin
+calls itself Exporter - Export Issues to Excel CSV PDF. It exports the issues a search finds to Excel, CSV or PDF, with
+extra content such as comments, transitions and attachments, at once or on a schedule, and mails the scheduled files.
+Its own tables hold its settings, the scheduled exports and the log of their runs. Added on 2027-01-01; see the
+[roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **5.1.5** for Data Center (Marketplace build 74000003272), released 2026-12-16, for Jira 11.0.0 to 11.3.15 |
+| API used | Two GET routes of the app's REST API at `/rest/exporter/1.0`, which its scheduled exports page calls, and Jira's own user API |
+| Tools | 2, both read-only, in the toolset `exporter_schedules` |
+| Detection | `GET /rest/exporter/1.0/license/isLicense` at startup, whether the app's licence is valid, which the app gives any signed-in user, reading its licence and saving nothing; the answer is not kept. Jira answers 404 when the app isn't installed. `JIRA_APPS` can name the apps to offer instead (`exporter` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app is one jar. Its `atlassian-plugin.xml` declares a REST module at
+`/rest/exporter` (version 1.0), three tables (settings, scheduled exports and their runs), the pages for exporting and
+for scheduled exports, a servlet that serves exported files, and a filter on the REST module that cleans request
+bodies. `javap` on its REST resources and the managers, services and table classes behind them gave the routes, what
+each checks, the queries each runs and how each answers, and a call graph from each route used found no create, save
+or delete on the way. The pages' scripts gave the shape of the JSON text the app keeps for a schedule's days, format
+and extra content, and the English for its run errors. Each route takes the signed-in Jira user, so a personal access
+token works. The routes were checked against the jar alone, not against vendor documentation. Only the two routes
+below and the probe are called; the app's other routes save, delete and run scheduled exports, export issues, and read
+and change its settings.
+
+| Tool | Request |
+|---|---|
+| `exporter_listScheduledExports` | `GET /rest/exporter/1.0/schedule?start={startAt}&limit={maxResults + 1}`, then `GET /rest/api/2/user?key=` for each owner and recipient |
+| `exporter_listScheduledExportRuns` | `GET /rest/exporter/1.0/schedule/log/{id}` |
+
+The answers:
+- The list gives scheduled exports that aren't deleted, sorted by name, each with its id, name, owner's user key, days
+  as JSON text (`{"type": "monthdays" or "weekdays", "values": [...]}`, weekdays counted from 1 for Sunday), the cron
+  expression worked out from them, whether it is active, its time zone, when it was created and last ran, the people it
+  mails the file to as user keys separated by commas, and what it exports: the JQL, the filter id, which columns
+  (`user`, `filter` or `default`), the format as JSON text (`{"type": "excel", "csv" or "pdf", "option": ...}`, the
+  option a CSV delimiter or a PDF page's size and orientation) and the extra content as JSON text (`{"data": [...]}`).
+  When it names no one, the app mails the owner. The app adds the owner's display name, mail address and avatar link,
+  and each recipient's key, username, name, mail address, display name and avatar link. Dates are in milliseconds.
+- The log gives a schedule's last 20 runs, newest first, each with when it was queued, started and ended, its time
+  zone, whether it was started by hand, whether the file was made and mailed, the file's name, an error code, and the
+  schedule itself, and a `lastSent` date. The error codes say the file couldn't be made, Jira's mail server isn't set
+  up or its outgoing mail is off, there was no address to mail, the mail couldn't be queued, the licence wasn't valid,
+  the run timed out, or an unknown error.
+
+The tools give each scheduled export by id and name with whether it is active, its owner and recipients by display
+name, the days it runs on as days of the month or named weekdays, its time zone, when it was created and last ran, the
+JQL and filter id, the format with a CSV delimiter or a PDF page's size and orientation, the columns and the extra
+content; and each run with its times and time zone, whether it was started by hand, whether the file was made and
+mailed, and what went wrong in plain words. Names are cut to 300 characters and JQL to 4,000, with mail addresses
+replaced, and values that don't have the shape the app writes are left out.
+
+Left out: user keys, usernames, mail addresses and avatar links; each run's file name, which identifies the exported
+file; the schedule each run repeats; the cron expression, which the days give; the `lastSent` date, which the runs'
+own dates give; the excluded issues' keys, which the app also folds into the JQL; and the app's settings.
+
+The list gives a person only their own scheduled exports and a Jira administrator everyone's: the app adds the
+caller's user key to its query unless they have Jira's Administer permission. The log checks the same for the
+schedule it is asked about and answers an empty object otherwise, so it reads only schedules the list would show. The
+tools check for themselves:
+- People are named by display name only, as Jira's user API gives them to the caller, looked up by user key and never
+  as a username; an owner Jira doesn't show is flagged with `ownerHidden`, and recipients it doesn't show are counted in
+  `recipientsHidden`.
+- A log without its list of runs, the app's answer for a schedule the caller may not see or that doesn't exist, is
+  answered as not found.
+- A page gives at most 50 scheduled exports, and one more is read to say whether there are `more`.
+
+The schedule id is a whole number and the paging numbers are bounded before any request; only those numbers go into
+the paths and the query, and the app's queries bind them or take them as numbers, with a fixed order. The app's error
+answers are never passed on: the tools say what a 404, a 401, a 403 and its other failures mean.
+
+**How they were checked.** Unit tests cover:
+- the probe answered, and a 404 as missing;
+- scheduled exports with their days, format, columns and extra content, the owner and recipients by display name, a
+  person Jira doesn't show flagged or counted, a schedule naming no one given its owner, mail addresses replaced, and
+  values of the wrong shape left out;
+- paging by the start and size given, with one more read, and paging out of range refused before any request;
+- a schedule's runs with their problems in plain words, an unknown error code, and no file names or schedule;
+- a log the app answers empty, as not found, and a schedule id that isn't a whole number refused before any request;
+- a 500, a 401 and a 404 explained without the app's message;
+- only GET requests sent, people looked up by key only, and mail addresses, user keys, usernames, avatar links and
+  file names never given.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the app's settings (the issue limit, the most active schedules, whether mail can be sent and who
+may export); exports in progress; reading exported files; and every write: exporting, scheduling, running, pausing
+and deleting.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -8034,6 +8126,30 @@ Apps are added in this order, each step in its own release-ready change.
        project's milestones, and the caller's timesheet approvals and those submitted to them
      - [ ] Read: issues planned on Jira's own start and due date fields
      - [ ] Write: plan and move issues and parts, change milestones, and submit, approve and return timesheets (opt-in)
+   - **Exporter for Jira (Export issues to Excel & CSV)** (`com.deiser.jira.exporter`), by DEISER, chosen on
+     2027-01-01. The two apps before it were passed over:
+     - Better Excel Automation & AI Agent for Jira and Rovo 8.1.0 (`com.midori.jira.plugin.excelautomation`, build
+       200008001000, 1,329 installs), by Midori, adds three actions to Jira Automation that attach, save or mail an
+       Excel file made from issues. The rules that use them live in Jira Automation, its only REST route says which
+       version it is, and it keeps no tables, so like the Midori exporters passed over on 2026-12-04 it keeps nothing
+       of its own worth reading.
+     - Refined for Confluence DC (Intranet, Themes & Navigation) 8.1.26
+       (`com.refinedwiki.confluence.plugins.theme.original`, build 4863, 1,311 installs), by Refined, keeps sites,
+       categories of spaces, menus and themes in its own tables, but every route that reads categories works out which
+       ones the person asking may see and saves that in a table as their own cache whenever it changed, so a read
+       would write, as with ActionableAgile on 2026-12-31. Its other reads give only site names and menus.
+
+     Exporter (1,302 installs) keeps scheduled exports of its own: which issues each exports, in which format, on
+     which days and to whom, and the log of their runs, which agents are asked about ("which reports go out every
+     Monday?", "why didn't my weekly export arrive?"), and which Jira's own API can't give. Its REST routes take the
+     signed-in Jira user, so a personal access token works, and give a person their own scheduled exports and a Jira
+     administrator everyone's. The two routes read save nothing. The tools name people by display name only, leave
+     out mail addresses and the runs' file names, and save nothing. The next are Versions Hierarchy: Cross-Project
+     Release Tree for Jira (1,299), Workflow Enhancer for Jira (1,269) and Custom Charts for Confluence - Jira
+     Dashboard Report (1,265), not yet checked.
+     - [x] Read: scheduled exports with what, when and to whom each exports, and the log of a schedule's runs
+     - [ ] Read: the app's settings and exports in progress
+     - [ ] Write: export issues, and schedule, run, pause and delete scheduled exports (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

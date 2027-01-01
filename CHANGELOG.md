@@ -48,6 +48,13 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   and those submitted to you. Projects and issues are read only when Jira lets you browse them, people are named by
   display name only, rates and costs are left out, and nothing is planned, submitted or approved. Built from version
   2.7.49.2. See [Supported apps](docs/supported-apps.md#planyway).
+* **jira:** Exporter for Jira (Export issues to Excel & CSV), read-only for now, in the `exporter_schedules` toolset
+  that the tool search offers when the app is installed: `exporter_listScheduledExports` lists the scheduled exports the
+  app gives you, your own or, for a Jira administrator, everyone's, with the days each runs on, the JQL or filter whose
+  issues it exports, its format, columns and extra content, and its owner and recipients by display name, and
+  `exporter_listScheduledExportRuns` lists a schedule's last runs, whether each made and mailed the file, and what went
+  wrong. Mail addresses, avatars and file names are left out, and nothing is exported, run or changed. Built from
+  version 5.1.5. See [Supported apps](docs/supported-apps.md#exporter-for-jira-export-issues-to-excel--csv).
 
 ## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-29)
 
