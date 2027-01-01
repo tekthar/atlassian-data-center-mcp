@@ -77,6 +77,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Easy Agile Roadmaps for Jira](#easy-agile-roadmaps-for-jira), board roadmaps with their themes, markers and scheduled issues | Jira | 5 | Beta, read-only |
 | [Planyway](#planyway) (Resource Capacity Planning, Advanced Roadmaps, Time Tracking), issues' planned dates and parts, milestones and timesheet approvals | Jira | 2 | Beta, read-only |
 | [Exporter for Jira (Export issues to Excel & CSV)](#exporter-for-jira-export-issues-to-excel--csv), scheduled exports and the log of their runs | Jira | 5 | Beta, read-only |
+| [Versions Hierarchy: Cross-Project Release Tree for Jira](#versions-hierarchy-cross-project-release-tree-for-jira), versions nested under versions and folders | Jira | 2 | Beta, read-only |
 | [Comala Document Management](#comala-document-management), page workflows, approvals and read confirmations | Confluence | 10 | Beta, read-only |
 | [ScriptRunner for Confluence](#scriptrunner-for-confluence), scripting and automation | Confluence | 10 | Beta, read-only |
 | [Questions for Confluence](#questions-for-confluence), questions and answers | Confluence | 9 | Beta, read-only |
@@ -5927,6 +5928,103 @@ Detection is tested with every Jira app installed, with only some of them, and w
 may export); exports in progress; reading exported files; and every write: exporting, scheduling, running, pausing
 and deleting.
 
+## Versions Hierarchy: Cross-Project Release Tree for Jira
+
+Versions Hierarchy: Cross-Project Release Tree for Jira, by Broken Build Labs, Marketplace key
+`net.brokenbuild.subversions`. It nests a project's Jira versions under other versions and under folders of its own,
+so that a release can bundle the versions below it, and adds the JQL functions `subversions()` and `vhSubfolder()` and
+a project permission for managing the tree. Its own tables hold the folders and the tree's items. Added on 2027-01-01;
+see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Version **2.5.4** for Data Center (Marketplace build 2050401), released 2026-08-11, for Jira 8.20.0 to 11.3.15 |
+| API used | Two GET routes of the app's REST API at `/rest/net.brokenbuild.versions-hierarchy/1.0`, which its tree page calls, and Jira's own permission, project and version APIs |
+| Tools | 2, both read-only, in the toolset `versionshierarchy_tree` |
+| Detection | `GET /rest/net.brokenbuild.versions-hierarchy/1.0/license` at startup, whether the app's licence is valid, which the app gives anyone, reading its licence and saving nothing; the answer is not kept. Jira answers 404 when the app isn't installed. `JIRA_APPS` can name the apps to offer instead (`versionshierarchy` for this one) |
+| Status | Beta, read-only: not yet run against a live instance of the app |
+
+**How the tools were built.** The app is one jar. Its `atlassian-plugin.xml` declares a REST module at
+`/rest/net.brokenbuild.versions-hierarchy` (version 1.0), three tables (the tree's items, the folders and an older one
+from version 1), the project page with the tree, version pickers for issue screens and the customer portal, the two
+JQL functions and the project permission. The jar also carries the vendor's OpenAPI description of its public routes.
+`javap` on the REST resources and the services, managers and table classes behind them gave the routes, what each
+checks, the queries each runs and how each answers, and the pages' scripts gave the requests the tree page makes. Each
+route takes the signed-in Jira user, so a personal access token works. Only the two routes below and the probe are
+called; the app's other routes add, move, remove and import items, create and change folders and versions, change its
+settings, and check and repair the tree.
+
+| Tool | Request |
+|---|---|
+| `versionshierarchy_getTree` | `GET /rest/api/2/mypermissions` and `GET /rest/api/2/project/{projectKey}` for the project's id, then `GET /rest/net.brokenbuild.versions-hierarchy/1.0/versions-hierarchy/{projectId}?view=list` and `GET .../folder/{projectId}`, then `GET /rest/api/2/version/{id}` for each version that can be shown |
+| `versionshierarchy_listFolders` | the same two Jira requests, then `GET /rest/net.brokenbuild.versions-hierarchy/1.0/folder/{projectId}` |
+
+The answers:
+- The tree's list gives its items flat, in the order they were made, each with its id, the id of the version or folder
+  it stands for (`refId`), whether that is a version (`refTypeId` 1) or a folder (2), its parent item's id (none at the
+  top), its position among its siblings (`sequence`) and its project's id. It gives no names: the tree page, like the
+  tools, takes them from the versions and from the folder list. The route's `tree` view instead nests the items with
+  names and dates the app reads for itself.
+- The folder list gives the project's folders sorted by name, each with its id, name, description and project id.
+
+**Reading the tree runs the app's tidy-up.** Before it answers, the tree route checks the project's items and repairs
+them: items for versions that no longer exist in Jira are removed, an item whose parent is gone moves to the top, a
+loop of parents is broken, and siblings' positions are renumbered. The tree page and the version pickers call the same
+route with `view=list` each time they open, so the same tidy-up runs whenever anyone opens them. `javap -c` on the
+route and the checker behind it shows that the tidy-up doesn't depend on who asks: it looks each version up in Jira's
+version manager rather than checking the caller's permissions, and changes only the app's own items. The tools call
+the route as the page does, with the project's id in place of its key. The folder list and the probe save nothing.
+
+The tools give each version with its name, Jira id, description, start and release dates and whether it is released
+or archived, as Jira's version API gives them to the caller, with the project's id when it belongs to another project;
+each folder with its name, id and description; and each item's children in the app's order. Names are cut to 255
+characters and descriptions to 1,000, with mail addresses replaced, and rows that don't have the shape the app writes
+are left out. With a version id, the tree tool gives just the branch under that version and the path above it.
+
+Left out: the items' own ids and positions, which the order gives; the app's settings, licence and usage data; the JQL
+functions, which Jira's issue search runs; and the number of issues in each version.
+
+The app shows a project's tree and folders to anyone who may browse the project or is a Jira administrator. The tools
+check for themselves:
+- A project is read only when Jira gives the caller Browse projects in it; any other is answered as not found, before
+  the app is asked.
+- Every version in the tree is read from Jira's version API as the caller, which answers 404 for a version of a project
+  they may not browse and for one that is gone. Such a version is counted in `versionsHidden`, a folder item whose
+  folder isn't among the project's in `foldersNotFound`, and everything under either in `itemsUnderHidden`; nothing of
+  them is given, and nothing under them is asked about. The app's add and import routes only put the project's own
+  versions in its tree, so this matters most for versions that are gone.
+- At most 200 versions are read for one tree, level by level from the top; the rest are counted in
+  `versionsNotChecked`, with what is under them, and a branch can be read instead.
+- A branch is given only when its version and everything above it can be shown; otherwise the caller is told that the
+  version isn't in the tree or that it is under something that can't be shown to them.
+- Items whose parents only lead to each other in a loop are never reached, and are left out.
+
+The project key and version id are checked against strict patterns before any request; only the project's numeric id
+goes into the app's paths, with `view=list` as the only query, and the app's queries bind the project id and use a
+fixed order. The app's error answers are never passed on: the tools say what a 404, a 401, a 403 and its other
+failures mean.
+
+**How they were checked.** Unit tests cover:
+- the probe answered, and a 404 as missing;
+- a tree with versions nested under versions and folders in the app's order, each version as Jira gives it, another
+  project's version with its project id, a version Jira doesn't show and one that is gone counted with what is under
+  them and nothing below them asked about, another project's folder counted, an item whose parent is gone put at the
+  top, items in a loop left out, and mail addresses replaced;
+- a branch at the top and in a folder with the path above it, and no branch for a version Jira doesn't show, one not in
+  the tree, or one under a version Jira doesn't show;
+- at most 200 versions read, and the rest counted;
+- the project's folders, leaving out another project's;
+- a project the caller may not browse answered as not found without asking the app, and a project key or version id
+  of the wrong shape refused before any request;
+- a 500, a 401 and a 404 explained without the app's message;
+- only GET requests sent.
+
+Detection is tested with every Jira app installed, with only some of them, and with `JIRA_APPS`.
+
+**Not covered yet:** the version properties the Marketplace listing describes, which no class of version 2.5.4 has;
+the number of issues in each version; the JQL functions; the app's settings; and every write: adding, moving and
+removing items, importing a tree, and creating and changing folders and versions.
+
 ## Timesheet Tracking
 
 Timesheet Tracking for Jira by TouchDown Apps, Marketplace key `com.tda.timesheet.report`. Added in 0.48.0. It was the fifth app chosen from the Marketplace's most popular Data Center apps; see the
@@ -8150,6 +8248,19 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: scheduled exports with what, when and to whom each exports, and the log of a schedule's runs
      - [ ] Read: the app's settings and exports in progress
      - [ ] Write: export issues, and schedule, run, pause and delete scheduled exports (opt-in)
+   - **Versions Hierarchy: Cross-Project Release Tree for Jira** (`net.brokenbuild.subversions`), by Broken Build Labs,
+     chosen on 2027-01-01, the first candidate checked after Exporter; none was passed over. It has 1,298 installs and
+     nests a project's versions under other versions and under folders, to bundle releases, which agents are asked
+     about when planning and reporting releases ("which versions make up 2.0?", "is everything under this release
+     released?"), and which Jira's own fields don't hold. It keeps the tree in its own tables, and its REST routes take
+     the signed-in Jira user, so a personal access token works. Its tree route tidies the tree up before answering, the
+     same way each time its own tree page and version pickers open it, whoever asks; the tools call it as the page
+     does, read versions only through Jira, as the caller, and save nothing else. The next are Workflow Enhancer for
+     Jira (1,269), Comala Publishing (1,261) and Custom Charts for Confluence - Jira Dashboard Report (1,259), not yet
+     checked.
+     - [x] Read: a project's tree of versions and folders, the branch under one version, and the project's folders
+     - [ ] Read: the number of issues in each version of a branch
+     - [ ] Write: add, move and remove versions and folders in the tree, and import a tree (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations

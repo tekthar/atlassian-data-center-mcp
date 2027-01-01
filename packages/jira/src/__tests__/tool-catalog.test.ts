@@ -59,6 +59,7 @@ import { PORTFOLIO_ROADMAPS_CATALOG } from '../apps/portfolioroadmaps/catalog.js
 import { EASY_AGILE_ROADMAPS_CATALOG } from '../apps/easyagileroadmaps/catalog.js';
 import { PLANYWAY_CATALOG } from '../apps/planyway/catalog.js';
 import { EXPORTER_CATALOG } from '../apps/exporter/catalog.js';
+import { VERSIONS_HIERARCHY_CATALOG } from '../apps/versionshierarchy/catalog.js';
 import { BIGPICTURE_CATALOG } from '../apps/bigpicture/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { JMWE_CATALOG } from '../apps/jmwe/catalog.js';
@@ -344,6 +345,7 @@ describe('JIRA_TOOL_CATALOG', () => {
     ['Easy Agile Roadmaps', EASY_AGILE_ROADMAPS_CATALOG, 'easyagileroadmaps_roadmaps', 'easyagileroadmaps_getRoadmap'],
     ['Planyway', PLANYWAY_CATALOG, 'planyway_plans', 'planyway_listPlannedIssues'],
     ['Exporter', EXPORTER_CATALOG, 'exporter_schedules', 'exporter_listScheduledExports'],
+    ['Versions Hierarchy', VERSIONS_HIERARCHY_CATALOG, 'versionshierarchy_tree', 'versionshierarchy_getTree'],
   ])('offers %s tools through the gateway by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset, tool) => {
     const appTools = Object.entries(catalog.tools).filter(([, entry]) => entry.access !== 'destructive').map(([name]) => name);
 
