@@ -104,6 +104,9 @@ import { registerPlanywayReadTools } from './planyway/read-tools.js';
 import { EXPORTER_CATALOG } from './exporter/catalog.js';
 import { probeExporter } from './exporter/client.js';
 import { registerExporterReadTools } from './exporter/read-tools.js';
+import { VERSIONS_HIERARCHY_CATALOG } from './versionshierarchy/catalog.js';
+import { probeVersionsHierarchy } from './versionshierarchy/client.js';
+import { registerVersionsHierarchyReadTools } from './versionshierarchy/read-tools.js';
 import { OBOARD_CATALOG } from './oboard/catalog.js';
 import { probeOboard } from './oboard/client.js';
 import { registerOboardReadTools } from './oboard/read-tools.js';
@@ -894,6 +897,15 @@ export const JIRA_APPS: JiraApp[] = [
     // GET /license/isLicense, whether the app's licence is valid, for any signed-in user; it changes nothing.
     probe: probeExporter,
     register: registerExporterReadTools,
+  },
+  {
+    id: 'versionshierarchy',
+    name: 'Versions Hierarchy: Cross-Project Release Tree for Jira',
+    catalog: VERSIONS_HIERARCHY_CATALOG,
+    pluginKeys: ['net.brokenbuild.subversions'],
+    // GET /license, whether the app's licence is valid, for anyone; it changes nothing.
+    probe: probeVersionsHierarchy,
+    register: registerVersionsHierarchyReadTools,
   },
 ];
 

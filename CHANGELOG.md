@@ -55,6 +55,15 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   `exporter_listScheduledExportRuns` lists a schedule's last runs, whether each made and mailed the file, and what went
   wrong. Mail addresses, avatars and file names are left out, and nothing is exported, run or changed. Built from
   version 5.1.5. See [Supported apps](docs/supported-apps.md#exporter-for-jira-export-issues-to-excel--csv).
+* **jira:** Versions Hierarchy: Cross-Project Release Tree for Jira, read-only for now, in the `versionshierarchy_tree`
+  toolset that the tool search offers when the app is installed: `versionshierarchy_getTree` reads a project's tree of
+  versions nested under other versions and folders, or just the branch under one version with the path above it, each
+  version with its dates and whether it is released or archived as Jira gives them to you, and
+  `versionshierarchy_listFolders` lists the project's folders. A project is read only when you may browse it, and a
+  version Jira doesn't show you is counted, with what is under it, and never named. Reading the tree runs the app's
+  own tidy-up, as opening its page does, which removes items for versions deleted from Jira and puts the rest back in
+  order; nothing else is changed. Built from version 2.5.4. See
+  [Supported apps](docs/supported-apps.md#versions-hierarchy-cross-project-release-tree-for-jira).
 
 ## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-29)
 
