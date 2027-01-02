@@ -15,6 +15,9 @@ import { probeConfiForms } from './confiforms/client.js';
 import { registerConfiFormsReadTools } from './confiforms/read-tools.js';
 import { probeComala } from './comala/client.js';
 import { registerComalaReadTools } from './comala/read-tools.js';
+import { COMALA_PUBLISHING_CATALOG } from './comalapublishing/catalog.js';
+import { probeComalaPublishing } from './comalapublishing/client.js';
+import { registerComalaPublishingReadTools } from './comalapublishing/read-tools.js';
 import { DRAWIO_CATALOG } from './drawio/catalog.js';
 import { EASY_DROPDOWN_CATALOG } from './easydropdown/catalog.js';
 import { probeEasyDropdown } from './easydropdown/client.js';
@@ -187,6 +190,15 @@ export const CONFLUENCE_APPS: ConfluenceApp[] = [
     // GET /download/resources/<plugin key>/logo.png, the app's logo, which Confluence serves anyone.
     probe: probeExcelLikeTables,
     register: registerExcelLikeTablesReadTools,
+  },
+  {
+    id: 'comalapublishing',
+    name: 'Comala Publishing',
+    pluginKeys: ['com.comalatech.publishing'],
+    catalog: COMALA_PUBLISHING_CATALOG,
+    // GET /download/resources/<plugin key>/images2/publishing_icon_48.png, the app's icon, which Confluence serves anyone.
+    probe: probeComalaPublishing,
+    register: registerComalaPublishingReadTools,
   },
 ];
 

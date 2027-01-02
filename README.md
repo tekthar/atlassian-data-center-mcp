@@ -36,9 +36,9 @@ reaches 135 more when it needs them, and a sandbox where it can combine many rea
 ## Why you'll like it
 
 - **Your Marketplace apps too**: at startup the servers find the apps installed on your instance and add their tools,
-  470 of them for 83 apps: test management, requirements, automation, time tracking, planning, story maps, code,
+  474 of them for 84 apps: test management, requirements, automation, time tracking, planning, story maps, code,
   notifications, Slack conversations, IT assets, service portals, service levels, tables and checklists, dashboards,
-  customer email, reply templates, progress roll-ups, issue templates, configuration management, release notes, release trees, scheduled exports, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, document versions and read requests, page analytics, spreadsheets on pages, page statuses, dropdown menus, forms, API descriptions, questions and answers, and diagrams. See
+  customer email, reply templates, progress roll-ups, issue templates, configuration management, release notes, release trees, scheduled exports, issue sync, estimation, retrospectives, recurring issues, calendars, OKRs, external data fields, form rules, risk registers, document approval, draft and public spaces, document versions and read requests, page analytics, spreadsheets on pages, page statuses, dropdown menus, forms, API descriptions, questions and answers, and diagrams. See
   [Works with your Marketplace apps](#works-with-your-marketplace-apps).
 - **One command, nothing to host**: `npx` runs each server on your machine. No Python, no Docker, no server to run.
   Built for Data Center and Server, the editions Atlassian's hosted MCP server doesn't cover.
@@ -81,7 +81,7 @@ your admin installs on the Bitbucket server; `mcp-bitbucket-dc` needs nothing in
 | Server | npm package | What the agent can do |
 |---|---|---|
 | **Jira** | [`mcp-jira-dc`](https://www.npmjs.com/package/mcp-jira-dc) | Search with JQL, create, update and transition issues, comments, links, versions, sprints, worklogs, service desk queues and requests, statuses and workflows, fields and users, and workflow, screen, field and scheme administration. 148 tools in 29 toolsets, plus 405 tools for 70 apps when they're installed. |
-| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, Easy Dropdown Menu option sets, ConfiForms forms, Open API Documentation descriptions, Requirement Yogi requirements and Excel-like Tables tables when they're installed. |
+| **Confluence** | [`mcp-confluence-dc`](https://www.npmjs.com/package/mcp-confluence-dc) | Search with CQL, read, create and update pages, page trees, version history and diffs, labels, comments, restrictions and attachments. 28 tools in 11 toolsets, plus draw.io and Gliffy diagrams, Comala page workflows, ScriptRunner scripts, Scroll Content Manager documents, Viewtracker page analytics, Elements Spreadsheet spreadsheets, Handy Macros statuses, Easy Dropdown Menu option sets, ConfiForms forms, Open API Documentation descriptions, Requirement Yogi requirements, Excel-like Tables tables and Comala Publishing draft and public spaces when they're installed. |
 | **Bitbucket** | [`mcp-bitbucket-dc`](https://www.npmjs.com/package/mcp-bitbucket-dc) | Browse projects, repositories, files, branches and commits, search code, and review and comment on pull requests. Merging and declining are opt-in. 27 tools plus 2 opt-in. |
 
 Install only the ones you use. They share one configuration format, so a single settings file can serve all three.
@@ -125,6 +125,7 @@ it, and every write or delete is marked as one.
 | **Form rules** | Dynamic Forms for Jira | Find out why a field or tab appeared, disappeared or became required on an issue screen: list the app's fields, and, for administrators, read which fields each option shows and requires, with their tooltips and messages, which tabs each option shows, how the rules chain, and the rules the app finds broken |
 | **Risk registers** | Risk Register | List a project's risks with each one's inherent and residual probability, impact and level of risk, read one risk with its treatment and plans, and read the risk models that score them, with their scales and matrix |
 | **Document approval** | Comala Document Management | Find the pages waiting in a workflow state or on an approver, read where a page stands with every approver's vote and comment, its tasks and read confirmations, and the history of who approved, rejected or moved it and when |
+| **Draft and public spaces** | Comala Publishing | See which public space a draft space publishes to and with which settings, whether a page is published and in sync with its draft, and which pages the next publish would copy, change or delete, with who changed them last |
 | **Document versions** | Scroll Content Manager | List a space's documents with the versions, variants and languages they are kept in, read where a page stands in its workflow and who must approve it, and see who was asked to read a version and who hasn't confirmed |
 | **Page analytics** | Viewtracker | Count how often a page was viewed and by how many people, its edits, comments, likes and watches, and read a space's status, its busiest pages and how it grew, without naming viewers |
 | **Spreadsheets on pages** | Elements Spreadsheet, Excel-like Tables for Confluence | Find the pages that show a spreadsheet or table and read a sheet's rows as the page shows them, with formulas worked out, or its stored cells and formulas; list a page's tables with who last saved them, and read a sheet's cells, formulas and links as of its last save |
@@ -224,6 +225,7 @@ Every app's version and status:
 | Easy Dropdown Menu, dropdown and status menus on pages and their option sets | Confluence | 8 | Beta, read-only |
 | Requirement Yogi for Confluence, requirements on pages, their links, dependencies and baselines | Confluence | 4 | Beta, read-only |
 | Excel-like Tables for Confluence, spreadsheet tables on pages | Confluence | 2 | Beta, read-only |
+| Comala Publishing, draft and public spaces, and what the next publish would change | Confluence | 5 | Beta, read-only |
 
 Stable means the tools were run against a live instance of that app version and worked. Beta means built and
 checked, but not yet run against a live instance of the app. [Supported apps](docs/supported-apps.md) lists the
@@ -487,7 +489,7 @@ Cursor, VS Code and others. `install` sets up Claude Code and Claude Desktop for
 
 This is **0.51**: users with their last sign-in, screens, field configurations, statuses and project schemes, and
 tools for 41 more apps, on top of 0.50's files you attach with your OK and workflow administration. That makes
-tools for 70 apps in the Jira server and 14 in the Confluence server, all listed in
+tools for 70 apps in the Jira server and 15 in the Confluence server, all listed in
 [Supported apps](docs/supported-apps.md). 11 apps, and Jira Service Management's service desk tools, are **Stable**
 after running against a live Jira 11. The [changelog](CHANGELOG.md) lists every change and what to do when upgrading.
 Until 1.0, minor versions may include breaking changes, and the changelog describes them. Coming next:

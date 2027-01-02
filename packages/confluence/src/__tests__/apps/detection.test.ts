@@ -42,6 +42,7 @@ describe('detectConfluenceApps', () => {
   const EASY_DROPDOWN_PROBE = '/download/resources/eps.focuspro.EasyDropdownMenu/images/pluginIcon.png';
   const REQUIREMENT_YOGI_PROBE = '/rest/reqs/1/info';
   const EXCEL_LIKE_TABLES_PROBE = '/download/resources/com.ricksoft-inc.plugins.excel-like-tables-for-confluence/logo.png';
+  const COMALA_PUBLISHING_PROBE = '/download/resources/com.comalatech.publishing/images2/publishing_icon_48.png';
   const notFound = () => { throw Object.assign(new Error('Not Found'), { status: 404 }); };
 
   /** Answer each app's check by its URL. */
@@ -49,10 +50,10 @@ describe('detectConfluenceApps', () => {
     mockedRequest.mockImplementation((_config: unknown, options: { url: string }) => answer(outcomes[options.url]));
   }
 
-  it('asks draw.io for its editor config, Gliffy for its converters, Comala for a CQL helper, ScriptRunner for its CQL function names, Questions and Scroll Content Manager for their versions, Viewtracker for its REST documentation, Elements Spreadsheet and Handy Macros for their licences, ConfiForms for its turned-off field types, Open API Documentation for the icon of its macro, Easy Dropdown Menu for its icon, Requirement Yogi for its version and Excel-like Tables for its logo when CONFLUENCE_APPS is unset, and offers those that answer', async () => {
-    answerProbes({ [DRAWIO_PROBE]: () => ({}), [GLIFFY_PROBE]: () => ({ transformers: [] }), [COMALA_PROBE]: () => ({ suggestedResults: [] }), [SCRIPTRUNNER_PROBE]: () => ({ values: ['linkedPagesOf'] }), [QUESTIONS_PROBE]: () => '9.0.0', [SCROLL_PROBE]: () => ({ appVersion: '4.9.3' }), [VIEWTRACKER_PROBE]: () => ({ swagger: '2.0' }), [SPREADSHEET_PROBE]: () => 'true', [HANDY_PROBE]: () => true, [CONFIFORMS_PROBE]: () => [], [OPEN_API_PROBE]: () => 'PNG', [EASY_DROPDOWN_PROBE]: () => 'PNG', [REQUIREMENT_YOGI_PROBE]: () => ({ status: 'Ok', version: '4.7.3' }), [EXCEL_LIKE_TABLES_PROBE]: () => 'PNG' });
+  it('asks draw.io for its editor config, Gliffy for its converters, Comala for a CQL helper, ScriptRunner for its CQL function names, Questions and Scroll Content Manager for their versions, Viewtracker for its REST documentation, Elements Spreadsheet and Handy Macros for their licences, ConfiForms for its turned-off field types, Open API Documentation for the icon of its macro, Easy Dropdown Menu for its icon, Requirement Yogi for its version and Excel-like Tables for its logo, Comala Publishing for its icon when CONFLUENCE_APPS is unset, and offers those that answer', async () => {
+    answerProbes({ [DRAWIO_PROBE]: () => ({}), [GLIFFY_PROBE]: () => ({ transformers: [] }), [COMALA_PROBE]: () => ({ suggestedResults: [] }), [SCRIPTRUNNER_PROBE]: () => ({ values: ['linkedPagesOf'] }), [QUESTIONS_PROBE]: () => '9.0.0', [SCROLL_PROBE]: () => ({ appVersion: '4.9.3' }), [VIEWTRACKER_PROBE]: () => ({ swagger: '2.0' }), [SPREADSHEET_PROBE]: () => 'true', [HANDY_PROBE]: () => true, [CONFIFORMS_PROBE]: () => [], [OPEN_API_PROBE]: () => 'PNG', [EASY_DROPDOWN_PROBE]: () => 'PNG', [REQUIREMENT_YOGI_PROBE]: () => ({ status: 'Ok', version: '4.7.3' }), [EXCEL_LIKE_TABLES_PROBE]: () => 'PNG', [COMALA_PUBLISHING_PROBE]: () => 'PNG' });
 
-    expect(await detect({})).toEqual({ ids: ['drawio', 'gliffy', 'comala', 'scriptrunner', 'questions', 'scrollcontent', 'viewtracker', 'elementsspreadsheet', 'handymacros', 'confiforms', 'openapidocs', 'easydropdown', 'requirementyogi', 'excelliketables'], warnings: [] });
+    expect(await detect({})).toEqual({ ids: ['drawio', 'gliffy', 'comala', 'scriptrunner', 'questions', 'scrollcontent', 'viewtracker', 'elementsspreadsheet', 'handymacros', 'confiforms', 'openapidocs', 'easydropdown', 'requirementyogi', 'excelliketables', 'comalapublishing'], warnings: [] });
     expect(mockedRequest.mock.calls.map((call) => call[1])).toEqual(expect.arrayContaining([
       expect.objectContaining({ method: 'GET', url: DRAWIO_PROBE }),
       expect.objectContaining({ method: 'GET', url: GLIFFY_PROBE }),
@@ -68,20 +69,21 @@ describe('detectConfluenceApps', () => {
       expect.objectContaining({ method: 'GET', url: EASY_DROPDOWN_PROBE }),
       expect.objectContaining({ method: 'GET', url: REQUIREMENT_YOGI_PROBE }),
       expect.objectContaining({ method: 'GET', url: EXCEL_LIKE_TABLES_PROBE }),
+      expect.objectContaining({ method: 'GET', url: COMALA_PUBLISHING_PROBE }),
     ]));
   });
 
   it('offers only the apps that are there', async () => {
-    answerProbes({ [DRAWIO_PROBE]: notFound, [GLIFFY_PROBE]: () => ({}), [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound, [VIEWTRACKER_PROBE]: notFound, [SPREADSHEET_PROBE]: notFound, [HANDY_PROBE]: notFound, [CONFIFORMS_PROBE]: notFound, [OPEN_API_PROBE]: notFound, [EASY_DROPDOWN_PROBE]: notFound, [REQUIREMENT_YOGI_PROBE]: notFound, [EXCEL_LIKE_TABLES_PROBE]: notFound });
+    answerProbes({ [DRAWIO_PROBE]: notFound, [GLIFFY_PROBE]: () => ({}), [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound, [VIEWTRACKER_PROBE]: notFound, [SPREADSHEET_PROBE]: notFound, [HANDY_PROBE]: notFound, [CONFIFORMS_PROBE]: notFound, [OPEN_API_PROBE]: notFound, [EASY_DROPDOWN_PROBE]: notFound, [REQUIREMENT_YOGI_PROBE]: notFound, [EXCEL_LIKE_TABLES_PROBE]: notFound, [COMALA_PUBLISHING_PROBE]: notFound });
 
     expect(await detect({})).toEqual({ ids: ['gliffy'], warnings: [] });
   });
 
   it('leaves an app out quietly when the instance answers 404, and with a warning on another error', async () => {
-    answerProbes({ [DRAWIO_PROBE]: notFound, [GLIFFY_PROBE]: notFound, [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound, [VIEWTRACKER_PROBE]: notFound, [SPREADSHEET_PROBE]: notFound, [HANDY_PROBE]: notFound, [CONFIFORMS_PROBE]: notFound, [OPEN_API_PROBE]: notFound, [EASY_DROPDOWN_PROBE]: notFound, [REQUIREMENT_YOGI_PROBE]: notFound, [EXCEL_LIKE_TABLES_PROBE]: notFound });
+    answerProbes({ [DRAWIO_PROBE]: notFound, [GLIFFY_PROBE]: notFound, [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound, [VIEWTRACKER_PROBE]: notFound, [SPREADSHEET_PROBE]: notFound, [HANDY_PROBE]: notFound, [CONFIFORMS_PROBE]: notFound, [OPEN_API_PROBE]: notFound, [EASY_DROPDOWN_PROBE]: notFound, [REQUIREMENT_YOGI_PROBE]: notFound, [EXCEL_LIKE_TABLES_PROBE]: notFound, [COMALA_PUBLISHING_PROBE]: notFound });
     expect(await detect({})).toEqual({ ids: [], warnings: [] });
 
-    answerProbes({ [DRAWIO_PROBE]: () => { throw Object.assign(new Error('Bad Gateway'), { status: 502, statusText: 'Bad Gateway' }); }, [GLIFFY_PROBE]: notFound, [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound, [VIEWTRACKER_PROBE]: notFound, [SPREADSHEET_PROBE]: notFound, [HANDY_PROBE]: notFound, [CONFIFORMS_PROBE]: notFound, [OPEN_API_PROBE]: notFound, [EASY_DROPDOWN_PROBE]: notFound, [REQUIREMENT_YOGI_PROBE]: notFound, [EXCEL_LIKE_TABLES_PROBE]: notFound });
+    answerProbes({ [DRAWIO_PROBE]: () => { throw Object.assign(new Error('Bad Gateway'), { status: 502, statusText: 'Bad Gateway' }); }, [GLIFFY_PROBE]: notFound, [COMALA_PROBE]: notFound, [SCRIPTRUNNER_PROBE]: notFound, [QUESTIONS_PROBE]: notFound, [SCROLL_PROBE]: notFound, [VIEWTRACKER_PROBE]: notFound, [SPREADSHEET_PROBE]: notFound, [HANDY_PROBE]: notFound, [CONFIFORMS_PROBE]: notFound, [OPEN_API_PROBE]: notFound, [EASY_DROPDOWN_PROBE]: notFound, [REQUIREMENT_YOGI_PROBE]: notFound, [EXCEL_LIKE_TABLES_PROBE]: notFound, [COMALA_PUBLISHING_PROBE]: notFound });
     const { warnings } = await detect({});
     expect(warnings).toEqual([expect.stringContaining('Could not check whether draw.io is installed (502 Bad Gateway)')]);
     expect(warnings[0]).toContain('Set CONFLUENCE_APPS=drawio');
@@ -102,6 +104,7 @@ describe('detectConfluenceApps', () => {
     expect((await detect({ CONFLUENCE_APPS: 'easydropdown' })).ids).toEqual(['easydropdown']);
     expect((await detect({ CONFLUENCE_APPS: 'requirementyogi' })).ids).toEqual(['requirementyogi']);
     expect((await detect({ CONFLUENCE_APPS: 'excelliketables' })).ids).toEqual(['excelliketables']);
+    expect((await detect({ CONFLUENCE_APPS: 'comalapublishing' })).ids).toEqual(['comalapublishing']);
     expect((await detect({ CONFLUENCE_APPS: 'off' })).ids).toEqual([]);
     expect(mockedRequest).not.toHaveBeenCalled();
   });

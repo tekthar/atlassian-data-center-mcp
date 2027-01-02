@@ -90,6 +90,7 @@ Marketplace apps add their own REST APIs. The Jira server, `mcp-jira-dc`, and th
 | [Easy Dropdown Menu](#easy-dropdown-menu), dropdown and status menus on pages and their option sets | Confluence | 8 | Beta, read-only |
 | [Requirement Yogi for Confluence](#requirement-yogi-for-confluence), requirements on pages, their links, dependencies and baselines | Confluence | 4 | Beta, read-only |
 | [Excel-like Tables for Confluence](#excel-like-tables-for-confluence), spreadsheet tables on pages | Confluence | 2 | Beta, read-only |
+| [Comala Publishing](#comala-publishing), draft and public spaces, and what the next publish would change | Confluence | 5 | Beta, read-only |
 
 - **Stable** means the tools were run against a live instance of that app version and worked, as the app's section records.
 - **Beta** means the tools were built and checked as described below, but not yet run against a live instance. Please
@@ -7090,6 +7091,106 @@ Excel-like Tables installed, with only some of them, and with `CONFLUENCE_APPS`.
 of a table; a table's view settings; pictures, charts, shapes, styles and comments' text; the app's settings and its
 attachment clean-up; and the app's writes: saving, importing and exporting tables.
 
+## Comala Publishing
+
+Comala Publishing, by Appfire, Marketplace key `com.comalatech.publishing`. Teams write and review pages in a draft
+space and publish them to a public space that readers see: the app links the two spaces, copies pages, blog posts and
+attachments across, with labels, content properties and restrictions when set to, records which draft each published
+page came from, and can publish one page or the whole space. Before publishing a space, its own report shows what the
+next publish would copy, change or delete. Added on 2027-01-02; see the [roadmap](#roadmap) for why.
+
+| | |
+|---|---|
+| Built from | Comala Publishing **5.0.5** for Data Center (Marketplace build 20145050, released 2026-12-14) |
+| Confluence | 10.0.1 to 11.1.0, as this build's Marketplace listing gives |
+| REST API used | `/rest/adhocpublishing/1` for a space's and a page's publishing details and `/rest/publishingreport/1` for the change reports. The page banner calls the page route, and the space publishing page the settings route and both reports |
+| Tools | 4, all read-only, in the toolset `comalapublishing_spaces` |
+| Detection | `GET /download/resources/com.comalatech.publishing/images2/publishing_icon_48.png` at startup, the app's icon, which Confluence serves anyone, which is 404 when the app isn't installed, and which changes nothing, unless `CONFLUENCE_APPS` names the apps to offer (`comalapublishing` for this one) |
+| Status | Beta, read-only: not yet run against a live Comala Publishing instance |
+
+**How the tools were built.** The plugin ships as an OBR holding `publishing-5.0.5.jar`. Its descriptor declares two
+REST modules, `adhocpublishing` version 1 on `com.comalatech.confluence.publishing.rest` and `publishingreport`
+version 1 on `...publishing.reports.rest` and a cloud migration report; `javap` on their Jakarta resources gave the
+routes, on their model classes the fields and their Jackson names, and `javap -c` on the routes and the services
+behind them what each checks and whether it writes. The banner's script and the space publishing page's bundle, read
+as text, showed which routes the app's pages call and with what. No servlet filter stands in front of either module and
+no route is annotated to change who may call it, so each acts as the signed-in Confluence user and a personal access
+token works. Only `GET` requests that change nothing are sent. The tools use:
+
+| Tool | Request |
+|---|---|
+| `comalapublishing_getSpacePublishing` | `GET /rest/api/space/{spaceKey}` first, then `GET /rest/adhocpublishing/1/publishing/space/{spaceKey}`; for a draft space also `GET /rest/adhocpublishing/1/publishing/publish/space/{spaceKey}` and `GET /rest/api/space/{publicSpace}` |
+| `comalapublishing_getPagePublishing` | `GET /rest/api/search` with `cql=id in (<pageId>)` first, then `GET /rest/adhocpublishing/1/publishing/{pageId}`, then `GET /rest/api/space/{key}` and the search for the other side of the link |
+| `comalapublishing_listDraftChanges` | the two space checks and the settings route, to learn the public space, then `GET /rest/publishingreport/1/space/{spaceKey}/draft` with `index` and `limit`, then Confluence's search for the pages it names |
+| `comalapublishing_listPublicSpaceChanges` | the same checks, then `GET /rest/publishingreport/1/space/{spaceKey}/public`, then Confluence's search for the pages it names |
+
+The answers:
+- **A space's details** (`SpaceInfo`) say whether it is a draft space, which is whether it has a public space, and
+  whether its pages show the draft watermark.
+- **A draft space's settings** (`PublishSpaceResponse`) hold the public space, when the whole space was last published,
+  the sync label, the content properties it copies, and its 22 options, which the tools name as the app's settings
+  page does and give as the lists of those on and off. The spaces the caller could publish to and whether Scaffolding
+  and Comala Document Management are installed are left out.
+- **A page's details** (`PagePublishingInfo`) hold, for a draft, whether it is in sync with its published copy, never
+  published or changed since, the public space and its name, the published copy's id, and whether the caller may
+  publish it; for a published copy, whether it is in sync, the draft space and the draft's id.
+- **The draft report** (`OutOfSyncPagesBatchResponse`) checks the draft space's pages and blog posts in title order, up
+  to 200 from `index` at a time, found with Confluence's search as the caller, and lists those the next publish would
+  copy or change, stopping once it has `limit` of them, with `nextIndex` and the number of pages to check. Each names
+  the page by title and link, its version, and its changes: new, content, content properties, labels, restrictions,
+  restored in the public space, or held back for having no Comala Document Management final state version, and the
+  attachments added, changed, relabelled or deleted, each with the last editor's username, display name and profile
+  picture and the date. The tools keep the display name only, and ask for at most 50 pages a call.
+- **The public report** lists the public space's pages the caller may view that are out of sync with the draft space,
+  or that the next publish would delete when the space is set to delete public content that isn't in the draft space.
+  It isn't paged, so the tools give 50 at a time at most, and it answers 204 when there are none.
+
+**Gating.** Every route checks that the caller may view the space or page asked about, and the two reports and the
+settings route also need permission to publish the space: Confluence administrator permission, or space administrator
+permission in the draft space and in its public space, with membership of the group allowed to publish when one is
+set. So that the tools never show more than Confluence shows the reader:
+- a space is asked about only once Confluence's space API, as the reader, shows it, and a page only once Confluence's
+  search finds it for them;
+- the page route names the other side of the link, the public space and published copy of a draft or the draft space
+  and draft of a published copy, without checking the reader may see them, so the tools ask Confluence for that space
+  and page first and otherwise leave the link out, in sync state included;
+- the settings route names the public space without checking the reader may see it, so the tools name it only once
+  Confluence shows it, and read a report only once Confluence shows the reader both the draft space and its public
+  space;
+- the reports name pages by title and link, not id. The tools find each page with Confluence's search as the reader:
+  by the id a link gives when it has one, or by its exact title in the space, among pages or blog posts as the link's
+  shape says. A page the search doesn't find is counted, not named.
+- space keys the app gives are checked against Confluence's key pattern, and ids against digits only, before they go
+  into a path or CQL.
+
+**What reading changes.** `javap -c` on the five routes the tools call and on everything they reach in the app found no
+write: they read the app's settings and the manifest it keeps in a content property of each published page, and
+compare pages, labels, restrictions, attachments and content properties. To compare content properties as the draft's
+last editor would see them, the draft report briefly runs as that editor on the request's thread and switches back;
+nothing is saved.
+
+**How they were checked.** Unit tests cover:
+- a draft space's public space, settings by name and last publish, with the spaces the caller could publish to left
+  out;
+- a public space Confluence doesn't show, settings the app refuses, a space that isn't a draft space, and a space the
+  reader may not see, with nothing asked of the app;
+- a draft page, its published copy, a page never published and a page with no link, and links to a page or space the
+  reader may not see, which are left out, and a page the reader may not see, which is refused;
+- the draft report's request, pages found by title, by a blog post's title and by a link's id, a title that needs
+  escaping, hidden pages counted, changes by display name only, and the end of the space;
+- no report when the public space is hidden;
+- the public report a page at a time, with hidden pages counted, an empty report, and long titles split over several
+  searches;
+- plain messages for the app's 400 and 500, without its error bodies.
+
+Detection is tested with draw.io, Gliffy, Comala, ScriptRunner, Questions, Scroll Content Manager, Viewtracker,
+Elements Spreadsheet, Handy Macros, ConfiForms, Open API Documentation, Easy Dropdown Menu, Requirement Yogi,
+Excel-like Tables and Comala Publishing installed, with only some of them, and with `CONFLUENCE_APPS`.
+
+**Not covered yet:** the page restrictions report the app builds before a cloud migration, which its own routes start
+and cancel; the spaces a draft space could publish to; and the app's writes: publishing a page or a space and saving a
+space's publishing settings.
+
 ## Jira Service Management
 
 Atlassian's service desk app. Its tools are the `jira_service_desk` toolset, for desks, queues, request types and
@@ -8261,6 +8362,28 @@ Apps are added in this order, each step in its own release-ready change.
      - [x] Read: a project's tree of versions and folders, the branch under one version, and the project's folders
      - [ ] Read: the number of issues in each version of a branch
      - [ ] Write: add, move and remove versions and folders in the tree, and import a tree (opt-in)
+   - **Comala Publishing** (`com.comalatech.publishing`), by Appfire, chosen on 2027-01-02. The app before it was
+     passed over:
+     - Workflow Enhancer for Jira 7.1.5 (`com.tng.jira.plugins.workflowenhancer`, build 700100501, 1,269 installs), by
+       TNG Technology Consulting, adds a workflow condition, validator and post function that evaluate a boolean
+       expression over an issue's fields. Their settings live only in Jira's workflows, which Jira's own workflow tools
+       already read, it keeps no tables, and its two REST routes only gather those settings for a move to Cloud, so it
+       keeps nothing of its own worth reading.
+
+     Comala Publishing (1,261 installs) keeps its own data: which public space each draft space publishes to and how,
+     which draft each published page came from and whether the two are in sync, and what the next publish would copy,
+     change or delete. Agents are asked about these when preparing or checking documentation for readers ("is this page
+     published?", "what will publishing the space change?"), and Confluence's own API can't give them. Its REST routes
+     take the signed-in Confluence user, so a personal access token works. They check the space or page asked about,
+     but name the other side of a link and the public space without checking, and the reports name pages by title
+     only, so the tools ask Confluence for each space and page first, count the pages its search doesn't find, name
+     people by display name only, and save nothing. It is a separate app from Comala Document Management, above, with
+     its own toolset. The next are Custom Charts for Confluence - Jira Dashboard Report | Tempo (1,259), Confluence
+     Helper for Structure (1,256) and Forms for Confluence (Surveys, Polls & Workflows) (1,253), not yet checked.
+     - [x] Read: whether a space is a draft space, its public space and publishing settings, where a page stands
+       between its draft and its published copy, and what the next publish would copy, change or delete
+     - [ ] Read: the page restrictions report the app builds before a move to Cloud
+     - [ ] Write: publish a page or a space, and change a space's publishing settings (opt-in)
 8. Requests from the team's live testing, each in its own change
    - **Jira Service Management requests** ([#83](https://github.com/tekthar/atlassian-data-center-mcp/issues/83))
      - [x] Read: search requests, SLAs, comments, approvals, participants, customer transitions and organizations
