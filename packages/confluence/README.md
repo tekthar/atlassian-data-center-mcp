@@ -181,6 +181,7 @@ used.
 | Easy Dropdown Menu, dropdown and status menus on pages and their option sets | 8 | Beta, read-only |
 | Requirement Yogi for Confluence, requirements on pages, their links, dependencies and baselines | 4 | Beta, read-only |
 | Excel-like Tables for Confluence, spreadsheet tables on pages | 2 | Beta, read-only |
+| Comala Publishing, draft and public spaces, and what the next publish would change | 5 | Beta, read-only |
 
 **draw.io** tools, in the `drawio_diagrams` toolset:
 
@@ -393,6 +394,22 @@ app keeps in its own storage, aren't read. Who last saved a table is given by di
 styles and the text of comments are left out, and comments are counted. Editing, importing and exporting tables aren't
 offered.
 
+**Comala Publishing** tools, in the `comalapublishing_spaces` toolset:
+
+| Tool | What it's for |
+|---|---|
+| `comalapublishing_getSpacePublishing` | Reads whether a space is a draft space and, for those who may publish it, its public space, when it was last published as a whole, its sync label, the content properties it copies, and which publishing options are on and off. |
+| `comalapublishing_getPagePublishing` | Reads whether a page is a draft or a published copy, whether the two are in sync or it was never published, the id and space of the other one, and for a draft whether you may publish it. |
+| `comalapublishing_listDraftChanges` | Lists the draft space's pages and blog posts the next publish would copy or change, checked in title order up to 200 at a time: each with its id, version and what changed, with who made the last change and when. |
+| `comalapublishing_listPublicSpaceChanges` | Lists the public space's pages that are out of sync with the draft space, or that the next publish would delete. |
+
+The app checks that you may view the space or page asked about, but names the other side of a page's link and a draft
+space's public space without checking, and its reports name pages by title only. So the tools ask Confluence first
+whether you may see each space and page, leave out a link to one you may not, read a report only when you may see both
+spaces, and count the pages Confluence's search doesn't find for you without naming them. The reports and a space's
+settings need permission to publish it: space administrator of the draft space and its public space, or Confluence
+administrator. People are named by display name only. Publishing pages and spaces and changing settings aren't offered.
+
 The Jira server, `mcp-jira-dc`, has tools for Xray, Zephyr, ScriptRunner, BigPicture, Tempo Timesheets, JMWE, Structure, Timesheet Tracking, Zephyr Essential, Tempo Capacity Planner, Git Integration, Jira Service Management and draw.io.
 [Supported apps](https://github.com/tekthar/atlassian-data-center-mcp/blob/main/docs/supported-apps.md) lists every
 app with the versions its tools were built from.
@@ -424,7 +441,7 @@ keychain.
 | `ENABLED_TOOLS` | An exact list of tool names. Replaces `TOOLSETS`, and turns the tool search and `confluence_runCode` off. |
 | `TOOL_GATEWAY` | `off` turns the tool search off: tools outside the selected toolsets are left out. |
 | `CODE_EXECUTION` | `off` removes `confluence_runCode`. |
-| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms,openapidocs,easydropdown,requirementyogi,excelliketables` offers those without checking; `off` offers none. |
+| `CONFLUENCE_APPS` | Which [apps](#supported-apps) to offer. Unset or `auto` checks which are installed; a list such as `drawio,gliffy,comala,scriptrunner,questions,scrollcontent,viewtracker,elementsspreadsheet,handymacros,confiforms,openapidocs,easydropdown,requirementyogi,excelliketables,comalapublishing` offers those without checking; `off` offers none. |
 
 **Files**
 

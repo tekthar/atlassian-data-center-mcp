@@ -64,6 +64,15 @@ See [Conventional Commits](https://conventionalcommits.org) for commit guideline
   own tidy-up, as opening its page does, which removes items for versions deleted from Jira and puts the rest back in
   order; nothing else is changed. Built from version 2.5.4. See
   [Supported apps](docs/supported-apps.md#versions-hierarchy-cross-project-release-tree-for-jira).
+* **confluence:** Comala Publishing, read-only for now, in the `comalapublishing_spaces` toolset that the tool search
+  offers when the app is installed: `comalapublishing_getSpacePublishing` says whether a space is a draft space and,
+  for those who may publish it, which public space it publishes to and with which settings,
+  `comalapublishing_getPagePublishing` says whether a page is a draft or a published copy and whether the two are in
+  sync, and `comalapublishing_listDraftChanges` and `comalapublishing_listPublicSpaceChanges` list the pages the next
+  publish would copy, change or delete, with who changed them last by display name. Spaces and pages are read only when
+  Confluence shows them to you, the other side of a link only when you may see it, and pages the reports name that
+  Confluence's search doesn't find for you are counted, not named; nothing is published or changed. Built from version
+  5.0.5. See [Supported apps](docs/supported-apps.md#comala-publishing).
 
 ## [0.51.0](https://github.com/tekthar/atlassian-data-center-mcp/releases/tag/v0.51.0) (2026-12-29)
 

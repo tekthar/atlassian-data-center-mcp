@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isGatewayTool, isToolAllowed, resolveToolPolicy } from '@mcp-dc/common';
 import { COMALA_CATALOG } from '../apps/comala/catalog.js';
+import { COMALA_PUBLISHING_CATALOG } from '../apps/comalapublishing/catalog.js';
 import { CONFIFORMS_CATALOG } from '../apps/confiforms/catalog.js';
 import { DRAWIO_CATALOG } from '../apps/drawio/catalog.js';
 import { EASY_DROPDOWN_CATALOG } from '../apps/easydropdown/catalog.js';
@@ -62,6 +63,7 @@ describe('CONFLUENCE_TOOL_CATALOG', () => {
     ['Easy Dropdown Menu', EASY_DROPDOWN_CATALOG, 'easydropdown_menus'],
     ['Requirement Yogi for Confluence', REQUIREMENT_YOGI_CATALOG, 'requirementyogi_requirements'],
     ['Excel-like Tables for Confluence', EXCEL_LIKE_TABLES_CATALOG, 'excelliketables_tables'],
+    ['Comala Publishing', COMALA_PUBLISHING_CATALOG, 'comalapublishing_spaces'],
   ])('offers %s tools through the tool search by default, and lists them once TOOLSETS names their toolset', (_app, catalog, toolset) => {
     const appTools = Object.keys(catalog.tools);
 
